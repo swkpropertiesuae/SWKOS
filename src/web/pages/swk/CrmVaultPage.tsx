@@ -59,7 +59,6 @@ export default function CrmVaultPage() {
   const [division, setDivision] = useState('all')
   const [community, setCommunity] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
-  const [hasPhone, setHasPhone] = useState('all')
   const [page, setPage] = useState(1)
   const [rows, setRows] = useState<any[]>([])
   const [total, setTotal] = useState(0)
@@ -116,7 +115,6 @@ export default function CrmVaultPage() {
         division,
         community,
         status: statusFilter,
-        has_phone: hasPhone,
         page,
         pageSize: 50,
       })
@@ -129,7 +127,7 @@ export default function CrmVaultPage() {
     } finally {
       if (seq === vaultSeqRef.current) setLoading(false)
     }
-  }, [allowed, q, dataset, suggestedAgent, assignedFilter, division, community, statusFilter, hasPhone, page, toast])
+  }, [allowed, q, dataset, suggestedAgent, assignedFilter, division, community, statusFilter, page, toast])
 
   const loadRoutes = useCallback(async () => {
     if (!allowed) return
@@ -191,7 +189,7 @@ export default function CrmVaultPage() {
         agent_user_id: Number(targetAgentId),
         visible_fields: policy,
       })
-      toast.ok(`Assigned ${res.assigned} properties to ${res.agent.name} (phone numbers hard-masked)`)
+      toast.ok(`Assigned ${res.assigned} properties to ${res.agent.name}`)
       setSelected(new Set())
       setAssignOpen(false)
       loadVault()
@@ -289,7 +287,7 @@ export default function CrmVaultPage() {
           </div>
           <h1 className="text-2xl font-bold mt-1" style={{ color: "#fff" }}>SWK Master CRM Property Vault &amp; Hard-Masked Dispatch</h1>
           <p className="text-xs text-emerald-100/80 mt-1">
-            Full unmasked inventory, owner contacts &amp; territory playbooks. Dispatch selected deals to agents with strict field-level visibility — owner phone numbers are permanently hard-masked from agent screens and phone call history.
+            Every property record with its owner and territory playbook. Dispatch selected deals to agents and choose what each agent may see. The vault keeps no owner phone numbers.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -304,10 +302,9 @@ export default function CrmVaultPage() {
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {[
           { label: 'Total Vault Units', value: Number(totals.total_properties || 0).toLocaleString(), sub: `${totals.cluster_1920_count || 0} Direct · ${totals.territory_1680_count || 0} Territory` },
-          { label: 'Direct Phone Contacts', value: Number(totals.with_direct_phone || 0).toLocaleString(), sub: 'AES-256 Encrypted at Rest' },
           { label: 'Dispatched to Agents', value: Number(totals.assigned_count || 0).toLocaleString(), sub: `${totals.unassigned_count || 0} Still in Vault` },
           { label: 'Pipeline Volume', value: AED(totals.total_deal_volume_aed), sub: 'Combined Target Value' },
           { label: 'Est. Commission Pool', value: AED(totals.total_commission_pool_aed), sub: 'Agency Fee Potential' },
@@ -362,7 +359,7 @@ export default function CrmVaultPage() {
             </div>
             <select value={dataset} onChange={e => { setDataset(e.target.value); setPage(1) }} className="px-2.5 py-2 text-xs rounded-lg border border-line bg-soft text-ink">
               <option value="all">All Datasets</option>
-              <option value="cluster_1920">Cluster 1,920 (Direct Phone)</option>
+              <option value="cluster_1920">Cluster 1,920</option>
               <option value="territory_nov2026">Territories 1,680 (DLD Clean-Room)</option>
               <option value="ejari_dialer_2026">Ejari 0–60D Dialer 2026 (7 Desks)</option>
             </select>
@@ -379,11 +376,6 @@ export default function CrmVaultPage() {
             <select value={division} onChange={e => { setDivision(e.target.value); setPage(1) }} className="px-2.5 py-2 text-xs rounded-lg border border-line bg-soft text-ink">
               <option value="all">All Divisions</option>
               {filters.divisions.map(d => <option key={d} value={d}>{d}</option>)}
-            </select>
-            <select value={hasPhone} onChange={e => { setHasPhone(e.target.value); setPage(1) }} className="px-2.5 py-2 text-xs rounded-lg border border-line bg-soft text-ink">
-              <option value="all">Phone: Any</option>
-              <option value="yes">With Direct Phone</option>
-              <option value="no">No Phone (DLD Ref)</option>
             </select>
             <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(1) }} className="px-2.5 py-2 text-xs rounded-lg border border-line bg-soft text-ink">
               <option value="all">All Statuses</option>
@@ -428,7 +420,7 @@ export default function CrmVaultPage() {
                   <th className="p-2.5">Property &amp; Unit</th>
                   <th className="p-2.5">Urgency &amp; Window</th>
                   <th className="p-2.5">Value &amp; Fee</th>
-                  <th className="p-2.5">Owner &amp; Direct Phone (Leadership Only)</th>
+                  <th className="p-2.5">Owner (Leadership Only)</th>
                   <th className="p-2.5">Dispatch &amp; Status</th>
                 </tr>
               </thead>
@@ -467,12 +459,6 @@ export default function CrmVaultPage() {
                     </td>
                     <td className="p-2.5 align-top max-w-[240px]">
                       <div className="font-semibold text-ink">{r.owner_name || r.owner_entity_type || '—'}</div>
-                      {r.direct_mobile ? (
-                        <div className="font-mono text-[11px] font-bold text-[#096ca3] dark:text-[#6cc0f0] mt-0.5">{r.direct_mobile}</div>
-                      ) : (
-                        <div className="text-[11px] text-muted">No direct mobile</div>
-                      )}
-                      {r.secondary_phone && <div className="font-mono text-[10px] text-muted">{r.secondary_phone}</div>}
                       {r.email_address && <div className="text-[10px] text-muted truncate">{r.email_address}</div>}
                     </td>
                     <td className="p-2.5 align-top">
@@ -482,7 +468,6 @@ export default function CrmVaultPage() {
                             {r.assigned_user_name}
                           </span>
                           <div className="text-[11px] text-body mt-0.5">{r.vault_status}</div>
-                          <div className="text-[10px] text-muted mt-0.5">Phone: HARD-MASKED</div>
                         </div>
                       ) : (
                         <span className="inline-block px-2 py-0.5 rounded-full bg-soft text-body font-semibold text-[11px]">
@@ -513,7 +498,7 @@ export default function CrmVaultPage() {
           <div className="flex items-center gap-3">
             <select value={routeCaptain} onChange={e => setRouteCaptain(e.target.value)} className="px-3 py-2 text-xs rounded-lg border border-line bg-card text-ink">
               <option value="all">All Territory Captains</option>
-              {['Saifullah', 'Talha Shabbir', 'Shahid', 'Fareed', 'Umar', 'Sanket Katariya'].map(c => <option key={c} value={c}>{c}</option>)}
+              {['Saifullah', 'Talha Shabbir', 'Shahid', 'Fareed', 'Asif Khan'].map(c => <option key={c} value={c}>{c}</option>)}
             </select>
             <span className="text-xs text-muted">{routes.length} scheduled daily routes</span>
           </div>
@@ -701,7 +686,7 @@ export default function CrmVaultPage() {
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-950 flex items-start gap-2">
               <Lock className="w-4 h-4 text-[#096ca3] shrink-0 mt-0.5" />
               <div>
-                <b>Phone Number Hard-Masking (Permanent):</b> The owner&apos;s direct mobile and email are NEVER sent to the agent&apos;s device or phone call log. Agents only interact via server-side Masked Bridge Call or WhatsApp (number hidden) Relay.
+                The vault keeps no owner phone numbers, and the owner&apos;s email is never shown to the agent.
               </div>
             </div>
             <div className="space-y-2 text-xs">
@@ -715,8 +700,6 @@ export default function CrmVaultPage() {
                   ['show_playbook', 'Closing Strategy Playbook'],
                   ['show_owner_name', 'Owner Name (Off = "Protected Owner")'],
                   ['show_commission', 'Est. Agency Commission (AED)'],
-                  ['allow_masked_call', 'Allow Masked Bridge Call'],
-                  ['allow_masked_whatsapp', 'Allow WhatsApp (number hidden) Relay'],
                 ].map(([key, label]) => (
                   <label key={key} className="flex items-center gap-2 p-2 rounded-lg border border-line bg-soft text-ink cursor-pointer">
                     <input

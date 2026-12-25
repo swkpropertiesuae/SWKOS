@@ -117,6 +117,7 @@ export function mapWebHrefToNativeRoute(
   if (clean.startsWith('/approvals') || clean.startsWith('/os/approvals') || clean.startsWith('/decisions') || clean.startsWith('/expenses')) {
     return opts?.isOwner === false ? '/notifications' : '/approvals';
   }
+  if (clean.startsWith('/check-ins')) return '/notifications'; // for reviewers: an OS page, opened by openAlert
   if (clean.startsWith('/check-in') || clean.startsWith('/os/qr-scanner') || clean.startsWith('/reception-qr')) return '/check-in';
   if (clean.startsWith('/day-close') || clean.startsWith('/daily-report') || clean.startsWith('/e/daily_reports')) return '/daily-report';
   if (clean.startsWith('/social-media')) return '/social-media';
@@ -139,6 +140,12 @@ export function mapWebHrefToNativeRoute(
   if (clean.startsWith('/os/tasks') || clean.startsWith('/tasks') || clean.startsWith('/e/tasks')) {
     return opts?.isOwner ? '/all-tasks' : '/tasks';
   }
+  const noc = /^\/nocs\?(?:.*&)?id=(\d+)/.exec(clean)?.[1];
+  if (noc) return `/noc/${noc}`;
+  if (clean.startsWith('/nocs')) return '/nocs';
+  if (clean.startsWith('/permits')) return clean;
+  if (clean.startsWith('/available-inventory')) return '/available-inventory';
+  if (clean.startsWith('/inventory-lists')) return '/inventory-lists';
   if (clean.startsWith('/field-duty') || clean.startsWith('/field-gps')) return '/field-duty';
   if (clean.startsWith('/my-warnings') || clean.startsWith('/warnings')) return '/office/warnings';
   if (clean.startsWith('/commissions')) return '/office/commissions';

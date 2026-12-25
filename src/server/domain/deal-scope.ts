@@ -48,7 +48,7 @@ const RULES: Record<string, Rule> = {
 const list = (ids: number[]) => (ids.length ? ids.map(Number).join(',') : '-1')
 const userIds = (emails: readonly string[]) => q.all<{ id: number }>(`SELECT id FROM users WHERE lower(email) IN (${emails.map(() => '?').join(',')})`, ...emails).map(r => Number(r.id))
 const employeesOf = (uids: number[]) => q.all<{ id: number }>(`SELECT id FROM employees WHERE user_id IN (${list(uids)}) AND deleted_at IS NULL`).map(r => Number(r.id))
-const agentsOf = (uids: number[]) => q.all<{ id: number }>(
+export const agentsOf = (uids: number[]) => q.all<{ id: number }>(
   `SELECT id FROM agents WHERE deleted_at IS NULL AND (lower(email) IN (SELECT lower(email) FROM users WHERE id IN (${list(uids)})) OR employee_id IN (SELECT id FROM employees WHERE user_id IN (${list(uids)}) AND deleted_at IS NULL))`,
 ).map(r => Number(r.id))
 

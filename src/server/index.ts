@@ -20,10 +20,17 @@ async function main() {
   await seedReference()
   ;(await import('./ai/agents')).ensureAgents()
   await (await import('./startup-data')).runStartupDataTasks()
+  const vault = await import('./domain/crm-vault')
+  vault.clearVaultNumbers()
+  await (await import('./domain/handover')).deleteCallingBooklets()
+  ;(await import('./domain/permits')).permitsFromAdverts()
   if (config.demo.enabled) { try { const td = Date.now(); await (await import('./demo/workspace')).rebuildDemoWorkspace(); markScheduledDone('demo-rebuild'); console.log(`Demo workspace ready (${Date.now() - td} ms)`) } catch (e) { console.error('Demo workspace could not be built – continuing without it', e) } }
   const app = await buildApp()
   await app.listen({ port: config.port, host: config.host })
   startScheduler()
+  void vault.cleanVaultNumbersInBackups()
+  // Draws the NOC pages that are not on disk yet, so the first person at a building does not wait for them.
+  void (await import('./domain/nocs')).listNocs(true)
   const shutdown = async (sig: string) => { app.log.info(`${sig} received, shutting down`); await app.close(); db.close(); process.exit(0) }
   process.on('SIGTERM', () => void shutdown('SIGTERM'))
   process.on('SIGINT', () => void shutdown('SIGINT'))

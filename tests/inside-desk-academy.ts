@@ -24,6 +24,7 @@ process.env.NODE_ENV = 'test'
 const { ensureDirs, config } = await import('../src/server/config')
 const { syncSchema } = await import('../src/server/schema')
 const { seedReference, syncSwkStaffRoster } = await import('../src/server/seed')
+const { hashPassword, signRoleGrant } = await import('../src/server/auth')
 const { q } = await import('../src/server/db')
 const { buildApp } = await import('../src/server/app')
 const { liveBus, liveScope } = await import('../src/server/notify')
@@ -35,6 +36,14 @@ syncSchema()
 await seedReference()
 syncSwkStaffRoster()
 q.run(`UPDATE users SET must_change_password = 0 WHERE deleted_at IS NULL`)
+// Every named staff member is on the Sales Desk, so "a colleague who is not" is a fixture.
+const OFF_DESK = 'off-desk-test@swk.properties'
+const offTs = new Date().toISOString()
+const offUid = q.insert(
+  `INSERT INTO users (name, email, password_hash, role_id, branch_id, active, must_change_password, created_at, updated_at) VALUES (?,?,?,(SELECT id FROM roles WHERE name = 'Staff (Attendance & General)'),1,1,0,?,?)`,
+  'Off Desk Fixture', OFF_DESK, hashPassword(config.accounts.bdmPassword), offTs, offTs,
+)
+q.run(`UPDATE users SET role_grant_sig = ? WHERE id = ?`, signRoleGrant(offUid, OFF_DESK, 'Staff (Attendance & General)'), offUid)
 
 let passed = 0
 const check = (name: string, cond: unknown) => {
@@ -63,16 +72,16 @@ try {
   const managerH = await loginAs('haseeb@swk.properties', config.accounts.managerPassword)
   const fareedH = await loginAs('fareed@swk.rent', config.accounts.bdmPassword)
   const talhaH = await loginAs('talha@swk.properties', config.accounts.bdmPassword)
-  const umarH = await loginAs('umar@swk.rent', config.accounts.bdmPassword)
+  const offDeskH = await loginAs(OFF_DESK, config.accounts.bdmPassword)
   const fareedId = uidOf('fareed@swk.rent')
   const talhaId = uidOf('talha@swk.properties')
 
   // ---------------------------------------------------------------- access rules
   check('Restricted staff may open /sales-desk and /academy', isAllowedPathForRestrictedStaff('/sales-desk') && isAllowedPathForRestrictedStaff('/academy/compliance'))
-  for (const e of ['fareed@swk.rent', 'shahid@swk.rent', 'talha@swk.properties', 'saifullah@swk.properties', 'sanketh@swk.rent', 'sanketh@swk.properties', 'asif@swk.properties']) {
+  for (const e of ['fareed@swk.rent', 'shahid@swk.rent', 'talha@swk.properties', 'saifullah@swk.properties', 'shahid@swk.properties', 'asif@swk.properties']) {
     check(`${e} is a Sales Desk agent`, isSalesDeskAgent({ email: e }))
   }
-  check('Umar is not on the Sales Desk', !isSalesDeskAgent({ email: 'umar@swk.rent' }))
+  check('The fixture is not on the Sales Desk', !isSalesDeskAgent({ email: OFF_DESK }))
 
   // ---------------------------------------------------------------- bootstrap
   const boot = await app.inject({ method: 'GET', url: '/api/inside/bootstrap', headers: fareedH })
@@ -150,7 +159,7 @@ try {
   check('Agent cannot open arbitrary number threads', (await app.inject({ method: 'GET', url: '/api/inside/whatsapp/thread/971501231234', headers: fareedH })).statusCode === 403)
 
   // ---------------------------------------------------------------- Sales Desk
-  check('Umar (not on the desk) is blocked', (await app.inject({ method: 'GET', url: '/api/sales-desk/today', headers: umarH })).statusCode === 403)
+  check('Someone not on the desk is blocked', (await app.inject({ method: 'GET', url: '/api/sales-desk/today', headers: offDeskH })).statusCode === 403)
   const add = async (h: Record<string, string>, payload: any) => app.inject({ method: 'POST', url: '/api/sales-desk/entries', headers: json(h), payload })
   const inv = await add(fareedH, { kind: 'inventory', property_type: 'Apartment', bedrooms: '2', community: 'JVC', project: 'Binghatti Hills', price_aed: 1250000, purpose: 'Secondary sale' })
   check('Agent adds inventory', inv.statusCode === 200 && (inv.json() as any).row.status === 'Available')
@@ -159,7 +168,7 @@ try {
   const offsetViewing = await add(fareedH, { kind: 'viewing', contact_name: 'Ms Noor', scheduled_at: '2026-12-31T15:30:00+04:00', next_step_at: '2026-12-31 18:00' })
   check('Viewing times are stored as UTC ISO', offsetViewing.statusCode === 200 && (offsetViewing.json() as any).row.scheduled_at === '2026-12-31T11:30:00.000Z' && /Z$/.test((offsetViewing.json() as any).row.next_step_at))
   q.run(`DELETE FROM sales_desk_entries WHERE id = ?`, (offsetViewing.json() as any).row.id)
-  check('Management cannot file entries for someone off the Sales Desk', (await add(managerH, { kind: 'contact', contact_name: 'Y', for_user_id: uidOf('umar@swk.rent') })).statusCode === 400)
+  check('Management cannot file entries for someone off the Sales Desk', (await add(managerH, { kind: 'contact', contact_name: 'Y', for_user_id: uidOf(OFF_DESK) })).statusCode === 400)
   const forFareed = await add(managerH, { kind: 'contact', contact_name: 'Walk-in', for_user_id: fareedId })
   check('Management files an entry for a desk agent', forFareed.statusCode === 200 && (forFareed.json() as any).row.user_id === fareedId)
   q.run(`DELETE FROM sales_desk_entries WHERE id = ?`, (forFareed.json() as any).row.id)
@@ -188,6 +197,7 @@ try {
   check('Agent deletes own entry', (await app.inject({ method: 'DELETE', url: `/api/sales-desk/entries/${dealId}`, headers: fareedH })).statusCode === 200)
 
   // ---------------------------------------------------------------- Per-line pipeline (inventory -> deal -> NOCs -> commission / lost)
+  check('Shared inventory file is identical in the app', fs.readFileSync('src/shared/inventory.ts', 'utf8') === fs.readFileSync('mobile-native/src/lib/shared/inventory.ts', 'utf8'))
   check('Shared business-line file is identical in the app', fs.readFileSync('src/shared/business-lines.ts', 'utf8') === fs.readFileSync('mobile-native/src/lib/shared/business-lines.ts', 'utf8'))
   const lease = await add(fareedH, { kind: 'inventory', purpose: 'Leasing', property_type: 'Apartment', bedrooms: '1', community: 'Dubai Marina', project: 'Marina Gate', price_aed: 95000, contact_name: 'Landlord Saeed', contact_phone: '+971501234000' })
   check('Agent adds leasing inventory', lease.statusCode === 200)
@@ -202,17 +212,17 @@ try {
   const lBoard = (await app.inject({ method: 'GET', url: '/api/sales-desk/today?line=Leasing', headers: fareedH })).json() as any
   check('Leasing board uses leasing words', lBoard.board.find((c: any) => c.code === '09_dld_transfer').label === 'Ejari registered' && lBoard.board.find((c: any) => c.code === '04_viewing').deals.some((d: any) => d.id === ldealId))
   check('Leasing board leaves out other lines', !lBoard.board.some((c: any) => c.deals.some((d: any) => d.purpose !== 'Leasing' && d.purpose !== 'Rent')))
-  const umarId = uidOf('umar@swk.rent')
-  const permit = await add(fareedH, { kind: 'noc', purpose: 'Leasing', parent_id: ldealId, noc_type: 'Ejari registration', authority: 'Ejari (DLD)', status: 'To apply', assigned_to: umarId })
+  const offDeskId = uidOf(OFF_DESK)
+  const permit = await add(fareedH, { kind: 'noc', purpose: 'Leasing', parent_id: ldealId, noc_type: 'Ejari registration', authority: 'Ejari (DLD)', status: 'To apply', assigned_to: offDeskId })
   check('Agent applies for an Ejari permit on the deal, handed to a colleague', permit.statusCode === 200 && (permit.json() as any).row.assigned_name)
   const permitId = (permit.json() as any).row.id
   check('NOC cannot hang off someone else\'s deal', (await add(talhaH, { kind: 'noc', noc_type: 'Ejari registration', parent_id: ldealId })).statusCode === 400)
-  const handed = (await app.inject({ method: 'GET', url: '/api/sales-desk/entries', headers: umarH })).json() as any
+  const handed = (await app.inject({ method: 'GET', url: '/api/sales-desk/entries', headers: offDeskH })).json() as any
   check('The concerned person (not on the desk) sees only what is handed to them', handed.rows.length === 1 && handed.rows[0].id === permitId)
-  const approve = await app.inject({ method: 'PATCH', url: `/api/sales-desk/entries/${permitId}`, headers: json(umarH), payload: { status: 'Approved', noc_ref: 'EJ-2026-889', title: 'hijack', assigned_to: umarId } })
+  const approve = await app.inject({ method: 'PATCH', url: `/api/sales-desk/entries/${permitId}`, headers: json(offDeskH), payload: { status: 'Approved', noc_ref: 'EJ-2026-889', title: 'hijack', assigned_to: offDeskId } })
   check('Concerned person approves the permit; only permit fields change', approve.statusCode === 200 && (approve.json() as any).row.status === 'Approved' && (approve.json() as any).row.noc_ref === 'EJ-2026-889' && (approve.json() as any).row.title !== 'hijack')
-  check('Concerned person gets meta in handler mode', (await app.inject({ method: 'GET', url: '/api/sales-desk/meta', headers: umarH })).json().handler_only === true)
-  check('Concerned person still cannot open the board', (await app.inject({ method: 'GET', url: '/api/sales-desk/today', headers: umarH })).statusCode === 403)
+  check('Concerned person gets meta in handler mode', (await app.inject({ method: 'GET', url: '/api/sales-desk/meta', headers: offDeskH })).json().handler_only === true)
+  check('Concerned person still cannot open the board', (await app.inject({ method: 'GET', url: '/api/sales-desk/today', headers: offDeskH })).statusCode === 403)
   const permits = (await app.inject({ method: 'GET', url: `/api/sales-desk/entries?parent_id=${ldealId}`, headers: fareedH })).json() as any
   check('Deal lists its permits', permits.rows.length === 1 && permits.rows[0].status === 'Approved')
   check('Lost without a reason is refused', (await app.inject({ method: 'PATCH', url: `/api/sales-desk/entries/${ldealId}`, headers: json(fareedH), payload: { status: 'Lost' } })).statusCode === 400)
@@ -247,33 +257,33 @@ try {
   check('Meta carries per-line stages and permits', meta.line_stages.Commercial.length === 12 && meta.line_permits['Off-Plan'].some((p: any) => p.type === 'Oqood registration'))
 
   // ---------------------------------------------------------------- Academy
-  const ac = await app.inject({ method: 'GET', url: '/api/academy', headers: umarH })
+  const ac = await app.inject({ method: 'GET', url: '/api/academy', headers: offDeskH })
   check('Every staff member opens the Academy', ac.statusCode === 200 && (ac.json() as any).courses.length === ACADEMY_COURSES.length)
   const first = ACADEMY_COURSES[0]!.lessons[0]!
-  const lessonRes = await app.inject({ method: 'GET', url: `/api/academy/lessons/${first.id}`, headers: umarH })
+  const lessonRes = await app.inject({ method: 'GET', url: `/api/academy/lessons/${first.id}`, headers: offDeskH })
   const lessonJ = lessonRes.json() as any
   check('Lesson loads without quiz answers', lessonRes.statusCode === 200 && lessonJ.lesson.quiz.every((qq: any) => !('answer' in qq) && !('why' in qq)))
-  const wrong = await app.inject({ method: 'POST', url: `/api/academy/lessons/${first.id}/submit`, headers: json(umarH), payload: { answers: first.quiz.map(qq => (qq.answer + 1) % qq.options.length) } })
+  const wrong = await app.inject({ method: 'POST', url: `/api/academy/lessons/${first.id}/submit`, headers: json(offDeskH), payload: { answers: first.quiz.map(qq => (qq.answer + 1) % qq.options.length) } })
   check('All-wrong quiz fails and records nothing', (wrong.json() as any).passed === false && !q.val(`SELECT 1 FROM academy_progress WHERE lesson_id = ?`, first.id))
-  const right = await app.inject({ method: 'POST', url: `/api/academy/lessons/${first.id}/submit`, headers: json(umarH), payload: { answers: first.quiz.map(qq => qq.answer) } })
+  const right = await app.inject({ method: 'POST', url: `/api/academy/lessons/${first.id}/submit`, headers: json(offDeskH), payload: { answers: first.quiz.map(qq => qq.answer) } })
   check('Correct quiz passes with 100%', (right.json() as any).passed === true && (right.json() as any).score === 100)
-  check('Short answer list rejected', (await app.inject({ method: 'POST', url: `/api/academy/lessons/${first.id}/submit`, headers: json(umarH), payload: { answers: [0] } })).statusCode === 400)
-  const after = (await app.inject({ method: 'GET', url: '/api/academy', headers: umarH })).json() as any
+  check('Short answer list rejected', (await app.inject({ method: 'POST', url: `/api/academy/lessons/${first.id}/submit`, headers: json(offDeskH), payload: { answers: [0] } })).statusCode === 400)
+  const after = (await app.inject({ method: 'GET', url: '/api/academy', headers: offDeskH })).json() as any
   check('Progress shows one lesson done', after.me.lessons_done === 1)
-  const ppt = await app.inject({ method: 'GET', url: `/api/academy/courses/${ACADEMY_COURSES[0]!.id}/slides.pptx`, headers: umarH })
+  const ppt = await app.inject({ method: 'GET', url: `/api/academy/courses/${ACADEMY_COURSES[0]!.id}/slides.pptx`, headers: offDeskH })
   check('Course deck downloads as PPTX', ppt.statusCode === 200 && ppt.rawPayload.subarray(0, 2).toString() === 'PK' && /presentationml/.test(String(ppt.headers['content-type'])))
-  const enc = (await app.inject({ method: 'GET', url: '/api/academy/encyclopedia?q=ejari', headers: umarH })).json() as any
+  const enc = (await app.inject({ method: 'GET', url: '/api/academy/encyclopedia?q=ejari', headers: offDeskH })).json() as any
   check('Encyclopedia search finds Ejari', enc.rows.some((t: any) => t.term === 'Ejari'))
-  const hb = (await app.inject({ method: 'GET', url: '/api/academy/handbook', headers: umarH })).json() as any
+  const hb = (await app.inject({ method: 'GET', url: '/api/academy/handbook', headers: offDeskH })).json() as any
   check('Handbook has a chapter per course and the glossary', hb.chapters.length === ACADEMY_COURSES.length && hb.glossary.length > 30)
-  check('Team progress is for management only', (await app.inject({ method: 'GET', url: '/api/academy/team', headers: umarH })).statusCode === 403)
+  check('Team progress is for management only', (await app.inject({ method: 'GET', url: '/api/academy/team', headers: offDeskH })).statusCode === 403)
   const team = (await app.inject({ method: 'GET', url: '/api/academy/team', headers: ownerH })).json() as any
   check('Owner sees team progress', team.rows.some((r: any) => r.lessons_done === 1))
   // Progress on a lesson that was removed from the course content no longer counts.
-  q.run(`INSERT INTO academy_progress (user_id, course_id, lesson_id, quiz_score, completed_at) VALUES (?,?,?,?,?)`, uidOf('umar@swk.rent'), 'retired', 'retired-lesson', 100, new Date().toISOString())
-  const afterStale = (await app.inject({ method: 'GET', url: '/api/academy', headers: umarH })).json() as any
+  q.run(`INSERT INTO academy_progress (user_id, course_id, lesson_id, quiz_score, completed_at) VALUES (?,?,?,?,?)`, uidOf(OFF_DESK), 'retired', 'retired-lesson', 100, new Date().toISOString())
+  const afterStale = (await app.inject({ method: 'GET', url: '/api/academy', headers: offDeskH })).json() as any
   const teamStale = (await app.inject({ method: 'GET', url: '/api/academy/team', headers: ownerH })).json() as any
-  check('Removed lessons are ignored in progress', afterStale.me.lessons_done === 1 && teamStale.rows.find((r: any) => r.user_id === uidOf('umar@swk.rent')).lessons_done === 1)
+  check('Removed lessons are ignored in progress', afterStale.me.lessons_done === 1 && teamStale.rows.find((r: any) => r.user_id === uidOf(OFF_DESK)).lessons_done === 1)
   for (const c of ACADEMY_COURSES) for (const l of c.lessons) {
     assert.ok(l.quiz.length >= 3 && l.quiz.every(qq => qq.answer >= 0 && qq.answer < qq.options.length), `Quiz broken in ${l.id}`)
   }

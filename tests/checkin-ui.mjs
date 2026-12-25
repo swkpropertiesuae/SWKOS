@@ -35,8 +35,11 @@ try {
     fs.writeFileSync(mjpeg, Buffer.concat(Array.from({ length: 60 }, () => frame)))
     const b = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${mjpeg}`] })
     try {
-      const page = await (await b.newContext({ permissions: ['camera'] })).newPage()
+      const page = await (await b.newContext({ permissions: ['camera', 'geolocation'], geolocation: { latitude: 25.2131, longitude: 55.2768 } })).newPage()
       await page.goto(base + '/reception-qr')
+      await page.getByText(/Show your face and/i).waitFor({ timeout: 20000 }) // the photo comes first
+      await page.getByTestId('take-photo').click()
+      await page.getByText('Photo ready').waitFor()
       await page.getByText(/Code read/i).waitFor({ timeout: 20000 })
       assert.ok(await page.locator('#qr-email').isVisible(), `${mode}: sign-in form appears after the camera reads the code`)
       console.log(`  ✓ camera reads the ${mode} code and opens the sign-in form`)

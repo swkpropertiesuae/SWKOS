@@ -10,7 +10,7 @@ import { COOKIE } from '../app'
 import { createSession, loadUser } from '../auth'
 import { config } from '../config'
 import { q, tx } from '../db'
-import { attendanceMonth, attendancePolicy, type MonthRow } from '../domain/attendance-month'
+import { attendanceMonth, refuseOwnDay, attendancePolicy, type MonthRow } from '../domain/attendance-month'
 import { audit, can, createRecord, getDef, patchRecord } from '../engine'
 import { getSetting, setSettings } from '../settings'
 import { emitChange } from '../changefeed'
@@ -132,6 +132,7 @@ export default async function (app: FastifyInstance) {
     }
     if (!b.employeeId) throw bad('Choose the staff member.')
     if (b.date > todayStr()) throw bad('This day has not come yet.')
+    refuseOwnDay(u, b.employeeId)
     if (!attendanceMonth(b.date.slice(0, 7)).some(r => r.employeeId === b.employeeId)) throw bad('Staff member not found.')
     tx(() => {
       const row = q.get<any>(`SELECT id, note FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL`, b.employeeId, b.date)

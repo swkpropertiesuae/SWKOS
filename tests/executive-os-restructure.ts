@@ -14,6 +14,7 @@ async function run() {
   const { syncSchema } = await import('../src/server/schema')
   const { seedReference, syncSwkStaffRoster } = await import('../src/server/seed')
   const { hashPassword, signRoleGrant } = await import('../src/server/auth')
+  const { SWK_OS_TEAM_PROFILES, SWK_WEBSITE_TEAM_PROFILES } = await import('../src/server/team-profiles')
   const { buildApp } = await import('../src/server/app')
 
   syncSchema()
@@ -29,7 +30,6 @@ async function run() {
   const ownerId = setPw('shabib@swk.properties')
   const adminId = setPw('admin@swk.properties')
   const haseebId = setPw('haseeb@swk.properties')
-  const sanketId = setPw('sanketh@swk.rent')
   const saifullahId = setPw('saifullah@swk.properties')
   // Create a synthetic Office Admin role test fixture (Meenakshi account has been permanently deleted)
   const officeAdminRoleId = q.val<number>(`SELECT id FROM roles WHERE name = 'Office Admin'`)!
@@ -46,7 +46,7 @@ async function run() {
     nowStr,
   )
   q.run(`UPDATE users SET role_grant_sig = ? WHERE id = ?`, signRoleGrant(officeAdminId, 'office-admin-test@swk.properties', 'Office Admin'), officeAdminId)
-  assert.ok(ownerId && adminId && haseebId && officeAdminId && sanketId && saifullahId)
+  assert.ok(ownerId && adminId && haseebId && officeAdminId && saifullahId)
 
   const app = await buildApp()
   let ipSeq = 10
@@ -64,16 +64,30 @@ async function run() {
   const hdr = (cookie: string) => ({ cookie, 'x-swk-client': 'web', 'content-type': 'application/json' })
 
   try {
-    // 1. Staff roster: Samarth, Meenakshi deleted; Hamza Tariq & Areeba Mansoor hidden from OS/CRM (website-only)
-    for (const removedPrefix of ['samarth@%', 'meenakshi@%', 'hamza@%', 'areeba@%']) {
+    // 1. Staff roster: people who left are closed on every start, also in a database where they still work
+    const staffRole = q.val<number>(`SELECT id FROM roles WHERE name = 'Staff (Attendance & General)'`)!
+    for (const [email, name, empNo] of [['umar@swk.rent', 'Umar', 'EMP-UMAR'], ['sanketh@swk.rent', 'Sanket Katariya', 'EMP-SANKETH']]) {
+      const uid = q.insert(`INSERT INTO users (name, email, password_hash, role_id, branch_id, active, must_change_password, created_at, updated_at) VALUES (?,?,?,?,?,1,0,?,?)`, name, email, hashPassword(pw), staffRole, dxbBranchId, nowStr, nowStr)
+      const empId = q.insert(`INSERT INTO employees (emp_no, name, email, user_id, status, created_at, updated_at) VALUES (?,?,?,?,'Active',?,?)`, empNo, name, email, uid, nowStr, nowStr)
+      q.insert(`INSERT INTO agents (agent_no, name, employee_id, dld_broker_id, status, created_at, updated_at) VALUES (?,?,?,?,'Active',?,?)`, `T-${empNo}`, name, empId, `T-${empNo}`, nowStr, nowStr)
+      q.insert(`INSERT INTO leads (company, owner_id, created_at, updated_at) VALUES (?,?,?,?)`, `Client of ${name}`, uid, nowStr, nowStr)
+      await login(email)
+    }
+    syncSwkStaffRoster()
+    for (const removedPrefix of ['samarth@%', 'meenakshi@%', 'hamza@%', 'areeba@%', 'umar@%', 'sanketh@%', '%chahrazed%', '%issaadi%']) {
       const removedUser = q.get(`SELECT id FROM users WHERE lower(email) LIKE ? AND deleted_at IS NULL`, removedPrefix)
       assert.equal(removedUser, undefined, `${removedPrefix} user must not exist in OS`)
     }
-    const removedEmp = q.get(`SELECT id FROM employees WHERE emp_no IN ('EMP-SAMARTH', 'EMP-MEENAKSHI', 'EMP-HAMZA', 'EMP-AREEBA') AND deleted_at IS NULL`)
-    assert.equal(removedEmp, undefined, 'Retired/website-only employees must not exist in OS')
-    const sanketRow = q.get<any>(`SELECT name, email FROM users WHERE lower(email) = 'sanketh@swk.rent' AND deleted_at IS NULL`)
-    assert.equal(sanketRow?.name, 'Sanket Katariya', 'Sanketh must be renamed to Sanket Katariya')
-    assert.equal(sanketRow?.email, 'sanketh@swk.rent', 'Sanket login email must stay untouched')
+    assert.equal(q.val(`SELECT COUNT(*) FROM employees WHERE emp_no IN ('EMP-SAMARTH', 'EMP-MEENAKSHI', 'EMP-HAMZA', 'EMP-AREEBA', 'EMP-UMAR', 'EMP-SANKETH') AND deleted_at IS NULL`), 0, 'people who left have no open employee file')
+    assert.equal(q.val(`SELECT COUNT(*) FROM agents WHERE agent_no IN ('T-EMP-UMAR', 'T-EMP-SANKETH') AND deleted_at IS NULL`), 0, 'nor an agent record')
+    assert.equal(q.val(`SELECT COUNT(*) FROM sessions WHERE user_id IN (SELECT id FROM users WHERE lower(email) IN ('umar@swk.rent', 'sanketh@swk.rent'))`), 0, 'they are signed out')
+    assert.equal(q.val(`SELECT COUNT(*) FROM leads WHERE company IN ('Client of Umar', 'Client of Sanket Katariya') AND deleted_at IS NULL`), 2, 'their clients stay')
+    assert.deepEqual(
+      q.all<{ name: string }>(`SELECT name FROM users WHERE deleted_at IS NULL AND party_id IS NULL AND id <> ? ORDER BY name`, officeAdminId).map(u => u.name),
+      ['Asif Khan', 'Fareed', 'Mohammad Haseeb', 'Mohammed Islam (Rex)', 'Rahaba Azeez', 'SWK Admin', 'Saifullah', 'Shabib Siraj', 'Shahid', 'Talha Shabbir'],
+    )
+    assert.deepEqual(SWK_WEBSITE_TEAM_PROFILES.map(p => p.slug).sort(), ['asif-khan', 'fareed-choudhary', 'issaadi-chahrazed', 'mohammad-haseeb', 'mohammed-islam-rex', 'mohd-shahid-khan', 'saifullah', 'talha-shabbir'], 'the same people as the live website')
+    assert.ok(!SWK_OS_TEAM_PROFILES.some(p => p.slug === 'issaadi-chahrazed'), 'on the website, not in the OS')
 
     const cOwner = await login('shabib@swk.properties')
     const cAdmin = await login('admin@swk.properties')
@@ -164,7 +178,7 @@ async function run() {
 
     const cc = await app.inject({ method: 'GET', url: '/api/command-center/overview', headers: hdr(cOwner) })
     assert.equal(cc.statusCode, 200, cc.body)
-    assert.ok(cc.json().attendance.total >= 10)
+    assert.ok(cc.json().attendance.total >= 9, `only ${cc.json().attendance.total} staff`)
 
     const partyRes = await app.inject({ method: 'POST', url: '/api/e/parties', headers: hdr(cOwner), payload: { name: 'Vault Test Client', is_customer: true } })
     assert.equal(partyRes.statusCode, 201)

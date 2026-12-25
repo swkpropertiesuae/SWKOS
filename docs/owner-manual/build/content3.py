@@ -61,10 +61,10 @@ def part5():
         'Everyone at the 25th floor, Al Saqr Building, with role badge (Owner, Manager, Website, Staff), bio, track record and experience. Filters show who appears on the website and who is office management.')
     o += screen('Reception check-in display', '/reception-display', D + 'receptiondisplay.jpg',
         'The QR shown at reception. It opens only for you, the Admin and Haseeb, and only from the office network. **Fixed** mode is one code for a printed poster; **Rotating** mode changes it every 30 seconds for a screen. **Regenerate** makes every printed code useless. (The code is blurred in this book on purpose.)',
-        how=['The Admin locks the office Wi-Fi once in Settings › Attendance Wi-Fi. Until then nobody can check in.', 'Open the reception display on the front-desk screen or print the poster.', 'Staff scan with the SWK OS camera or their phone camera, then sign in within 90 seconds.'],
+        how=['You or the Admin choose the office Wi-Fi on the Check-ins page or in the app. Until then nobody can check in at the office.', 'Open the reception display on the front-desk screen or print the poster.', 'Staff take the check-in photo, then scan the code or check in on the office Wi-Fi. Field sign-ins and new phones wait on the Check-ins page for approval.'],
         check=['If the poster was photographed or shared outside the office, press **Regenerate** and reprint.', 'Check-in up to 10:05 AM is on time. Three late arrivals in seven days raise an alert.'])
     o += pair(
-        mini('Office check-in (staff view)', '/reception-qr', D + 'receptionqr.jpg', 'What a staff member sees: the camera scanner. If the office Wi-Fi is not locked yet, it says so clearly.'),
+        mini('Office check-in (staff view)', '/reception-qr', D + 'receptionqr.jpg', 'What a staff member sees: the photo step, then the office or the field sign-in.'),
         mini('Attendance log', '/e/attendance', D + 'attendance.jpg', 'Every check-in and check-out in Dubai time, with late minutes.'))
     o += pair(
         mini('Staff & HR records', '/e/employees', D + 'employees.jpg', 'Employee master: number, name, department, designation, branch, status, join date, work email, passport and visa expiry.'),
@@ -140,7 +140,7 @@ def part7():
     o = part(7, 'The control room', 'Settings decide who sees what, which systems are connected, and whether your data is safe. Most of it is the Admin\'s job; checking it is yours.', 'dubai-hills-estate.jpg', 'Chapter 27')
     o += chapter(27, 'Settings, security and your profile', 'Eleven screens. Read each once; then check the five marked items every month (Part 10).', 7)
     o += screen('Company settings', '/admin/settings', D + 'settings.jpg',
-        'Company name in English and Arabic, address, Dubai Chamber and commercial register numbers, legal form, establishment card, corporate tax reference, Google review link, plus tabs for finance & approvals, document text and company seal, e-mail, UAE compliance and tracking links. The Admin-only **Attendance Wi-Fi** lock is here too.',
+        'Company name in English and Arabic, address, Dubai Chamber and commercial register numbers, legal form, establishment card, corporate tax reference, Google review link, plus tabs for finance & approvals, document text and company seal, e-mail, UAE compliance and tracking links. The **Office Wi-Fi** for check-in is here too, for you and the Admin.',
         check=['TRN and licence numbers must match the certificates exactly. They print on every invoice.', 'The company seal image is used only on documents where it is chosen or approved.'])
     o += screen('Roles & access', '/admin/roles', D + 'roles.jpg',
         'Each role (Admin, Owner, Manager, BDM & IT Admin, Sales Advisor, Sales, Operations, Accounts, Property Mgmt, HR…) with a grid of modules and the actions allowed: view, create, edit, delete, approve, export.',

@@ -341,7 +341,7 @@ try {
     method: 'POST',
     url: '/api/auth/login',
     headers: { 'content-type': 'application/json', 'x-swk-client': 'web' },
-    payload: { email: 'umar@swk.properties', password: config.accounts.bdmPassword },
+    payload: { email: 'shahid@swk.properties', password: config.accounts.bdmPassword },
   })
   if (restrictedLogin.statusCode === 200) {
     const rHeaders = { cookie: String(restrictedLogin.headers['set-cookie'] || '').split(';')[0], 'x-swk-client': 'web' }

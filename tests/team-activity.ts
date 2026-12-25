@@ -20,7 +20,7 @@ async function main() {
   await seedReference()
   const pw = 'SwkTeamActivity-2026!'
   q.run(`UPDATE users SET password_hash = ?, must_change_password = 0, active = 1 WHERE party_id IS NULL`, hashPassword(pw))
-  const E = { owner: 'shabib@swk.properties', admin: 'admin@swk.properties', manager: 'haseeb@swk.properties', hr: 'rahaba@swk.properties', lead: 'saifullah@swk.properties', a: 'talha@swk.properties', b: 'asif@swk.properties', out: 'umar@swk.rent' }
+  const E = { owner: 'shabib@swk.properties', admin: 'admin@swk.properties', manager: 'haseeb@swk.properties', hr: 'rahaba@swk.properties', lead: 'saifullah@swk.properties', a: 'talha@swk.properties', b: 'asif@swk.properties', out: 'fareed@swk.rent' }
   type Who = keyof typeof E
   const id = Object.fromEntries(Object.entries(E).map(([k, e]) => [k, Number(q.val(`SELECT id FROM users WHERE lower(email) = ?`, e))])) as Record<Who, number>
   const now = new Date().toISOString()

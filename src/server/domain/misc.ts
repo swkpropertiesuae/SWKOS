@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { attendanceMonth, grossOf } from './attendance-month'
+import { attendanceMonth, grossOf, refuseOwnDay } from './attendance-month'
 import { q,inDemo,tx } from '../db'
 import type { Hooks } from '../hooks'
 import { bad,forbidden,r2,todayStr,nowLocal,safeJson } from '../util'
@@ -406,8 +406,12 @@ export const letterHooks: Hooks = {
     else if (old?.status !== rec.status) notify(person?.user_id, rec.status === 'Ready' ? `Your letter is ready: ${rec.letter_type}` : `HR answered your letter request: ${rec.letter_type}`, rec.hr_note || 'Open the request to see it.', link, 'info', `hr-letter-${rec.id}-${rec.status}`)
   },
 }
+export const attendanceEventHooks: Hooks = {
+  beforeSave({ rec, old, ctx }) { if (!ctx.system) { refuseOwnDay(ctx.user, rec.employee_id); refuseOwnDay(ctx.user, old?.employee_id) } },
+}
 export const attendanceHooks: Hooks = {
-  beforeSave({ rec }) {
+  beforeSave({ rec, old, ctx }) {
+    if (!ctx.system) { refuseOwnDay(ctx.user, rec.employee_id); refuseOwnDay(ctx.user, old?.employee_id) }
     const dup = q.get(`SELECT id FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL AND id <> ?`, rec.employee_id, rec.att_date, rec.id ?? 0)
     if (dup) throw bad('Attendance already recorded for this employee on that date')
     if (rec.check_in && rec.check_out) { if (rec.check_out < rec.check_in) throw bad('Check-out is before check-in'); rec.hours = r2((Date.parse(rec.check_out) - Date.parse(rec.check_in)) / 3600000) }

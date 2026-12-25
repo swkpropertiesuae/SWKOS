@@ -97,6 +97,7 @@ const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w
 const STATUS_TONE: Record<string, string> = {
   'In office': 'bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0] dark:bg-[#059669]/20 dark:text-[#6ee7b7] dark:border-[#059669]/40',
   Late: 'bg-[#fffbeb] text-[#b45309] border border-[#fde68a] dark:bg-[#d97706]/20 dark:text-[#fcd34d] dark:border-[#d97706]/40',
+  'Waiting for approval': 'bg-[#fffbeb] text-[#b45309] border border-[#fde68a] dark:bg-[#d97706]/20 dark:text-[#fcd34d] dark:border-[#d97706]/40',
   'In the field': 'bg-[#ecf6fd] text-[#096ca3] border border-[#bcdef4] dark:bg-[#2d465b]/25 dark:text-[#7dc7f2] dark:border-[#4ab1ed]/35',
   'On leave': 'bg-[#f5f1f9] text-[#5e3a78] border border-[#ddd2ea] dark:bg-[#7c3aed]/20 dark:text-[#d8b4fe] dark:border-[#7c3aed]/40',
   'Checked out': 'bg-[var(--bw-soft)] text-[var(--bw-muted)] border border-[var(--bw-line)]',

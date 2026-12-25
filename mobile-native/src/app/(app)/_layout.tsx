@@ -1,6 +1,8 @@
 import { Stack } from 'expo-router';
+import { useEffect } from 'react';
 
 import { GuideButton } from '@/components/guide-sheet';
+import { saveNocs } from '@/lib/noc-store';
 import { fontFor, useTheme } from '@/lib/theme';
 
 // Screens opened from a notification or deep link sit on top of the tabs, so Back returns to the app instead of closing it.
@@ -8,6 +10,11 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 export default function AppLayout() {
   const t = useTheme();
+  // The building NOCs are saved on the phone soon after the app opens, before anyone is at a building without signal.
+  useEffect(() => {
+    const timer = setTimeout(() => void saveNocs(), 8000);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <Stack
       screenOptions={{
@@ -73,6 +80,11 @@ export default function AppLayout() {
       <Stack.Screen name="letters" options={{ title: 'Letters' }} />
       <Stack.Screen name="scan" options={{ title: 'Scan a document' }} />
       <Stack.Screen name="field-duty" options={{ title: 'Site visits' }} />
+      <Stack.Screen name="available-inventory" options={{ title: 'Available inventory' }} />
+      <Stack.Screen name="inventory-lists" options={{ title: 'Inventory lists' }} />
+      <Stack.Screen name="permits" options={{ title: 'Trakheesi permits' }} />
+      <Stack.Screen name="nocs" options={{ title: 'Building NOCs' }} />
+      <Stack.Screen name="noc/[id]" options={{ title: 'NOC' }} />
       <Stack.Screen name="field-report" options={{ title: 'Site visit report' }} />
       <Stack.Screen name="reports" options={{ title: 'Excel reports' }} />
       <Stack.Screen name="office/board" options={{ title: 'Company board' }} />

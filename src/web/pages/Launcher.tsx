@@ -31,6 +31,8 @@ import {
   Trash2,
   X,
   type LucideIcon,
+  FileCheck,
+  Upload,
 } from 'lucide-react'
 import { HomeBoard, HomeTeam } from '../components/HomeBoard'
 import { HomeExpenseSheet } from '../components/HomeExpenseSheet'
@@ -48,6 +50,7 @@ import { preloadRoute } from '../lib/prefetch'
 import { useUiCustomization } from '../lib/uiCustomization'
 import { LAUNCHER_CATEGORIES, launcherApps, recentItems, type LauncherApp } from '../swk/nav'
 import { isRestrictedStaffUser, isOwnerSwkUser, isIndependentExecutiveUser, canUseSalesDesk } from '@shared/access'
+import { canAddInventory } from '@shared/os-menu'
 import { useNavLayout } from '@/lib/navLayout'
 import { TOGGLE_SWK_PAGE_EDIT } from '../components/PageSectionEditor'
 import { ActionButton, Modal, SectionCard } from '../ui/kit'
@@ -453,7 +456,7 @@ export function Launcher() {
           ? { label: 'My day', value: 'Today', sub: 'Calls, follow-ups and plan', tone: 'emerald', href: '/sales-desk' }
           : { label: 'Academy', value: 'Learn', sub: 'Courses & quizzes', tone: 'emerald', href: '/academy' },
         { label: 'My deals', value: dashQ.data?.role_data?.agent_desk?.assigned_vault_deals ?? '—', sub: 'Clients given to you', tone: 'neutral', href: '/my-deals' },
-        { label: 'Attendance', value: 'Check in', sub: 'Scan the office code', tone: 'emerald', href: '/reception-qr' },
+        { label: 'Attendance', value: 'Check in', sub: 'At the office or in the field', tone: 'emerald', href: '/reception-qr' },
       ]
     : [
         { label: 'Leads in progress', value: Number(kpis.ongoing_leads_count ?? 0), sub: 'Being worked on now', tone: 'emerald', href: '/crm' },
@@ -590,6 +593,20 @@ export function Launcher() {
               >
                 <MessagesSquare className="w-4 h-4" />
                 SWK Inside
+              </Link>
+            )}
+            <Link to="/nocs" className="btn outline">
+              <FileCheck className="w-4 h-4" />
+              Building NOCs
+            </Link>
+            <Link to="/available-inventory" className="btn outline">
+              <Building2 className="w-4 h-4" />
+              Available inventory
+            </Link>
+            {canAddInventory(me) && (
+              <Link to="/inventory-lists" className="btn">
+                <Upload className="w-4 h-4" />
+                Add inventory list
               </Link>
             )}
           </>

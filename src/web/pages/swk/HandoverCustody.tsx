@@ -11,7 +11,7 @@ const STAGE_TONE: Record<string, string> = {
   'With Manager': 'bg-sky-100 text-sky-800',
   'Released to Staff': 'bg-emerald-100 text-emerald-800',
 }
-const KINDS = ['Personal Playbook', 'Field Guide', 'Calling Booklet', 'Roster Index', 'Other']
+const KINDS = ['Personal Playbook', 'Field Guide', 'Roster Index', 'Other']
 
 /** Chain of custody: Admin Custody -> Operations Manager -> staff (masked leads, personal documents). */
 export function HandoverCustody({ onChanged }: { onChanged?: () => void }) {
@@ -38,7 +38,7 @@ export function HandoverCustody({ onChanged }: { onChanged?: () => void }) {
       for (const [i, f] of files.entries()) {
         setProgress(`Uploading ${i + 1} of ${files.length}: ${f.name}`)
         try {
-          const r = await upload([f], { kind, staff_email: staff, contains_contacts: kind === 'Calling Booklet' ? 'true' : undefined }, '/api/handover/docs')
+          const r = await upload([f], { kind, staff_email: staff }, '/api/handover/docs')
           for (const x of (r?.results ?? [])) if (!x.ok) failed.push(x.error)
         } catch (e: any) { failed.push(`${f.name}: ${e?.message || 'upload failed'}`) }
       }
@@ -62,7 +62,7 @@ export function HandoverCustody({ onChanged }: { onChanged?: () => void }) {
         <ol className="m-0 pl-4 space-y-0.5">
           <li><b>Admin Custody</b> – Admin reviews the received leads and documents. Nobody else can see them.</li>
           <li><b>With Operations Manager</b> – Admin releases a desk (or everything) to the Operations Manager.</li>
-          <li><b>Staff</b> – The Operations Manager dispatches leads from the Master Vault with a masking policy, and releases each personal playbook and field guide to its owner. Calling booklets hold client numbers and stay with management.</li>
+          <li><b>Staff</b> – The Operations Manager dispatches leads from the Master Vault with a masking policy, and releases each personal playbook and field guide to its owner. Client phone numbers are not kept in the OS.</li>
         </ol>
         {top && anyHeld && <button disabled={busy} onClick={() => act('/api/handover/release-to-manager', {}, 'Everything in Admin Custody released to the Operations Manager')} className="mt-3 px-3 py-2 rounded-lg bg-[#2f5f8f] text-white font-bold flex items-center gap-1.5 disabled:opacity-50"><Send className="w-3.5 h-3.5" /> Release everything to Operations Manager</button>}
       </div>
@@ -92,7 +92,7 @@ export function HandoverCustody({ onChanged }: { onChanged?: () => void }) {
       {top && (
         <div className="rounded-xl border border-line bg-card p-4 text-xs space-y-2.5">
           <div className="font-bold text-[13px] text-ink flex items-center gap-2"><Upload className="w-4 h-4 text-[#096ca3] dark:text-[#6cc0f0]" /> Upload documents into Admin Custody</div>
-          <p className="m-0 text-muted">SWK file names (playbooks, field guides, calling booklets, roster index) are recognised automatically. Dialer workbooks are not stored: their leads are already in the Master Vault. For any other file, choose its type and staff member first. Files are stored in the company file storage; uploading a file with the same name replaces it.</p>
+          <p className="m-0 text-muted">SWK file names (playbooks, field guides, roster index) are recognised automatically. Dialer workbooks and calling booklets are not stored: the OS keeps no client numbers from them. For any other file, choose its type and staff member first. Files are stored in the company file storage; uploading a file with the same name replaces it.</p>
           <div className="flex flex-wrap items-center gap-2">
             <CustomSelect compact value={kind} onChange={e => setKind(e.target.value)} className="px-2.5 py-2 rounded-lg border border-line bg-soft text-ink max-w-[230px]" aria-label="Document type"><option value="">Type: detect from name</option>{KINDS.map(k => <option key={k}>{k}</option>)}</CustomSelect>
             <CustomSelect compact value={staff} onChange={e => setStaff(e.target.value)} className="px-2.5 py-2 rounded-lg border border-line bg-soft text-ink max-w-[230px]" aria-label="Staff member"><option value="">Staff: detect from name</option>{data.recipients.map((a: { email: string; name: string }) => <option key={a.email} value={a.email}>{a.name}</option>)}</CustomSelect>
@@ -109,13 +109,12 @@ export function HandoverCustody({ onChanged }: { onChanged?: () => void }) {
             {data.docs.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-muted">No documents {top ? 'loaded' : 'released to you yet'}.</td></tr>}
             {data.docs.map((d: any) => (
               <tr key={d.id}>
-                <td className="p-2.5"><div className="font-bold text-ink flex items-center gap-1.5"><FileText className="w-3.5 h-3.5 text-muted" />{d.title}</div><div className="text-[11px] text-muted">{d.kind} · {Number.isFinite(Number(d.size)) ? (Number(d.size) / 1048576).toFixed(1) : '0.0'} MB{d.contains_contacts ? ' · contains client numbers' : ''}</div></td>
+                <td className="p-2.5"><div className="font-bold text-ink flex items-center gap-1.5"><FileText className="w-3.5 h-3.5 text-muted" />{d.title}</div><div className="text-[11px] text-muted">{d.kind} · {Number.isFinite(Number(d.size)) ? (Number(d.size) / 1048576).toFixed(1) : '0.0'} MB</div></td>
                 <td className="p-2.5 text-body">{d.recipient_name || d.staff_email || 'Management only'}</td>
                 <td className="p-2.5"><span className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${STAGE_TONE[d.stage] ?? ''}`}>{d.stage}</span></td>
                 <td className="p-2.5 text-right whitespace-nowrap space-x-1.5">
                   <button type="button" onClick={() => void openAuthFile(`/api/handover/docs/${d.id}/file`, d.title).catch(e => toast.error(e.message))} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-soft hover:bg-hover text-ink font-bold border-0 cursor-pointer"><Eye className="w-3.5 h-3.5" /> View</button>
-                  {d.stage === 'With Manager' && !d.contains_contacts && d.staff_email && <button disabled={busy} onClick={() => act(`/api/handover/docs/${d.id}/release-to-staff`, {}, 'Released to staff')} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#2f5f8f] text-white font-bold disabled:opacity-50"><Send className="w-3.5 h-3.5" /> Release to staff</button>}
-                  {d.contains_contacts ? <span className="inline-flex items-center gap-1 text-[11px] text-muted"><Lock className="w-3 h-3" /> Management only</span> : null}
+                  {d.stage === 'With Manager' && d.staff_email && <button disabled={busy} onClick={() => act(`/api/handover/docs/${d.id}/release-to-staff`, {}, 'Released to staff')} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#2f5f8f] text-white font-bold disabled:opacity-50"><Send className="w-3.5 h-3.5" /> Release to staff</button>}
                   {top && d.stage !== 'Admin Custody' && <button disabled={busy} onClick={() => act(`/api/handover/docs/${d.id}/recall`, {}, 'Recalled to Admin Custody')} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-soft hover:bg-hover text-ink font-bold disabled:opacity-50"><Undo2 className="w-3.5 h-3.5" /> Recall</button>}
                   {top && <button disabled={busy} onClick={() => remove(d)} aria-label={`Delete ${d.title}`} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 font-bold disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" /></button>}
                 </td>

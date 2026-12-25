@@ -235,6 +235,7 @@ export const enterprise: EntityDef[] = [
       I('grace_minutes', 'Grace period (min)', { default: 5 }),
       B('client_variable_hours', 'Flexible hours for client visits', { default: false, list: true }),
       T('variable_hours_reason', 'Reason (client or site visit)', { span: 2 }),
+      T('place', 'Place of the field sign-in', { span: 2 }),
       B('daily_report_verified', 'Daily report & site visits verified before check-out', { default: false, list: true }),
       S('terminal_type', 'Check-in terminal', ['Office Kiosk', 'Dynamic QR', 'Approved Field Appointment', 'Live GPS Field Check-In', 'Manager Correction', 'Remote Authorised'], { default: 'Office Kiosk', list: true }),
       T('qr_token_ref', 'Dynamic QR / kiosk reference'),

@@ -31,15 +31,15 @@ async function main() {
   const leadId = setPw('saifullah@swk.properties')
   const talhaId = setPw('talha@swk.properties')
   const hamzaId = setPw('asif@swk.properties')
-  const umarId = setPw('umar@swk.rent')
+  const fareedId = setPw('fareed@swk.rent')
   const now = new Date().toISOString()
   const emp = (userId: number, code: string) =>
     q.val<number>(`SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL`, userId) ||
     q.insert(`INSERT INTO employees (emp_no, name, user_id, status, created_at, updated_at) VALUES (?, ?, ?, 'Active', ?, ?)`, code, code, userId, now, now)
   const leadEmp = emp(leadId, 'T-L')
-  const umarEmp = emp(umarId, 'T-U')
-  q.run(`UPDATE employees SET manager_id = NULL WHERE id IN (?, ?)`, leadEmp, umarEmp)
-  q.run(`UPDATE employees SET manager_id = NULL WHERE manager_id = ?`, umarEmp)
+  const fareedEmp = emp(fareedId, 'T-U')
+  q.run(`UPDATE employees SET manager_id = NULL WHERE id IN (?, ?)`, leadEmp, fareedEmp)
+  q.run(`UPDATE employees SET manager_id = NULL WHERE manager_id = ?`, fareedEmp)
   q.run(`UPDATE employees SET manager_id = ? WHERE id IN (?, ?)`, leadEmp, emp(talhaId, 'T-A'), emp(hamzaId, 'T-B'))
 
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date())
@@ -71,7 +71,7 @@ async function main() {
   try {
     const talha = await login('talha@swk.properties')
     const lead = await login('saifullah@swk.properties')
-    const umar = await login('umar@swk.rent')
+    const fareed = await login('fareed@swk.rent')
 
     const t = (await get(talha, '/api/v1/my-team')).json()
     assert.equal(t.team.youLead, false)
@@ -99,9 +99,9 @@ async function main() {
     assert.equal(w.statusCode, 200, w.body)
     assert.equal(w.json().entries.length, 1)
     assert.equal(w.json().canEdit, false)
-    assert.equal((await get(lead, `/api/v1/daily-work?userId=${umarId}`)).statusCode, 403, 'leader cannot open people outside the team')
+    assert.equal((await get(lead, `/api/v1/daily-work?userId=${fareedId}`)).statusCode, 403, 'leader cannot open people outside the team')
 
-    const u = (await get(umar, '/api/v1/my-team')).json()
+    const u = (await get(fareed, '/api/v1/my-team')).json()
     assert.equal(u.team, null, 'no manager and no reports: not in a team yet')
 
     console.log('my-team: all checks passed')

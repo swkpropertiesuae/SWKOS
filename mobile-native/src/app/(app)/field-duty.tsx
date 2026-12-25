@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardFrame } from '@/components/keyboard-scroll';
 import { LiveTileMap, type MobileMapPin } from '@/components/live-tile-map';
+import { SiteNocs } from '@/components/noc-parts';
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -136,6 +137,7 @@ export default function FieldDuty() {
         ListHeaderComponent={
           <View style={{ gap: space.lg, marginBottom: space.md }}>
             {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
+            <SiteNocs place={mine ? mine.destination_label : destination} />
             <LiveTileMap
               center={mapCenter}
               pins={mapPins}

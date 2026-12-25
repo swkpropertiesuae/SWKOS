@@ -185,7 +185,7 @@ function Desk() {
       {view === 'inventory' ? (
         <>
           <Field label="Search inventory" value={needle} onChangeText={setNeedle} placeholder="Project, community, unit" />
-          <Button small kind="secondary" icon="paperclip" title="Import a developer / management list" onPress={() => router.push('/inventory-import')} />
+          <Button small kind="secondary" icon="building" title="All available units" onPress={() => router.push('/available-inventory' as never)} />
           {!inventory.data ? (
             <Skeleton height={220} />
           ) : invRows.length ? (

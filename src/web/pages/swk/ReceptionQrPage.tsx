@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { canPrintReceptionQr } from '@shared/access'
+import { canAddInventory } from '@shared/os-menu'
 import { qrCodeFrom } from '@shared/qr-payload'
 import jsQR from 'jsqr'
 import {
   ArrowLeft,
+  Building2,
   Camera,
   Check,
   CheckCircle2,
+  Clock,
   Eye,
   EyeOff,
   Loader2,
@@ -22,7 +25,10 @@ import {
 import { get, post } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
 import { signProof } from '../../lib/deviceKey'
-import { ensureNativeCameraPermission } from '../../lib/mobileBridge'
+import { ensureNativeCameraPermission, getVerifiedDeviceFix } from '../../lib/mobileBridge'
+import { CheckInPhoto, type Shot } from '../../components/CheckInPhoto'
+import { onMobileData } from '../../components/OfficeWifi'
+import { showDates } from '@shared/dates'
 import { BRAND } from '@/lib/brand'
 import { SwissAtmosphereBackdrop } from '../../components/ui/ShaderBackground'
 import {
@@ -45,11 +51,18 @@ type Net = {
   qr_require_live_camera?: boolean
 }
 type Step = 'scan' | 'signin' | 'done'
+type Today = { state: 'waiting' | 'refused' | 'done'; field: boolean; time: string; late_minutes: number; place: string; answer: string } | null
+
+/** The place goes with every check-in. Without it the server lets the Manager decide. */
+async function spot(): Promise<Record<string, unknown>> {
+  const fix = await getVerifiedDeviceFix(15_000)
+  return { ...(fix ? { gps_lat: fix.lat, gps_lng: fix.lng, gps_accuracy_m: fix.accuracy_m, mocked: fix.is_mock || undefined } : {}), connection: onMobileData() ? 'cellular' : undefined }
+}
+const phoneName = () => (navigator.userAgent.match(/iPhone|iPad|Android[^;)]*(?:; [^;)]+)?|Windows|Macintosh/)?.[0] ?? 'Phone').slice(0, 80)
 
 /**
- * Office check-in terminal.
- * Check-in works only on the locked office Wi-Fi, scanning the rotating short-TTL code
- * on the reception display with the live browser camera from this person's own registered device.
+ * Check-in page. Signed in: photo, then one tap on the office Wi-Fi, or a field sign-in with reason, place and live GPS.
+ * Not signed in (reception code): photo, code, work e-mail and password.
  */
 export default function ReceptionQrPage() {
   const { me: ctxMe, setMe } = useMeta()
@@ -73,11 +86,19 @@ export default function ReceptionQrPage() {
   const [result, setResult] = useState<any>(null)
   const video = useRef<HTMLVideoElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const canSetup = canPrintReceptionQr(me)
+  const canSetup = canPrintReceptionQr(me), staff = !!me && !me.party_id
+  const [shot, setShot] = useState<Shot | null>(null)
+  const [where, setWhere] = useState<'office' | 'field'>('office')
+  const [reason, setReason] = useState(''), [place, setPlace] = useState('')
+  const [mine, setMine] = useState<{ today: Today; reasons: string[] } | null>(null)
+  const [told, setTold] = useState('')
+  const [again, setAgain] = useState(false) // checked in already: the camera stays off until the person wants to check in once more
+  useEffect(() => { if (staff) void get<{ today: Today; reasons: string[] }>('/api/attendance/my-today').then(setMine).catch(() => setMine({ today: null, reasons: [] })) }, [staff, step])
 
   // Standalone /reception-qr skips MetaProvider auth preload so unauthenticated scans load instantly.
   // Silently check existing cookie session via raw fetch (never triggers 401 redirect) so signed-in
-  // staff opening /reception-qr directly get 1-tap Wi-Fi check-in and auto-submit on Fixed QR scans.
+  // staff opening /reception-qr directly get the office and field buttons instead of the password form.
+  const [known, setKnown] = useState(!!ctxMe) // the camera waits until it is clear who is here
   useEffect(() => {
     if (ctxMe) {
       setLocalMe(ctxMe)
@@ -92,6 +113,7 @@ export default function ReceptionQrPage() {
         setMe?.(m)
       })
       .catch(() => {})
+      .finally(() => { if (alive) setKnown(true) })
     return () => { alive = false }
   }, [ctxMe, setMe])
 
@@ -112,19 +134,9 @@ export default function ReceptionQrPage() {
   }, [])
   useEffect(loadNet, [loadNet])
 
-  // Signed in already on this phone: check in as soon as the live code is read and office Wi-Fi is confirmed
-  const autoTried = useRef(false)
-  useEffect(() => {
-    const camOk = net?.qr_mode !== 'rotating' || !net?.qr_require_live_camera || captureSource === 'live_camera'
-    if (step === 'signin' && me && !me.party_id && payload && net?.office_ip_locked && net.ip_matches_office && camOk && !autoTried.current) {
-      autoTried.current = true
-      void submit()
-    }
-  }, [step, me, payload, net, captureSource]) // eslint-disable-line react-hooks/exhaustive-deps
-
   // Live camera only: frames go straight from the video element to jsQR, nothing is saved or uploaded
   useEffect(() => {
-    if (step !== 'scan') return
+    if (step !== 'scan' || staff || !shot) return // the photo comes first: the reception code is good for seconds only
     let stream: MediaStream | null = null
     let raf = 0
     let stopped = false
@@ -185,30 +197,39 @@ export default function ReceptionQrPage() {
       clearTimeout(raf)
       stream?.getTracks().forEach((t) => t.stop())
     }
-  }, [step])
+  }, [step, staff, shot])
 
-  const submit = async (e?: React.FormEvent) => {
-    e?.preventDefault()
+  const fail = (err: any) => {
+    const why = err?.details?.reason
+    setError(err?.message || 'Check-in failed.')
+    setShakeCount(c => c + 1)
+    if (why === 'photo') setShot(null)
+    return why
+  }
+
+  /** Reception code, for a phone that is not signed in. */
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
     setError('')
+    if (!shot) { setError('Take the photo first.'); return }
     setBusy(true)
     try {
+      const at = await spot()
       const { challenge } = await get<{ challenge: string }>('/api/public/reception-qr/challenge')
       const proof = await signProof(`${challenge}.${payload}`)
-      const r = await post<any>(
-        me && !me.party_id ? '/api/attendance/qr-checkin' : '/api/public/reception-qr/scan-login-checkin',
-        {
-          email: me ? undefined : email.trim(),
-          password: me ? undefined : password,
-          totp: needTotp ? totp : undefined,
-          qr_payload: payload,
-          capture_source: captureSource,
-          captured_at: capturedAt || new Date().toISOString(),
-          challenge,
-          device_pub: proof.pub,
-          device_sig: proof.sig,
-          device_name: navigator.platform || 'Phone',
-        },
-      )
+      const r = await post<any>('/api/public/reception-qr/scan-login-checkin', {
+        ...shot, ...at,
+        email: email.trim(),
+        password,
+        totp: needTotp ? totp : undefined,
+        qr_payload: payload,
+        capture_source: captureSource,
+        captured_at: capturedAt || new Date().toISOString(),
+        challenge,
+        device_pub: proof.pub,
+        device_sig: proof.sig,
+        device_name: phoneName(),
+      })
       if (r.needsTotp) {
         setNeedTotp(true)
         return
@@ -218,11 +239,7 @@ export default function ReceptionQrPage() {
       setResult(r)
       setStep('done')
     } catch (err: any) {
-      const msg = err?.message || 'Check-in failed.'
-      setError(msg)
-      setShakeCount(c => c + 1)
-      autoTried.current = false
-      if (/scan|expired|code|older|used|camera/i.test(msg)) {
+      if (!fail(err) && /scan|expired|code|older|used|camera/i.test(err?.message || '')) {
         setPayload('')
         setPassword('')
         setTotp('')
@@ -233,39 +250,44 @@ export default function ReceptionQrPage() {
     }
   }
 
-  const submitWifiCheckIn = async () => {
+  /** Signed in on this phone: at the office on its Wi-Fi, or from the field. */
+  const checkIn = async (kind: 'wifi' | 'field') => {
     setError('')
+    if (!shot) { setError('Take the photo first.'); return }
     setBusy(true)
     try {
+      const at = await spot()
       const { challenge } = await get<{ challenge: string }>('/api/public/reception-qr/challenge')
-      const proof = await signProof(`${challenge}.WIFI_CHECKIN`)
-      const r = await post<any>('/api/attendance/wifi-checkin', {
-        challenge,
-        device_pub: proof.pub,
-        device_sig: proof.sig,
-        device_name: navigator.platform || 'Phone',
-        wifi_ssid: net?.ssid || undefined,
-      })
+      const proof = await signProof(`${challenge}.${kind.toUpperCase()}_CHECKIN`)
+      const r = await post<any>(`/api/attendance/${kind}-checkin`, { ...shot, ...at, challenge, device_pub: proof.pub, device_sig: proof.sig, device_name: phoneName(), ...(kind === 'field' ? { reason, place } : {}) })
       setResult(r)
       setStep('done')
     } catch (err: any) {
-      setError(err?.message || 'Office Wi-Fi check-in failed.')
-      setShakeCount(c => c + 1)
+      if (fail(err) === 'office_network') loadNet()
     } finally {
       setBusy(false)
     }
+  }
+
+  const reportWifi = async () => {
+    setError('')
+    setBusy(true)
+    try {
+      const r = await post<{ accepted: boolean }>('/api/attendance/report-wifi', await spot())
+      loadNet()
+      setTold(r.accepted ? 'This Wi-Fi is accepted. Check in now.' : 'The Owner and the Admin have been told. You get a message when they accept it. The time of this try counts, so you are not late because of the Wi-Fi.')
+    } catch (err: any) { fail(err) } finally { setBusy(false) }
   }
 
   const onOffice = Boolean(net?.office_ip_locked && net?.ip_matches_office)
   const linkBlockedInRotating = net?.qr_mode === 'rotating' && net?.qr_require_live_camera !== false && captureSource !== 'live_camera'
   const stepS = net?.qr_step_s ?? 20
 
-  const steps = [
-    { id: 'wifi', label: 'Office Wi-Fi', done: onOffice, active: !onOffice },
-    { id: 'scan', label: 'Wi-Fi / QR', done: step !== 'scan', active: step === 'scan' && onOffice },
-    { id: 'verify', label: 'Verify', done: step === 'done', active: step === 'signin' },
-    { id: 'done', label: 'Checked In', done: step === 'done', active: step === 'done' },
-  ]
+  const waiting = !!result?.waiting
+  const open = known && step !== 'done' && (!staff || (!!mine && (!mine.today || mine.today.state === 'refused' || again)))
+  const steps = staff
+    ? [{ id: 'photo', label: 'Photo', done: !!shot || step === 'done', active: !shot }, { id: 'place', label: where === 'field' ? 'Place' : 'Office Wi-Fi', done: step === 'done', active: !!shot }, { id: 'done', label: waiting ? 'Approval' : 'Checked in', done: step === 'done' && !waiting, active: step === 'done' }]
+    : [{ id: 'photo', label: 'Photo', done: !!shot || step === 'done', active: !shot }, { id: 'scan', label: 'Reception code', done: step !== 'scan', active: step === 'scan' && !!shot }, { id: 'done', label: 'Checked in', done: step === 'done' && !waiting, active: step !== 'scan' }]
 
   return (
     <div className="relative min-h-[100dvh] bg-[#eef3f7] text-[#1d2932] flex items-center justify-center p-4 overflow-x-hidden">
@@ -309,11 +331,8 @@ export default function ReceptionQrPage() {
             </div>
             <div className="flex items-baseline justify-between gap-2">
               <h1 className="font-display font-extrabold text-[19px] m-0 tracking-[-0.02em] !text-white">
-                {step === 'done' ? 'Attendance Confirmed' : 'Office Check-In'}
+                {step === 'done' ? (waiting ? 'Waiting for Approval' : 'Attendance Confirmed') : 'Check-In'}
               </h1>
-              <span className="text-[10.5px] font-mono-num text-[#e7f5fe]">
-                {net?.qr_mode === 'rotating' ? `${stepS}s Rotating QR` : 'Live Camera'}
-              </span>
             </div>
           </div>
         </div>
@@ -321,13 +340,10 @@ export default function ReceptionQrPage() {
         <div className="p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#ece9e1]">
             <img src={BRAND.logoLight} alt="SWK Properties OS" className="h-14 w-auto object-contain" />
-            <span className="text-[10.5px] font-semibold text-[#3c4b57]">
-              {net?.qr_mode === 'rotating' ? `Anti-spoof ${stepS}s TTL` : 'Office Attendance'}
-            </span>
+            <span className="text-[12px] font-semibold text-[#3c4b57]">Late after 10:05</span>
           </div>
 
-          {/* 4-Step Corporate Check-In Progress Strip */}
-          <div className="grid grid-cols-4 gap-1.5" aria-label="Check-in progress">
+          <div className="grid grid-cols-3 gap-1.5" aria-label="Check-in progress">
             {steps.map((s, idx) => (
               <div
                 key={s.id}
@@ -347,9 +363,24 @@ export default function ReceptionQrPage() {
             ))}
           </div>
 
-          {/* Office Network Status Banner */}
-          <div
-            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-[10px] border text-[12.5px] ${
+          {staff && step !== 'done' && mine?.today && (
+            <div className={`rounded-[10px] border px-3.5 py-2.5 text-[13.5px] ${mine.today.state === 'done' ? 'border-[#bbf7d0] bg-[#ecfdf5] text-[#166534]' : mine.today.state === 'waiting' ? 'border-[#fde68a] bg-[#fffbeb] text-[#92400e]' : 'border-[#fecdd3] bg-[#fff1f2] text-[#9f1239]'}`}>
+              {mine.today.state === 'done' ? <>You are checked in since <b>{mine.today.time}</b>{mine.today.field ? `, field: ${mine.today.place}` : ''}.</> : mine.today.state === 'waiting' ? <>Your {mine.today.field ? 'field sign-in' : 'check-in'} of <b>{mine.today.time}</b> waits for approval.</> : <>Your check-in of <b>{mine.today.time}</b> was not accepted. {mine.today.answer} Check in again.</>}
+            </div>
+          )}
+          {staff && step !== 'done' && mine?.today && !open && <button type="button" onClick={() => { setWhere('office'); setAgain(true) }} className="min-h-11 w-full cursor-pointer rounded-[9px] border border-[#35658f] bg-white px-3 text-[13.5px] font-semibold text-[#35658f]">I am at the office now: check in there</button>}
+
+          {staff && open && (
+            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Where do you start today?">
+              {([['office', 'At the office', Building2], ['field', 'Outside the office', MapPinned]] as const).map(([k, label, Icon]) => (
+                <button key={k} type="button" aria-pressed={where === k} onClick={() => { setWhere(k); setError('') }} className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[9px] border text-[13.5px] font-semibold ${where === k ? 'border-[#35658f] bg-[#35658f] text-white' : 'border-[#d3e4f0] bg-white text-[#1d2932]'}`}><Icon size={15} /> {label}</button>
+              ))}
+            </div>
+          )}
+
+          {/* Office network status: a field sign-in does not need it */}
+          {open && !(staff && where === 'field') && <div
+            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-[10px] border text-[13px] ${
               onOffice ? 'bg-[#ecfdf5] border-[#bbf7d0] text-[#166534]' : 'bg-[#fff1f2] border-[#fecdd3] text-[#9f1239]'
             }`}
           >
@@ -358,18 +389,18 @@ export default function ReceptionQrPage() {
               {!net ? (
                 'Checking your network…'
               ) : !net.office_ip_locked ? (
-                'Check-in is not set up yet. The Admin must lock the office network.'
+                'The office Wi-Fi is not chosen yet. The Owner or the Admin chooses it on the Check-ins page.'
               ) : onOffice ? (
                 <>
-                  Connected to office network{net.ssid ? <> (<b>{net.ssid}</b>)</> : ''}
+                  Connected to the office Wi-Fi{net.ssid ? <> (<b>{net.ssid}</b>)</> : ''}
                 </>
               ) : (
                 <>
-                  Not on the office Wi-Fi. Connect to {net.ssid ? <b>{net.ssid}</b> : 'the office Wi-Fi'} to check in. Mobile data is not accepted.
+                  Not on the office Wi-Fi. Connect to {net.ssid ? <b>{net.ssid}</b> : 'it'}. Mobile data does not count.
                 </>
               )}
             </div>
-          </div>
+          </div>}
 
           {error && (
             <div
@@ -381,43 +412,37 @@ export default function ReceptionQrPage() {
             </div>
           )}
 
-          {step === 'scan' && (
-            <div className="space-y-3">
-              {me && !me.party_id && (
-                <div className="rounded-[12px] border border-[#bbf7d0] bg-[#ecfdf5] p-3.5 space-y-2.5">
-                  <div className="flex items-start gap-2.5">
-                    <Wifi size={17} className="shrink-0 text-[#166534] mt-0.5" />
-                    <div className="min-w-0 flex-1 text-left">
-                      <div className="text-[12.5px] font-bold text-[#14532d]">
-                        Instant Office Wi-Fi Check-In (No Manager Approval Needed)
-                      </div>
-                      <p className="m-0 mt-0.5 text-[11.5px] leading-snug text-[#166534]">
-                        {onOffice
-                          ? `Signed in as ${me.name} on ${net?.ssid || 'Office Wi-Fi'}. Tap below to check in immediately — bypasses indoor GPS drift.`
-                          : `Connect to ${net?.ssid || 'the office Wi-Fi'} to unlock instant 1-tap check-in.`}
-                      </p>
-                    </div>
-                  </div>
-                  <CorporateActionButton
-                    type="button"
-                    disabled={busy || !onOffice}
-                    onClick={() => void submitWifiCheckIn()}
-                    className="w-full"
-                    data-testid="wifi-checkin-btn"
-                  >
-                    {busy ? (
-                      <>
-                        <Loader2 size={16} className="animate-spin" /> Recording Attendance…
-                      </>
-                    ) : (
-                      <>
-                        <Wifi size={15} /> Check In Now on Office Wi-Fi
-                      </>
-                    )}
-                  </CorporateActionButton>
-                </div>
-              )}
+          {open && <CheckInPhoto shot={shot} onShot={setShot} />}
 
+          {staff && open && where === 'office' && (
+            <div className="grid gap-2.5">
+              <CorporateActionButton type="button" disabled={busy || !onOffice || !shot} onClick={() => void checkIn('wifi')} className="w-full" data-testid="wifi-checkin-btn">
+                {busy ? <><Loader2 size={16} className="animate-spin" /> Checking you in…</> : <><Wifi size={15} /> Check in at the office</>}
+              </CorporateActionButton>
+              <p className="m-0 text-[12.5px] leading-snug text-[#3c4b57]">Allow the location when the phone asks. Without it, the Manager must approve your check-in.</p>
+              {net && !onOffice && (told
+                ? <p role="status" className="m-0 rounded-[10px] border border-[#d3e4f0] bg-[#f4f9fd] p-3 text-[13px]">{told}</p>
+                : <button type="button" disabled={busy} onClick={() => void reportWifi()} className="min-h-11 cursor-pointer rounded-[9px] border border-[#35658f] bg-white px-3 text-[13.5px] font-semibold text-[#35658f]">I am in the office, the Wi-Fi changed</button>)}
+            </div>
+          )}
+
+          {staff && open && where === 'field' && (
+            <form className="grid gap-3" onSubmit={e => { e.preventDefault(); void checkIn('field') }}>
+              <label className="grid gap-1 text-[13px] font-semibold">Why do you start outside?
+                <select required value={reason} onChange={e => setReason(e.target.value)} className="h-11 rounded-[9px] border border-[#d4d1c9] bg-white px-3 text-[15px] font-normal"><option value="">Choose</option>{mine?.reasons.map(r => <option key={r}>{r}</option>)}</select>
+              </label>
+              <label className="grid gap-1 text-[13px] font-semibold">Building and area
+                <input required minLength={5} maxLength={160} value={place} onChange={e => setPlace(e.target.value)} placeholder="Marina Gate 1, Dubai Marina" className="h-11 rounded-[9px] border border-[#d4d1c9] bg-white px-3 text-[15px] font-normal" />
+              </label>
+              <CorporateActionButton type="submit" disabled={busy || !shot} className="w-full" data-testid="field-checkin-btn">
+                {busy ? <><Loader2 size={16} className="animate-spin" /> Reading your place…</> : <><MapPinned size={15} /> Send my field sign-in</>}
+              </CorporateActionButton>
+              <p className="m-0 text-[12.5px] leading-snug text-[#3c4b57]">The OS sends your photo, the time and your live GPS place. It counts when the Manager, Admin or Owner approves it.</p>
+            </form>
+          )}
+
+          {step === 'scan' && !staff && shot && (
+            <div className="space-y-3">
               <div className="relative rounded-[14px] overflow-hidden bg-[#2f5f8f] aspect-square border border-[#242c33]">
                 <video ref={video} muted playsInline className="w-full h-full object-cover" />
                 <canvas ref={canvas} className="hidden" />
@@ -437,16 +462,13 @@ export default function ReceptionQrPage() {
                   <Camera size={12} className="text-[#c9e9fb]" /> Live Browser Camera Only
                 </div>
               </div>
-              <p className="text-xs text-[#3c4b57] m-0 leading-relaxed">
-                {camErr ||
-                  (net?.qr_mode === 'fixed'
-                    ? 'Or point your camera at the fixed reception QR poster at the front desk while connected to the office Wi-Fi.'
-                    : `Or point your live camera at the rotating ${stepS}s reception display. Screenshots, gallery uploads, and forwarded links are blocked.`)}
+              <p className="text-[13px] text-[#3c4b57] m-0 leading-relaxed">
+                {camErr || (net?.qr_mode === 'fixed' ? 'Now point the camera at the reception code.' : `Now point the camera at the reception screen. The code changes every ${stepS} seconds; photos of it do not work.`)}
               </p>
             </div>
           )}
 
-          {step === 'signin' && linkBlockedInRotating && (
+          {step === 'signin' && !staff && linkBlockedInRotating && (
             <div className="px-3.5 py-3 rounded-[10px] bg-[#fffbeb] border border-[#fde68a] text-[#92400e] text-xs space-y-2.5">
               <div className="flex items-start gap-2">
                 <ShieldAlert size={16} className="shrink-0 mt-0.5 text-[#b45309]" />
@@ -457,7 +479,6 @@ export default function ReceptionQrPage() {
               <CorporateActionButton
                 type="button"
                 onClick={() => {
-                  autoTried.current = false
                   setPayload('')
                   setCaptureSource('live_camera')
                   setStep('scan')
@@ -469,29 +490,7 @@ export default function ReceptionQrPage() {
             </div>
           )}
 
-          {step === 'signin' && me && !me.party_id && (
-            <div className="space-y-3.5 text-center">
-              <p className="m-0 text-sm text-[#3c4b57]">
-                Signed in as <b className="text-[#1d2932]">{me.name}</b>
-              </p>
-              <CorporateActionButton
-                type="button"
-                disabled={busy || !onOffice || linkBlockedInRotating}
-                onClick={() => void submit()}
-                className="w-full"
-              >
-                {busy ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" /> Checking you in…
-                  </>
-                ) : (
-                  'Check in now'
-                )}
-              </CorporateActionButton>
-            </div>
-          )}
-
-          {step === 'signin' && !(me && !me.party_id) && (
+          {step === 'signin' && !staff && (
             <form onSubmit={(e) => void submit(e)} className="space-y-3.5">
               <p className="text-xs font-medium text-[#7a5f39] bg-[#f7f3eb] border border-[#e3d9c6] rounded-[8px] px-3 py-2 m-0">
                 {net?.qr_mode === 'fixed'
@@ -559,7 +558,7 @@ export default function ReceptionQrPage() {
               )}
               <CorporateActionButton
                 type="submit"
-                disabled={busy || !onOffice || linkBlockedInRotating}
+                disabled={busy || !onOffice || !shot || linkBlockedInRotating}
                 className="w-full"
               >
                 {busy ? (
@@ -574,7 +573,6 @@ export default function ReceptionQrPage() {
               <button
                 type="button"
                 onClick={() => {
-                  autoTried.current = false
                   setPayload('')
                   setCaptureSource('live_camera')
                   setStep('scan')
@@ -588,21 +586,16 @@ export default function ReceptionQrPage() {
 
           {step === 'done' && result && (
             <div className="space-y-3 text-sm">
-              <div className="flex items-center gap-2 text-[#166534] font-bold">
-                <CheckCircle2 size={20} />
-                {result.already_checked_in ? 'You were already checked in today.' : 'You are checked in.'}
+              <div className={`flex items-start gap-2 text-[15px] font-bold ${waiting ? 'text-[#92400e]' : 'text-[#166534]'}`}>
+                {waiting ? <Clock size={20} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={20} className="mt-0.5 shrink-0" />}
+                {waiting ? 'Sent. It counts when the Manager, Admin or Owner approves it.' : result.already_checked_in ? 'You were already checked in today.' : 'You are checked in.'}
               </div>
-              <div className="rounded-[12px] bg-[#faf9f6] border border-[#e4e1d8] p-3.5 space-y-1.5 text-[13px]">
-                <Row k="Name" v={result.employee?.name} />
-                <Row k="Time" v={String(result.verification_summary?.timestamp_gst || '').slice(0, 16).replace('T', ' ')} />
-                <Row
-                  k="Status"
-                  v={result.verification_summary?.is_late ? `Late (+${result.verification_summary.late_minutes} min)` : 'On time'}
-                />
-                <Row
-                  k="Network"
-                  v={`${result.verification_summary?.office_wifi_ssid} · ${result.verification_summary?.client_ip}`}
-                />
+              <div className="rounded-[12px] bg-[#f4f9fd] border border-[#d3e4f0] p-3.5 space-y-1.5 text-[13px]">
+                <Row k="Name" v={result.employee?.name ?? result.name} />
+                <Row k="Time" v={result.verification_summary ? showDates(String(result.verification_summary.timestamp_gst || '').slice(0, 16)) : result.time} />
+                <Row k="Status" v={(result.verification_summary?.late_minutes ?? result.late_minutes) > 0 ? `Late (+${result.verification_summary?.late_minutes ?? result.late_minutes} min)` : 'On time'} />
+                {result.verification_summary && <Row k="Wi-Fi" v={result.verification_summary.office_wifi_ssid} />}
+                {place && !result.verification_summary && <Row k="Place" v={place} />}
               </div>
               <a
                 href="/home"
@@ -610,24 +603,15 @@ export default function ReceptionQrPage() {
               >
                 Continue to SWK OS
               </a>
-              <a
-                href="/field-duty"
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-[9px] border border-[#d6d3cb] bg-white text-[12px] font-semibold text-[#1d2932] no-underline hover:border-[#35658f] hover:bg-[#faf9f6] transition"
-              >
-                <MapPinned size={15} className="text-[#096ca3]" /> Switch to Field Duty GPS
-              </a>
             </div>
           )}
 
-          {step !== 'done' && me && !me.party_id && (
-            <div className="pt-3 border-t border-[#ece9e1] text-center">
-              <Link to="/field-duty" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7a5f39] hover:text-[#1d2932] no-underline hover:underline">
-                <MapPinned size={14} /> Out on a viewing? Switch to Field Duty GPS
-              </Link>
+          {canSetup && (
+            <div className="grid gap-2 border-t border-[#d3e4f0] pt-3 text-[13.5px] font-semibold">
+              {canAddInventory(me) && <Link to="/check-ins" className="text-[#35658f]">Check-ins today: approve, phones, office Wi-Fi</Link>}
+              <Link to="/reception-display" className="text-[#35658f]">Open the reception code screen</Link>
             </div>
           )}
-
-          {canSetup && <SetupPanel onChange={loadNet} />}
         </div>
       </SpotlightSurface>
     </div>
@@ -640,62 +624,3 @@ const Row = ({ k, v }: { k: string; v: any }) => (
     <span className="font-semibold text-right">{v}</span>
   </div>
 )
-
-function SetupPanel({ onChange }: { onChange: () => void }) {
-  const [msg, setMsg] = useState('')
-  const [control, setControl] = useState<{ devices: any[] } | null>(null)
-  const load = () => {
-    void get<any>('/api/swk-ops/attendance-control').then(setControl).catch(() => {})
-  }
-  useEffect(load, [])
-  const decide = async (id: number, approve: boolean) => {
-    try {
-      setControl(await post<any>(`/api/swk-ops/attendance-control/device/${id}`, { approve }))
-      onChange()
-    } catch (e: any) {
-      setMsg(e?.message || 'Could not save.')
-    }
-  }
-  return (
-    <div className="mt-4 rounded-[12px] border border-[#e4e1d8] bg-[#faf9f6] p-3.5 text-xs text-[#3c4b57] space-y-2">
-      <div className="font-semibold text-[#1d2932]">Attendance control (Owner / Manager / Office Admin)</div>
-      <div>
-        The office network is locked by the Admin in Settings, Attendance Wi-Fi. New personal staff phones auto-register on first check-in with no manager approval required — use Block below only for a lost or unauthorized phone.
-      </div>
-      {msg && <div>{msg}</div>}
-      <a href="/reception-display" className="inline-block font-semibold text-[#7a5f39] hover:text-[#1d2932] underline">
-        Open the reception code screen
-      </a>
-      {!!control?.devices.length && (
-        <div className="space-y-1.5 pt-1">
-          <div className="font-semibold text-[#1d2932]">Devices</div>
-          {control.devices.map((d) => (
-            <div key={d.id} className="flex items-center gap-2">
-              <span className="flex-1">
-                {d.name} · {String(d.label || 'phone').slice(0, 24)} · <b>{d.status}</b>
-              </span>
-              {d.status !== 'Approved' && (
-                <button
-                  type="button"
-                  className="px-2.5 py-1 rounded-[6px] bg-[#166534] text-white border-0 cursor-pointer font-semibold"
-                  onClick={() => void decide(d.id, true)}
-                >
-                  Approve
-                </button>
-              )}
-              {d.status !== 'Blocked' && (
-                <button
-                  type="button"
-                  className="px-2.5 py-1 rounded-[6px] bg-white text-[#1d2932] border border-[#d6d3cb] hover:border-[#2f5f8f] cursor-pointer font-semibold"
-                  onClick={() => void decide(d.id, false)}
-                >
-                  Block
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}

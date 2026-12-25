@@ -45,6 +45,7 @@ export async function runStartupDataTasks() {
     const br = seedBayutListingsFromWorkbook()
     if (br.seeded) console.log(`SWK Bayut listings synced (${br.seeded} imported, ${br.total} total).`)
   } catch (e) { console.warn('[bayut] seed skipped:', (e as Error).message) }
+  try { await (await import('./domain/nocs')).seedPropertyNocs() } catch (e) { console.warn('[nocs] seed skipped:', (e as Error).message) }
   recoverFromRetiredPatternPasswords()
   retirePublishedPasswords()
   applyConfiguredPasswords()

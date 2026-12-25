@@ -2,18 +2,18 @@ import { searchUae, UAE_SEARCH_GROUPS } from '../domain/uae-search'
 import { searchMarketScope, searchWebsiteScope } from './search-unified'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import net from 'node:net'
 import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import type { FastifyInstance } from 'fastify'
-import QRCode from 'qrcode'
 import { z } from 'zod'
 import { DEMO_PREFIX } from '../app'
 import { attemptLogin, createSession, destroySessionByHash, destroyUserSessions, hashPassword, loadUser, validatePasswordStrength, verifyPassword } from '../auth'
 import { config, dirs } from '../config'
 import { getDemoDb } from '../demo/workspace'
 import { inDemo, q, runInDb } from '../db'
-import { inspectQrToken } from '../domain/attendance-security'
+import { inspectQrToken, type QrTokenInspection } from '../domain/attendance-security'
+import { checkInAtOffice, checkOutToday, FIELD_REASONS, myCheckInToday } from '../domain/check-in'
+import { canSetOfficeNetwork, networkSuggestions, officeNetworkFor, officeNetworks, officeWifiName } from '../domain/office-network'
 import { checkIpLoginRate, registerStaffDevice } from '../domain/sign-in-guard'
 import { alertReportSubmitted } from '../domain/dailyplan'
 import { computeActivitySnapshot } from '../domain/enterprise'
@@ -36,18 +36,17 @@ import {
   saveLiveKitConfig,
   testLiveKitConnection,
 } from '../lib/livekit'
-import { isPrivateIp } from '../lib/net-guard'
+import { clientIp } from '../lib/client-ip'
 import { liveBus, liveScope, notify } from '../notify'
 import { emitChange } from '../changefeed'
 import { getSetting } from '../settings'
 import { bad, fromCents, HttpError, notFound, nowIso, nowLocal, toCents, toCsv } from '../util'
 import { activityPeople, seesClientsOf } from '../domain/team'
-import { attendanceClock, ensureTeamGroup, postAutomationMessage } from './chat'
+import { attendanceClock } from './chat'
 import { cleanWordHtml } from './utilities'
 import { BLOCKED_UPLOAD_EXTS, INLINE_MEDIA_MIMES, OWNER_ONLY_WORKSPACE_SCOPES, sendStoredAttachment, verifyFileMagicBytes } from './files'
 import { expenseAction } from '../domain/finance'
 import { escapeLike, idOf, uploadName } from './helpers'
-import { computeDubaiShiftInfo,ipMatchesConfiguredRule } from './swk-ops'
 import {
   SWK_COMPANY_ADDRESS_LINE1,
   SWK_COMPANY_ADDRESS_LINE2,
@@ -2621,67 +2620,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
   /* ------------------------------------------------------------------ Attendance & Reception QR (Betterway OS Build 48 Parity) */
 
-  function resolveMobileClientIp(req: any): string {
-    const peer = String(req.raw?.socket?.remoteAddress || req.ip || '').replace(/^::ffff:/i, '').trim()
-    const trustedProxy = config.trustProxy && (!peer || peer === '127.0.0.1' || peer === '::1' || isPrivateIp(peer))
-    if (trustedProxy || !config.isProd) {
-      const cf = req.headers?.['cf-connecting-ip']
-      if (typeof cf === 'string' && cf.trim() && (!config.isProd || config.behindCloudflare) && net.isIP(cf.trim().replace(/^::ffff:/i, ''))) {
-        return cf.trim().replace(/^::ffff:/i, '')
-      }
-      const xff = req.headers?.['x-forwarded-for']
-      if (typeof xff === 'string' && xff.trim()) {
-        const parts = xff.split(',').map((s: string) => s.trim().replace(/^::ffff:/i, '')).filter((s: string) => net.isIP(s) !== 0)
-        for (let i = parts.length - 1; i >= 0; i--) {
-          if (!isPrivateIp(parts[i]!)) return parts[i]!
-        }
-        if (parts[0]) return parts[0]!
-      }
-    }
-    return peer || '127.0.0.1'
-  }
-
-  function ipMatchesRule(ip: string, rule: string): boolean {
-    const cleanIp = ip.replace(/^::ffff:/i, '').trim()
-    const cleanRule = rule.trim()
-    if (!cleanIp || !cleanRule) return false
-    if (cleanIp === cleanRule) return true
-    if (cleanRule.includes('/') && net.isIPv4(cleanIp)) {
-      const [baseIp, bitsRaw] = cleanRule.split('/')
-      const bits = Number(bitsRaw)
-      if (!baseIp || !net.isIPv4(baseIp) || !Number.isInteger(bits) || bits < 8 || bits > 32) return false
-      const toNum = (a: string) => a.split('.').reduce((acc, part) => ((acc << 8) | Number(part)) >>> 0, 0)
-      const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0
-      return (toNum(cleanIp) & mask) === (toNum(baseIp) & mask)
-    }
-    if (cleanIp.includes(':') || cleanRule.includes(':')) {
-      return ipMatchesConfiguredRule(cleanIp, cleanRule)
-    }
-    return false
-  }
-
-  function officeNetworkStatus(req: any, localIp?: string) {
-    const ssidRaw = String(getSetting('office_wifi_ssid') || 'XAVIER BUSINESS').trim()
-    const ssid = ssidRaw.split(',').map(s => s.trim()).filter(Boolean)[0] || 'XAVIER BUSINESS'
-    const publicIps = String(getSetting('office_wifi_public_ips') || '').split(',').map(s => s.trim()).filter(Boolean)
-    const gatewayIp = String(getSetting('office_wifi_gateway_ip') || '192.168.0.1').trim()
-    const lanCidr = net.isIPv4(gatewayIp) ? `${gatewayIp.split('.').slice(0, 3).join('.')}.0/24` : '192.168.0.0/24'
-    const clientIp = resolveMobileClientIp(req)
-    const isLocalDev = !config.isProd && (!clientIp || clientIp === '127.0.0.1' || clientIp === '::1' || isPrivateIp(clientIp))
-    const publicIpLocked = publicIps.length > 0
-    const publicIpMatches = isLocalDev || (publicIpLocked && publicIps.some(rule => ipMatchesRule(clientIp, rule)))
-    const cleanLocal = String(localIp || '').replace(/^::ffff:/i, '').trim()
-    const lanIpMatches = Boolean(cleanLocal && net.isIPv4(cleanLocal) && ipMatchesRule(cleanLocal, lanCidr))
-    // When office public IP is locked, require server-verified public IP match (never let client-reported localIp bypass the lock).
-    const onOfficeWifiIp = publicIpLocked ? publicIpMatches : (isLocalDev || lanIpMatches || Boolean(cleanLocal && isPrivateIp(cleanLocal)))
-    return { ssid, lanCidr, clientIp, publicIpLocked, publicIpMatches, lanIpMatches, onOfficeWifiIp }
-  }
-
   function officeBranch() {
     const b = q.get<any>(`SELECT * FROM branches WHERE deleted_at IS NULL AND active = 1 ORDER BY is_head_office DESC, id ASC LIMIT 1`)
-    const ssidRaw = String(getSetting('office_wifi_ssid') || b?.wifi_ssid || 'XAVIER BUSINESS').trim()
-    const wifiSsid = ssidRaw.split(',').map(s => s.trim()).filter(Boolean)[0] || 'XAVIER BUSINESS'
-    const publicIpsLocked = Boolean(String(getSetting('office_wifi_public_ips') || '').trim())
     return {
       id: String(b?.id || 'swk-hq'),
       name: String(getSetting('office_gps_name') || b?.name || 'Al Saqr Business Tower, 25th Floor, SZR, Dubai'),
@@ -2689,8 +2629,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       longitude: Number(getSetting('office_gps_lng') || b?.gps_lng || 55.2768),
       geofence_radius_m: Number(getSetting('office_gps_radius_m') || b?.geofence_radius_m || 200),
       geofence_lock_enabled: Boolean(getSetting('office_gps_enforce') ?? false),
-      wifi_ssid: wifiSsid,
-      wifi_lock_enabled: publicIpsLocked,
+      wifi_ssid: officeWifiName(),
+      wifi_lock_enabled: officeNetworks().length > 0,
     }
   }
 
@@ -3692,13 +3632,19 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     if (row?.check_in) events.push({ event_kind: 'CHECK_IN', dubai_time_str: attendanceClock(String(row.check_in)), created_at: row.created_at || nowIso() })
     if (row?.check_out) events.push({ event_kind: 'CHECK_OUT', dubai_time_str: attendanceClock(String(row.check_out)), created_at: row.updated_at || nowIso() })
     const branch = officeBranch()
-    const netInfo = officeNetworkStatus(req)
+    const ip = clientIp(req), here = officeNetworkFor(ip), canSetWifi = canSetOfficeNetwork(u)
     return {
       todayDubai: today,
       branch,
-      onOfficeWifiIp: netInfo.onOfficeWifiIp,
-      officeLanCidr: netInfo.lanCidr,
-      officeWifiSsid: branch.wifi_ssid,
+      onOfficeWifiIp: !!here,
+      officeWifiSsid: here?.name || branch.wifi_ssid,
+      checkIn: myCheckInToday(u),
+      fieldReasons: FIELD_REASONS,
+      canReview: isFullAccessSwkUser(u),
+      canSetWifi,
+      networks: canSetWifi ? officeNetworks() : [],
+      suggestions: canSetWifi ? networkSuggestions() : [],
+      myIp: ip,
       dailyReportSubmitted,
       dailyReportNo: todayReport?.report_no ? String(todayReport.report_no) : null,
       events,
@@ -3737,38 +3683,27 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     ].filter(Boolean)
     const compiledEod = eodParts.join(' | ')
     const today = dubaiToday()
-    const time24 = dubaiTimeStr()
-    const clockPretty = attendanceClock(time24)
+    const clockPretty = attendanceClock(dubaiTimeStr())
     const now = nowIso()
     const nowWall = nowLocal()
-    const netInfo = officeNetworkStatus(req, b.localIp)
 
     if (!isCheckout && !isDailyClose) {
+      let qr: QrTokenInspection | undefined
       if (b.qrToken !== undefined && String(b.qrToken).trim() !== '') {
         const extracted = qrCodeFrom(b.qrToken)
         if (!extracted) {
           throw new HttpError(400, 'Invalid reception QR code. Scan the current SWK Reception QR code.')
         }
-        const check = inspectQrToken(extracted)
-        if (!check.valid) {
-          throw new HttpError(400, check.reason || 'Scan the current SWK Reception QR code.')
+        qr = inspectQrToken(extracted)
+        if (!qr.valid) {
+          throw new HttpError(400, qr.reason || 'Scan the current SWK Reception QR code.')
         }
       }
-      if (netInfo.publicIpLocked && !netInfo.onOfficeWifiIp) {
-        throw new HttpError(
-          403,
-          b.qrToken
-            ? `Connect to Office Wi-Fi (${netInfo.ssid}) before scanning the reception QR.`
-            : `Connect to Office Wi-Fi (${netInfo.ssid}) to check in. Mobile data and external Wi-Fi are not accepted.`,
-        )
-      }
-      // Until the office network is locked, the phone's own word about its network proves nothing: the reception code does.
-      if (!netInfo.publicIpMatches && !String(b.qrToken ?? '').trim()) throw new HttpError(403, 'Scan the reception QR code to check in.')
+      const r = await checkInAtOffice(u, (req.body ?? {}) as any, { ip: clientIp(req), deviceId: req.sessionDeviceId ?? '', label: String((req.body as any)?.device_name || req.headers['user-agent'] || 'Phone') }, { wifi: !qr, qr, ref: qr ? 'app-reception-qr' : undefined })
+      return { ok: true, mode: b.action || (qr ? 'qr_checkin' : 'checkin'), waiting: r.waiting, already: r.already, dubaiTimeStr: attendanceClock(r.time), lateMinutes: r.late, wifiSsid: officeWifiName(), verificationMethod: 'office_public_ip' }
     }
 
     const empId = ensureEmployeeRecord(u)
-    // Same rule as the reception QR / web check-in: late after 10:05 (minutes counted from the 10:00 start), never on Sunday.
-    const lateMinutes = computeDubaiShiftInfo(new Date()).lateMinutes
     const existing = q.get<any>(`SELECT * FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL LIMIT 1`, empId, today)
     if (isDailyClose) {
       if (!existing) throw new HttpError(400, 'Check in first, then submit your daily close.')
@@ -3795,7 +3730,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           /* legacy daily_close stays resilient */
         }
       }
-    } else if (isCheckout) {
+    } else {
       const todayReport = latestDailyReportForDay(empId, u.id, today)
       const hasSubmittedReport = Boolean(
         (todayReport && SUBMITTED_DAILY_STATUSES.has(String(todayReport.status || ''))) ||
@@ -3804,56 +3739,10 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       if (!hasSubmittedReport) {
         throw new HttpError(400, 'Detailed Daily Report required before check-out. Complete and submit your daily activity report first.')
       }
-      if (existing) {
-        q.run(`UPDATE attendance SET check_out = ?, note = COALESCE(note, '') || ?, daily_report_verified = 1, updated_at = ? WHERE id = ?`, nowWall, compiledEod ? `\nEOD: ${compiledEod}` : '', now, existing.id)
-      } else {
-        q.insert(`INSERT INTO attendance (employee_id, att_date, check_in, check_out, status, checkin_mode, note, daily_report_verified, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)`, empId, today, nowWall, nowWall, lateMinutes > 0 ? 'Late' : 'Present', 'Office Wi-Fi', compiledEod || '', 1, now, now)
-      }
-    } else if (existing?.check_out) {
-      // Back in the office after checking out ("Log office re-entry"): the day is open again.
-      q.run(`UPDATE attendance SET check_out = NULL, note = COALESCE(note, '') || ?, updated_at = ? WHERE id = ?`, `\nRe-entry ${clockPretty}`, now, existing.id)
-    } else if (!existing) {
-      const modeLabel = b.action === 'wifi_checkin' ? 'Office Wi-Fi' : b.qrToken ? 'Office QR Scan' : 'Mobile App'
-      const noteText = b.note || `Verified on ${netInfo.ssid}${b.localIp ? ` · LAN ${b.localIp}` : ` · IP ${netInfo.clientIp}`}`
-      q.insert(
-        `INSERT INTO attendance (employee_id, att_date, check_in, status, checkin_mode, note, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)`,
-        empId,
-        today,
-        nowWall,
-        lateMinutes > 0 ? 'Late' : 'Present',
-        modeLabel,
-        noteText,
-        now,
-        now,
-      )
-      // Auto-post live check-in card into the SWK Properties Team Inside group (matching Betterway OS)
-      try {
-        ensureTeamGroup()
-        const teamTid = q.val<number>(`SELECT id FROM chat_threads WHERE system_key = 'team' LIMIT 1`)
-        if (teamTid) {
-          const statusLabel = lateMinutes > 0 ? `Late (${lateMinutes}m)` : 'On Duty'
-          const msg = `✅ *Office Check-In* · *${u.name || u.email}* checked in at *${clockPretty} GST* (${statusLabel} · Al Saqr Building SZR · ${netInfo.ssid})`
-          postAutomationMessage(teamTid, u.id, msg)
-        }
-      } catch {
-        /* never fail check-in if chat post fails */
-      }
+      if (!checkOutToday(u) && !existing?.check_in) throw new HttpError(400, 'You did not check in today, so there is nothing to check out from.')
+      if (existing) q.run(`UPDATE attendance SET check_out = ?, note = COALESCE(note, '') || ?, daily_report_verified = 1, updated_at = ? WHERE id = ?`, nowWall, compiledEod ? `\nEOD: ${compiledEod}` : '', now, existing.id)
     }
-    return {
-      ok: true,
-      mode: b.action || (b.qrToken ? 'qr_checkin' : 'checkin'),
-      dubaiTimeStr: clockPretty,
-      lateMinutes,
-      wifiSsid: netInfo.ssid,
-      verificationMethod: netInfo.lanIpMatches ? 'office_wifi_lan' : 'office_public_ip',
-    }
-  })
-
-  app.get('/api/v1/attendance/qr-terminal', async (req) => {
-    const u = ensureStaff(req)
-    const payload = JSON.stringify({ company: 'SWK', userId: u.id, email: u.email, date: dubaiToday() })
-    const staffBadgeQrDataUrl = await QRCode.toDataURL(payload, { width: 280, margin: 1, color: { dark: '#061428', light: '#FFFFFF' } })
-    return { staffBadgeQrDataUrl, branch: officeBranch() }
+    return { ok: true, mode: b.action || 'checkin', dubaiTimeStr: clockPretty }
   })
 
   /* ------------------------------------------------------------------ Field GPS & Site Reports */
@@ -3962,8 +3851,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     }
 
     if (b.action === 'start') {
-      const lat = b.lat ?? 25.2131
-      const lng = b.lng ?? 55.2816
+      const { lat, lng } = b
+      if (lat === undefined || lng === undefined) throw new HttpError(400, 'Turn on location for SWK OS. A field visit starts with your live GPS place.')
       const acc = b.accuracyM ?? 15
       const assignedLoc = b.destinationLabel || b.purpose || 'Dubai Property Viewing'
       const id = q.insert(

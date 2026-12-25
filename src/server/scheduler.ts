@@ -8,6 +8,7 @@ import { notify,notifyRole } from './notify'
 import { processOutbox } from './mailer'
 import { getSetting } from './settings'
 import { complianceDaily } from './domain/compliance'
+import { remindNocExpiries } from './domain/nocs'
 import { nowLocal } from './util'
 
 export function startScheduler() {
@@ -29,6 +30,9 @@ export function startScheduler() {
   // an enquiry nobody answered within the hour is raised again
   const enquiryTick = () => { void import('./domain/enquiries').then(m => m.enquiryReminderTick()).catch(e => console.error('enquiries', e)) }
   setInterval(enquiryTick, 60 * 1000).unref(); setTimeout(enquiryTick, 12_000)
+  // units with a Trakheesi permit or an advert that are closed: the Manager is told, the Owner after three hours without an answer
+  const permitTick = () => { void import('./domain/permits').then(m => { m.closedUnitsWithAdverts(); m.alertTick() }).catch(e => console.error('permit alerts', e)) }
+  setInterval(permitTick, 60 * 1000).unref(); setTimeout(permitTick, 14_000)
   setTimeout(() => { void periodic().catch(e => console.error('periodic', e)) }, 20_000)
 }
 
@@ -64,6 +68,9 @@ async function periodic() {
   if (hhmm >= '03:00' && hhmm < '05:00' && once('demo-rebuild', day)) await safe('demo', async () => (await import('./demo/workspace')).rebuildDemoWorkspace())
   if (hhmm >= '02:00' && hhmm < '05:00' && once('voice-retention', day)) await safe('voice-retention', async () => (await import('./integrations/voice')).purgeVoiceData())
   if (hhmm >= '02:00' && hhmm < '05:00' && once('gps-retention', day)) await safe('gps-retention', async () => (await import('./routes/field-gps')).purgeOldGpsBatches())
+  if (hhmm >= '02:00' && hhmm < '05:00' && once('checkin-retention', day)) await safe('checkin-retention', async () => { (await import('./domain/office-network')).purgeOldTries(); await (await import('./domain/check-in')).purgeOldCheckinPhotos() })
+  if (process.uptime() >= 60 && hhmm >= '01:00' && hhmm < '06:00' && oncePerDayPersistent('permit-night', day)) await safe('permit-night', async () => (await import('./domain/permit-night')).nightCheck())
+  if (hhmm >= '07:00' && hhmm < '12:00') await safe('permit-morning', async () => (await import('./domain/permit-night')).morningNote())
   // Morning messages are only sent in the morning: if the server starts later in the day they are skipped, not sent at night.
   const officeClosed = new Date(`${day}T12:00:00Z`).getUTCDay() === 0 // Sunday: office closed (Mon–Fri 10–7, Sat 10–4)
   if (hhmm >= '07:30' && hhmm < '12:00' && oncePerDayPersistent('wa-report', day)) await safe('wa-report', async () => (await import('./integrations/whatsapp')).ownerDailyReport())
@@ -95,4 +102,5 @@ export function daily() {
   const cexp = q.all(`SELECT id, title, end_date FROM contracts WHERE status = 'Active' AND end_date BETWEEN ? AND ? AND deleted_at IS NULL`, today, addDays(today, 60))
   for (const c of cexp) notifyRole('sales', `Contract expiring: ${c.title}`, `Ends ${c.end_date}`, `/e/contracts/${c.id}`, 'info', `contract-exp-${c.id}-${c.end_date}`)
   complianceDaily()
+  remindNocExpiries()
 }

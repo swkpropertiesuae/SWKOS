@@ -1523,6 +1523,46 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
     );
     CREATE INDEX IF NOT EXISTS ix_enquiry_messages_thread ON enquiry_messages(enquiry_id, id);
   ` },
+  // Open data of the Dubai Land Department and other Dubai authorities (Data.Dubai): what is connected, and a copy of the smaller sets.
+  { id: '035_open_data', sql: `
+    CREATE TABLE IF NOT EXISTS open_data_sets (
+      path TEXT PRIMARY KEY,
+      label TEXT NOT NULL DEFAULT '',
+      added INTEGER NOT NULL DEFAULT 0,
+      rows_kept INTEGER NOT NULL DEFAULT 0,
+      columns_json TEXT,
+      tried_at TEXT,
+      fetched_at TEXT,
+      note TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS open_data_rows (
+      path TEXT NOT NULL,
+      row_key TEXT NOT NULL,
+      search_text TEXT NOT NULL DEFAULT '',
+      data TEXT NOT NULL,
+      fetched_at TEXT NOT NULL,
+      PRIMARY KEY (path, row_key)
+    );
+  ` },
+  { id: '036_checkin_proof', sql: `
+    CREATE TABLE IF NOT EXISTS checkin_photos (
+      event_id INTEGER PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      stored_name TEXT NOT NULL,
+      sha256 TEXT NOT NULL,
+      pose TEXT NOT NULL DEFAULT '',
+      taken_at TEXT NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS ux_checkin_photos_sha ON checkin_photos(sha256);
+    CREATE TABLE IF NOT EXISTS office_network_tries (
+      user_id INTEGER NOT NULL,
+      work_date TEXT NOT NULL,
+      network TEXT NOT NULL,
+      distance_m INTEGER,
+      tried_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, work_date, network)
+    );
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */
@@ -1641,6 +1681,8 @@ function ensureOmniSuperappColumns() {
   ensureColumn('staff_devices', 'biometric_enabled', 'INTEGER NOT NULL DEFAULT 1')
   ensureColumn('staff_devices', 'revoked_at', 'TEXT')
   ensureColumn('staff_devices', 'revoked_reason', 'TEXT')
+  ensureColumn('staff_devices', 'checkin_since', 'TEXT') // the phone this person checks in with
+  ensureColumn('staff_devices', 'checkin_asked_at', 'TEXT') // another phone, waiting for approval
   ensureColumn('word_documents', 'include_signature', 'INTEGER NOT NULL DEFAULT 0')
   ensureColumn('ai_conversations', 'confidential', 'INTEGER NOT NULL DEFAULT 0')
   ensureColumn('document_seal_approvals', 'content_hash', 'TEXT')

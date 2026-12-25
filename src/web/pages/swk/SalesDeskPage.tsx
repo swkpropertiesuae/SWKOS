@@ -228,7 +228,7 @@ export default function SalesDeskPage() {
               <option value="">All lines</option>
               {BUSINESS_LINES.map(l => <option key={l}>{l}</option>)}
             </select>
-            <Link to="/inventory-import" className="btn outline no-underline">Import inventory</Link>
+            <Link to="/available-inventory" className="btn outline no-underline">Available inventory</Link>
             {supervisor && (
               <select className="input w-auto" value={agent} onChange={ev => setAgent(ev.target.value)} aria-label="Agent">
                 <option value="">Whole team</option>

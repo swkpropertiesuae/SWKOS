@@ -143,7 +143,7 @@ try {
   assert.equal(undo.statusCode, 200, undo.body)
   assert.equal(undo.json().removed, 3)
   assert.equal((await app.inject({ method: 'POST', url: `/api/dld/imports/${batch.id}/undo`, headers: ownerH })).statusCode, 400, 'cannot undo twice')
-  const staffH = await loginAs('umar@swk.rent', config.accounts.bdmPassword)
+  const staffH = await loginAs('shahid@swk.rent', config.accounts.bdmPassword)
   const mp5 = multipart('transactions.csv', WEBSITE_CSV)
   assert.equal((await app.inject({ method: 'POST', url: '/api/dld/import', payload: mp5.payload, headers: { ...staffH, ...mp5.headers } })).statusCode, 403, 'restricted staff cannot import')
   const now = new Date().toISOString()

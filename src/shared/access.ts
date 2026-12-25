@@ -73,6 +73,7 @@ export const RESTRICTED_STAFF_ALLOWED_ENTITIES = new Set<string>([
   'activity_skill_rules',
   'communities',
   'developers',
+  'property_nocs',
   'dld_market_transactions',
   'real_estate_news',
   'branches',
@@ -117,6 +118,12 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     '/utilities',
     '/phone',
     '/field-duty',
+    '/nocs',
+    // Units we can offer, advert permits and Dubai open data: every staff member reads them, the server decides who changes them.
+    '/available-inventory',
+    '/inventory-lists',
+    '/permits',
+    '/open-data',
     '/live-map',
     '/mobile-apps',
     '/customise-ui',
@@ -154,6 +161,7 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     clean.startsWith('/utilities/') ||
     clean.startsWith('/phone/') ||
     clean.startsWith('/field-duty/') ||
+    clean.startsWith('/inventory-lists/') ||
     clean.startsWith('/lists/') ||
     clean.startsWith('/academy/') ||
     clean.startsWith('/social-media/') ||

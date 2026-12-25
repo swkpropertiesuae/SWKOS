@@ -1,5 +1,5 @@
 import type { EntityDef } from '../types'
-import { T,I,N,M,P,B,S,R,D } from '../dsl'
+import { T,TA,I,N,M,P,B,S,R,D } from '../dsl'
 
 export const ACCOUNT_TYPES = ['Asset', 'Liability', 'Equity', 'Income', 'Expense']
 
@@ -51,5 +51,17 @@ export const masters: EntityDef[] = [
   {
     key: 'payment_terms', label: 'Payment term', plural: 'Payment terms', module: 'masters', icon: 'CalendarClock', title: ['name'],
     fields: [T('name', 'Name', { required: true, unique: true, list: true, section: 'Term' }), I('days', 'Due in (days)', { required: true, list: true }), T('description', 'Description', { span: 2 }), B('active', 'Active', { default: true })],
+  },
+  {
+    key: 'property_nocs', label: 'Building NOC', plural: 'Building NOCs', module: 'masters', icon: 'FileCheck', title: ['name'],
+    description: 'Letters from landlords and developers that let SWK advertise and show their buildings. Staff open them at the building from Building NOCs.',
+    fields: [
+      T('name', 'Building or project', { required: true, list: true, search: true, span: 2, section: 'NOC' }), T('company', 'Company that gave the NOC', { required: true, list: true, search: true }),
+      TA('buildings', 'Buildings on the NOC (one per line)', { search: true }),
+      T('areas', 'Areas (separate with commas)', { list: true, search: true, span: 2 }), S('allowed_for', 'Allowed for', ['Rent', 'Sale', 'Rent & sale', 'Marketing'], { default: 'Marketing', list: true }),
+      D('issue_date', 'Issued on', { list: true }), D('expiry_date', 'Valid until', { list: true, help: 'Leave empty when the NOC has no end date' }), T('validity', 'What the NOC says about its dates'),
+      T('reference', 'NOC number', { search: true }), TA('notes', 'Rules to follow on site (one per line)'), TA('contact', 'Who to contact (one per line)'),
+    ],
+    defaultSort: { field: 'name', dir: 'asc' },
   },
 ]
