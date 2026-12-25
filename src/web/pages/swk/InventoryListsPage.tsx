@@ -125,7 +125,7 @@ function Problem({ p, unit, answer, onAnswer }: { p: Unread; unit?: ListUnit; an
     <div className="cbx-pane grid gap-2.5 p-4 text-[14px]">
       <div><b className="text-[15px]">{p.unit_no ? `Unit ${p.unit_no}: ` : ''}{p.column}</b><span className="cbx-muted block text-[13px]">{p.at}</span></div>
       {p.pic && <img src={p.pic} alt={`${p.column} in the picture`} className="max-h-24 max-w-full justify-self-start rounded-[8px] border border-[var(--bw-line)] bg-white" />}
-      {p.value && <div>The file shows: <b className="break-words">{p.value}</b></div>}
+      {p.value && <div>{p.pic ? 'The OS reads' : 'The file shows'}: <b className="break-words">{p.value}</b></div>}
       <div className="flex items-start gap-1.5"><TriangleAlert size={15} className="mt-0.5 shrink-0 text-[var(--cb-warn)]" aria-hidden="true" /> {p.why}</div>
       {p.unit !== null && p.field ? (
         <div className="flex flex-wrap items-end gap-2">
@@ -232,7 +232,7 @@ function Checker({ d }: { d: ListCheck }) {
         <label className="flex items-center gap-2"><input type="radio" name={`a${a.property_id}`} checked={absent[String(a.property_id)] === 'keep'} onChange={() => setAbsent(x => ({ ...x, [a.property_id]: 'keep' }))} /> This list does not cover it. Keep them open.</label></fieldset>)}
     </section>}
 
-    <div className="cbx-pane sticky bottom-3 z-10 flex flex-wrap items-center gap-3 p-3.5 shadow-lg max-md:bottom-20" style={{ background: 'var(--bwos-surface, #fff)' }}>
+    <div className="cbx-pane sticky bottom-0 z-10 flex flex-wrap items-center gap-3 p-3.5 shadow-lg md:-bottom-24" style={{ background: 'var(--bwos-surface, #fff)' }}>
       <span className="min-w-0 flex-1 text-[14.5px]" aria-live="polite">{blocked || `Ready: ${plan.data?.units ?? read.units.length} units`}</span>
       <button type="button" className="btn" disabled={!!blocked || busy || !plan.data} onClick={() => void use()}>{busy ? 'Saving…' : 'Use this list'}</button>
     </div>
