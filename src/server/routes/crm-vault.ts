@@ -178,7 +178,6 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
       division: query.division,
       community: query.community,
       status: query.status,
-      has_phone: query.has_phone,
       page: query.page ? Number(query.page) : 1,
       pageSize: query.pageSize ? Number(query.pageSize) : 50,
     })
@@ -261,7 +260,7 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
   app.get('/api/crm-vault/call-logs', async (req) => {
     requireLeadership(req)
     const rows = q.all<any>(
-      `SELECT l.*, p.external_deal_id, p.building_or_project, p.dubai_area_community, p.direct_mobile_masked
+      `SELECT l.*, p.external_deal_id, p.building_or_project, p.dubai_area_community
        FROM crm_masked_call_logs l
        LEFT JOIN crm_vault_properties p ON p.id = l.vault_property_id
        ORDER BY l.id DESC

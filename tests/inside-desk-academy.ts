@@ -197,6 +197,7 @@ try {
   check('Agent deletes own entry', (await app.inject({ method: 'DELETE', url: `/api/sales-desk/entries/${dealId}`, headers: fareedH })).statusCode === 200)
 
   // ---------------------------------------------------------------- Per-line pipeline (inventory -> deal -> NOCs -> commission / lost)
+  check('Shared inventory file is identical in the app', fs.readFileSync('src/shared/inventory.ts', 'utf8') === fs.readFileSync('mobile-native/src/lib/shared/inventory.ts', 'utf8'))
   check('Shared business-line file is identical in the app', fs.readFileSync('src/shared/business-lines.ts', 'utf8') === fs.readFileSync('mobile-native/src/lib/shared/business-lines.ts', 'utf8'))
   const lease = await add(fareedH, { kind: 'inventory', purpose: 'Leasing', property_type: 'Apartment', bedrooms: '1', community: 'Dubai Marina', project: 'Marina Gate', price_aed: 95000, contact_name: 'Landlord Saeed', contact_phone: '+971501234000' })
   check('Agent adds leasing inventory', lease.statusCode === 200)

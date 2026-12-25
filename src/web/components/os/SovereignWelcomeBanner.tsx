@@ -56,7 +56,7 @@ export function SovereignWelcomeBanner({
                 </p>
               </div>
             </div>
-            {actions && <div className="no-print flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+            {actions && <div className="no-print flex flex-wrap items-center gap-2 lg:max-w-[60%] lg:shrink-0 lg:justify-end">{actions}</div>}
           </div>
 
           {metrics && metrics.length > 0 && (

@@ -310,7 +310,7 @@ export function seedBayutListingsFromWorkbook(force = false): { seeded: number; 
 
 // ── Pure Node.js ZIP/XLSX reader for live Bayut Listing Insights uploads ──
 
-function readZipEntries(buf: Buffer): Map<string, Buffer> {
+export function readZipEntries(buf: Buffer): Map<string, Buffer> {
   const entries = new Map<string, Buffer>()
   // Locate End of Central Directory (EOCD) signature 0x06054b50
   let eocd = -1

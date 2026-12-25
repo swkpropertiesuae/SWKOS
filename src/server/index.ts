@@ -20,6 +20,8 @@ async function main() {
   await seedReference()
   ;(await import('./ai/agents')).ensureAgents()
   await (await import('./startup-data')).runStartupDataTasks()
+  ;(await import('./domain/crm-vault')).clearVaultNumbers()
+  ;(await import('./domain/permits')).permitsFromAdverts()
   if (config.demo.enabled) { try { const td = Date.now(); await (await import('./demo/workspace')).rebuildDemoWorkspace(); markScheduledDone('demo-rebuild'); console.log(`Demo workspace ready (${Date.now() - td} ms)`) } catch (e) { console.error('Demo workspace could not be built – continuing without it', e) } }
   const app = await buildApp()
   await app.listen({ port: config.port, host: config.host })

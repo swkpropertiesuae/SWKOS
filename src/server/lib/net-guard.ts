@@ -385,12 +385,15 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions = {}): Pr
         headers.delete('authorization')
         headers.delete('cookie')
         headers.delete('x-api-key')
+        headers.delete('x-gateway-apikey')
         headers.delete('cf-aig-authorization')
       }
       currentUrl = next.toString()
       hops++
       continue
     }
+    // Like the built-in fetch: the address that answered, after redirects.
+    Object.defineProperty(res, 'url', { value: currentUrl, configurable: true })
     return res
   }
 }

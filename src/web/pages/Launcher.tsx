@@ -32,6 +32,7 @@ import {
   X,
   type LucideIcon,
   FileCheck,
+  Upload,
 } from 'lucide-react'
 import { HomeBoard, HomeTeam } from '../components/HomeBoard'
 import { HomeExpenseSheet } from '../components/HomeExpenseSheet'
@@ -49,6 +50,7 @@ import { preloadRoute } from '../lib/prefetch'
 import { useUiCustomization } from '../lib/uiCustomization'
 import { LAUNCHER_CATEGORIES, launcherApps, recentItems, type LauncherApp } from '../swk/nav'
 import { isRestrictedStaffUser, isOwnerSwkUser, isIndependentExecutiveUser, canUseSalesDesk } from '@shared/access'
+import { canAddInventory } from '@shared/os-menu'
 import { useNavLayout } from '@/lib/navLayout'
 import { TOGGLE_SWK_PAGE_EDIT } from '../components/PageSectionEditor'
 import { ActionButton, Modal, SectionCard } from '../ui/kit'
@@ -597,6 +599,16 @@ export function Launcher() {
               <FileCheck className="w-4 h-4" />
               Building NOCs
             </Link>
+            <Link to="/available-inventory" className="btn outline">
+              <Building2 className="w-4 h-4" />
+              Available inventory
+            </Link>
+            {canAddInventory(me) && (
+              <Link to="/inventory-lists" className="btn">
+                <Upload className="w-4 h-4" />
+                Add inventory list
+              </Link>
+            )}
           </>
         }
       />

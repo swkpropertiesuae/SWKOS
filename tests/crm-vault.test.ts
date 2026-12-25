@@ -58,6 +58,7 @@ async function run() {
     assignVaultProperties,
     listAgentAssignedProperties,
     initiateMaskedBridgeCall,
+    clearVaultNumbers,
   } = await import('../src/server/domain/crm-vault')
 
   try {
@@ -88,19 +89,27 @@ async function run() {
   assert.equal(seeded.properties, 12, `Expected 12 synthetic properties, got ${seeded.properties}`)
   assert.equal(seeded.routes, 3, `Expected 3 synthetic route tracker rows, got ${seeded.routes}`)
 
-  // 2. Verify Leadership (Admin, Shabib, Haseeb) CAN access summary & unmasked phone numbers
+  // 2. Leadership (Admin, Shabib, Haseeb) opens the vault; no phone number from the file is kept
   for (const leader of [shabib, admin, haseeb]) {
     const sum = getVaultSummary(leader)
     assert.equal(sum.totals.total_properties, 12)
-    assert.equal(sum.totals.with_direct_phone, 8)
     assert.equal(sum.route_tracker_count, 3)
   }
 
   const page1 = listVaultPropertiesForLeadership(shabib, { dataset: 'cluster_1920', suggested_agent: 'Saifullah', pageSize: 5 })
   assert.equal(page1.total, 6)
   const firstProp = page1.rows[0]
-  assert.ok(firstProp.direct_mobile && firstProp.direct_mobile.includes('+971'), 'Leadership must see unmasked direct_mobile')
-  const rawPhoneDigits = firstProp.direct_mobile.replace(/\D+/g, '')
+  assert.ok(firstProp.owner_name, 'The owner name stays')
+  assert.ok(!/97150770/.test(JSON.stringify(q.all(`SELECT * FROM crm_vault_properties`))), 'No number from the file is stored')
+  assert.equal(q.val(`SELECT COUNT(*) FROM crm_vault_properties WHERE direct_mobile_enc IS NOT NULL OR direct_mobile_hash IS NOT NULL OR secondary_phone_enc IS NOT NULL`), 0)
+  // Numbers left from before (or from an old backup) go at the next start, also when written inside a text
+  q.run(`UPDATE crm_vault_properties SET direct_mobile_enc = 'x', direct_mobile_masked = 'MASKED 1000', direct_mobile_hash = 'h', secondary_phone_enc = 'y', secondary_phone_masked = 'z', closing_strategy_playbook = 'Call +971 50 770 1000 or 0507701001 about permit 7119571234', extra_json = '{"contact":"971507701002","doors_held":3}' WHERE id = ?`, firstProp.id)
+  assert.equal(clearVaultNumbers(), 1)
+  const cleared = q.get<any>(`SELECT * FROM crm_vault_properties WHERE id = ?`, firstProp.id)
+  assert.ok(!cleared.direct_mobile_enc && !cleared.direct_mobile_masked && !cleared.direct_mobile_hash && !cleared.secondary_phone_enc && !cleared.secondary_phone_masked)
+  assert.equal(cleared.closing_strategy_playbook, 'Call (number removed) or (number removed) about permit 7119571234')
+  assert.deepEqual(JSON.parse(cleared.extra_json), { contact: '(number removed)', doors_held: 3 })
+  assert.equal(clearVaultNumbers(), 0)
 
   // 3. Verify Agents (Saifullah, Fareed, Shahid) CANNOT access Leadership Vault endpoints
   for (const agent of [saifullah, fareed, shahid]) {
@@ -129,21 +138,19 @@ async function run() {
   const saifView = listAgentAssignedProperties(saifullah, {})
   assert.equal(saifView.total, 2)
   const serialized = JSON.stringify(saifView)
-  assert.ok(!serialized.includes(firstProp.direct_mobile), 'Raw phone string must NEVER appear in agent payload')
-  assert.ok(!serialized.includes(rawPhoneDigits), 'Raw phone digits must NEVER appear in agent payload')
   assert.ok(!serialized.includes(firstProp.owner_name), 'Hidden owner name must NEVER appear in agent payload')
   assert.equal(saifView.rows[0].owner_name, 'Protected Owner')
   assert.equal(saifView.rows[0].est_agency_commission_aed, null)
-  assert.ok(saifView.rows[0].phone_masked.startsWith('MASKED ••••'), 'Agent must only see MASKED phone shield')
+  assert.equal(saifView.rows[0].can_call_masked, false, 'No number, so no call button')
 
   // Fareed sees 0 deals (strict isolation between agents)
   const fareedView = listAgentAssignedProperties(fareed, {})
   assert.equal(fareedView.total, 0)
 
-  // 6. Masked Bridge Call fails closed when bridge not configured (never leaks phone number!)
+  // 6. A call to an owner says that the vault has no number
   await assert.rejects(
     () => initiateMaskedBridgeCall(saifullah, firstProp.id, 'https://os.swk.properties'),
-    (err: any) => err?.status === 409 && !String(err?.message || '').includes(rawPhoneDigits),
+    (err: any) => /No phone number/.test(String(err?.message || '')),
   )
 
   console.log('ALL CRM VAULT SECURITY & HARD-MASKING TESTS PASSED (12 synthetic properties + 3 routes verified)!')

@@ -89,7 +89,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Company dashboard', to: '/dashboard', icon: 'LayoutDashboard', module: 'dashboard', desc: 'Whole company: money, deals by department, pipeline and alerts' },
       { label: 'Dubai market prices', to: '/market', icon: 'LineChart', desc: 'Area prices, rents, yields and DLD transactions' },
       { label: 'Upload DLD transactions', to: '/dld-import', icon: 'FileSpreadsheet', module: 'properties', desc: 'Add transactions from the DLD open-data file' },
-      { label: 'Upload developer inventory', to: '/inventory-import', icon: 'FileSpreadsheet', module: 'properties', desc: 'Price lists from developers in any format, turned into units' },
+      { label: 'DLD & Dubai open data', to: '/open-data', icon: 'Database', isNew: true, desc: 'Official DLD and Data.Dubai data: search it and see what is connected' },
       { label: 'Reports', to: '/reports', icon: 'BarChart3', module: 'reports', desc: 'Sales, finance and team reports to view or export' },
     ],
   },
@@ -135,6 +135,9 @@ export const SWK_NAV: NavSection[] = [
     label: 'Deals & Listings',
     items: [
       { label: 'Deals board', to: '/pipeline', icon: 'KanbanSquare', module: 'sales', desc: 'Every off-plan, secondary and leasing deal, step by step' },
+      { label: 'Available inventory', to: '/available-inventory', icon: 'Building2', isNew: true, desc: 'Every unit we can offer now, from the newest developer and management lists' },
+      { label: 'Add inventory list', to: '/inventory-lists', icon: 'FileSpreadsheet', isNew: true, desc: 'Upload a developer or management list in any format: Excel, PDF, photo or message' },
+      { label: 'Trakheesi permits', to: '/permits', icon: 'BadgeCheck', isNew: true, desc: 'Permits with their units and adverts, and adverts to remove' },
       { label: 'Portal leads & matching', to: '/dubai-agency-hub', icon: 'Zap', module: 'properties', desc: 'Portal feeds, lead response times, buyer matching and expiring listings' },
       { label: 'Off-plan projects', to: '/offplan', icon: 'Rocket', module: 'properties', desc: 'New launches and promotions not yet handed over' },
       { label: 'Project presentations', to: '/ecosystem', icon: 'Clapperboard', module: 'properties', desc: 'Video, 3D, floor plans and PDF pack for every project' },
@@ -451,7 +454,12 @@ export const RESTRICTED_STAFF_LAUNCHER_APPS: LauncherApp[] = [
     icon: 'ClipboardList',
     tone: 'champ',
     landing: '/sales-desk',
-    items: [{ label: 'My desk', to: '/sales-desk', icon: 'ClipboardList', desc: 'Your day: deals, listings, viewings, NOCs and new contacts' }],
+    items: [
+      { label: 'My desk', to: '/sales-desk', icon: 'ClipboardList', desc: 'Your day: deals, listings, viewings, NOCs and new contacts' },
+      { label: 'Available inventory', to: '/available-inventory', icon: 'Building2', isNew: true, desc: 'Every unit we can offer now, from the newest developer and management lists' },
+      { label: 'Add inventory list', to: '/inventory-lists', icon: 'FileSpreadsheet', isNew: true, desc: 'Upload a developer or management list in any format: Excel, PDF, photo or message' },
+      { label: 'Trakheesi permits', to: '/permits', icon: 'BadgeCheck', isNew: true, desc: 'Permits with their units and adverts, and adverts to remove' },
+    ],
   },
   {
     key: 'academy',
@@ -526,6 +534,7 @@ export const RESTRICTED_STAFF_LAUNCHER_APPS: LauncherApp[] = [
     landing: '/market',
     items: [
       { label: 'Dubai market prices', to: '/market', icon: 'LineChart', desc: 'Area prices, rents and yields' },
+      { label: 'DLD & Dubai open data', to: '/open-data', icon: 'Database', isNew: true, desc: 'Official DLD and Data.Dubai data: search it and see what is connected' },
       { label: 'Communities & areas', to: '/e/communities', icon: 'Map', module: 'masters', desc: 'Dubai and Abu Dhabi communities with prices and yields' },
       { label: 'Developers', to: '/e/developers', icon: 'DevIcon', module: 'masters', desc: 'Developers with their RERA numbers and brochures' },
     ],
@@ -558,6 +567,9 @@ export type NavAccessUser = {
   permissions?: any
   access?: AccessFlags | null
 } | null | undefined
+
+/** Inventory lists and permits are kept by the Owner, Admin and Managers. */
+export const canAddInventory = (user: NavAccessUser) => isOwnerSwkUser(user) || isAdminSwkUser(user) || isManagerSwkUser(user)
 
 export function isAdminOnlyItem(item: Pick<NavItem, 'to' | 'module'>): boolean {
   const clean = item.to.split('?')[0] || ''
@@ -609,6 +621,8 @@ export function isNavItemVisible(
   if (clean === '/get-inside' || clean === '/academy' || clean === '/social-media') return true
   if (['/daily-work', '/attendance-sheet', '/sheets', '/expenses-claims', '/my-calls', '/my-team', '/enquiries', '/digital-card'].includes(clean)) return true
   if (clean === '/call-lists') return canAssignCalls(user)
+  if (clean === '/available-inventory' || clean === '/permits' || clean === '/open-data') return true
+  if (clean === '/inventory-lists') return canAddInventory(user)
   if (clean === '/staff-report') return recordVisibility(user) !== 'own'
   if (clean === '/command-center') return canAccessSwkAdminLogic(user) || canPrintReceptionQr(user)
   if (clean === '/crm-vault' && !canAccessCrmVault(user)) return false
@@ -632,6 +646,7 @@ export function launcherApps(can: (module: string, action?: 'view') => boolean, 
           const clean = i.to.split('?')[0] || ''
           if (clean === '/sales-desk') return canUseSalesDesk(user)
           if (clean === '/get-inside') return true
+          if (clean === '/inventory-lists') return canAddInventory(user)
           return (!i.module || can(i.module, 'view')) && isAllowedPathForRestrictedStaff(clean)
         })
         return items.length ? { ...app, items, landing: items[0]!.to } : null

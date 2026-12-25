@@ -126,11 +126,11 @@ export default function MyAssignedDealsPage() {
       <div className="rounded-2xl bg-[#2f5f8f] text-white p-5 border border-[#58bbf0]/30 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#c9e9fb]">
-            <ShieldCheck className="w-4 h-4" /> SWK Agent Dispatch · Hard-Masked Privacy Mode
+            <ShieldCheck className="w-4 h-4" /> SWK Agent Dispatch
           </div>
           <h1 className="text-xl font-bold mt-1">My Assigned Property Deals</h1>
           <p className="text-xs text-emerald-100/80 mt-1">
-            Only properties dispatched to you by Management appear here. Owner phone numbers are hard-masked — use <b>Call owner (number hidden)</b> or <b>WhatsApp (number hidden)</b> to contact owners without exposing numbers in your phone history.
+            Only properties dispatched to you by Management appear here. The vault keeps no owner phone numbers.
           </p>
         </div>
         <button onClick={() => tab === 'deals' ? loadDeals() : loadRoutes()} className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold flex items-center gap-1.5">
@@ -196,9 +196,9 @@ export default function MyAssignedDealsPage() {
 
                   {/* Hard-Masked Contact Actions */}
                   <div className="flex flex-col items-end gap-1.5">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 text-[#c9e9fb] font-mono text-[11px] font-bold">
+                    {(r.can_call_masked || r.can_whatsapp_masked) && <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 text-[#c9e9fb] font-mono text-[11px] font-bold">
                       <Lock className="w-3 h-3" /> {r.phone_masked}
-                    </span>
+                    </span>}
                     <div className="flex gap-1.5">
                       {r.can_call_masked && (
                         <button

@@ -1523,6 +1523,27 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
     );
     CREATE INDEX IF NOT EXISTS ix_enquiry_messages_thread ON enquiry_messages(enquiry_id, id);
   ` },
+  // Open data of the Dubai Land Department and other Dubai authorities (Data.Dubai): what is connected, and a copy of the smaller sets.
+  { id: '035_open_data', sql: `
+    CREATE TABLE IF NOT EXISTS open_data_sets (
+      path TEXT PRIMARY KEY,
+      label TEXT NOT NULL DEFAULT '',
+      added INTEGER NOT NULL DEFAULT 0,
+      rows_kept INTEGER NOT NULL DEFAULT 0,
+      columns_json TEXT,
+      tried_at TEXT,
+      fetched_at TEXT,
+      note TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS open_data_rows (
+      path TEXT NOT NULL,
+      row_key TEXT NOT NULL,
+      search_text TEXT NOT NULL DEFAULT '',
+      data TEXT NOT NULL,
+      fetched_at TEXT NOT NULL,
+      PRIMARY KEY (path, row_key)
+    );
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */
