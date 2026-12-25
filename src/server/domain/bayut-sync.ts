@@ -16,8 +16,10 @@ import { getWebsitePublisherConfig } from './website-sync'
 import { notify, notifyLeadership } from '../notify'
 import { emitChange } from '../changefeed'
 import seedBayutRows from '../seed/bayut-listings-data.json'
+import dubizzleUnits from '../seed/dubizzle-units.json'
 
 const BAYUT_SEED_KEY = 'seed:bayut_insights_v1'
+const DUBIZZLE_UNITS_KEY = 'seed:dubizzle_units_v1'
 
 export interface BayutSeedItem {
   bayut_listing_id: string
@@ -306,6 +308,89 @@ export function seedBayutListingsFromWorkbook(force = false): { seeded: number; 
   )
   const total = Number(q.val<number>(`SELECT COUNT(*) FROM portal_listings WHERE deleted_at IS NULL`) || 0)
   return { seeded, updated, total }
+}
+
+interface DubizzleUnit {
+  bayut_listing_id: string
+  portal_ref: string
+  price: number
+  size_sqft: number | null
+  description: string
+  photos: string[]
+  check: string
+  meta: Record<string, unknown>
+  record?: Record<string, unknown>
+}
+
+/**
+ * Owner's decision of 25 Dec 2026: adverts with a check note from the Dubizzle import, and Bayut adverts that were no
+ * longer on Dubizzle that day, stay off the website. Read from the import files because a Bayut upload replaces bayut_meta_json.
+ * shortcut: fixed list, take a unit out of it here once the Owner clears it.
+ */
+const WEBSITE_HOLD = new Map<string, string>([
+  ...(seedBayutRows as BayutSeedItem[]).map(s => [s.bayut_listing_id, 'no longer on Dubizzle on 25/12/2026'] as [string, string]),
+  ...(dubizzleUnits as DubizzleUnit[]).map(u => [u.bayut_listing_id || `Dubizzle:${u.portal_ref}`, u.check] as [string, string]),
+])
+const websiteHold = (row: Record<string, any>) => WEBSITE_HOLD.get(String(row.bayut_listing_id || `${row.portal}:${row.portal_ref}`)) || ''
+function assertNoWebsiteHold(row: Record<string, any>) {
+  const reason = websiteHold(row)
+  if (reason) throw bad(`"${row.title}" is on hold and cannot go to the website: ${reason}.`)
+}
+
+const STOCK_PHOTO = /^\/(media\/(communities|properties)|brand)\//
+
+/**
+ * One-time import of SWK's own Dubizzle adverts (read 25 Dec 2026): the real unit photos with the current SWK logo
+ * replace the stock area pictures on the matching Bayut rows, and adverts the workbook did not have become new rows.
+ * Photos, prices and sizes that staff changed since the workbook import are kept. Nothing goes to the website:
+ * new rows start as "Not Submitted", the two approvals still apply, and units on WEBSITE_HOLD are taken down.
+ */
+export function syncDubizzleUnits(): { updated: number; added: number } {
+  if (q.val(`SELECT 1 FROM settings WHERE key = ?`, DUBIZZLE_UNITS_KEY)) return { updated: 0, added: 0 }
+  const def = getDef('portal_listings')
+  let updated = 0, added = 0
+  for (const u of dubizzleUnits as DubizzleUnit[]) {
+    const photos = u.photos.map(p => `/media/units/${p}.webp`)
+    const row = u.bayut_listing_id
+      ? q.get<Record<string, any>>(`SELECT * FROM portal_listings WHERE deleted_at IS NULL AND bayut_listing_id = ? LIMIT 1`, u.bayut_listing_id)
+      : q.get<Record<string, any>>(`SELECT * FROM portal_listings WHERE deleted_at IS NULL AND portal_ref = ? LIMIT 1`, u.portal_ref)
+    const note = u.check ? `[2026-12-25 · Dubizzle import] Check: ${u.check}.` : ''
+    if (!row) {
+      // A Bayut advert that staff deleted stays deleted.
+      if (!u.record) continue
+      createRecord(def, {
+        ...u.record, portal: 'Dubizzle', portal_ref: u.portal_ref, listing_url: u.meta.dubizzle_url, department: 'Leasing', purpose: 'Rent', completion: 'Ready',
+        price: u.price, size_sqft: u.size_sqft, rent_frequency: 'Year', agent_id: matchAgentIdByName(String(u.record.agent_name || '')), status: 'Live',
+        image_url: photos[0], gallery_json: photos, bayut_meta_json: { ...u.meta, portals_list: 'Dubizzle' }, description: u.description, followup_notes: note,
+        website_approval_status: 'Not Submitted',
+      }, SYSTEM_CTX)
+      added++
+      continue
+    }
+    const own = [row.image_url, ...safeJson<string[]>(row.gallery_json, [])].filter(p => p && !STOCK_PHOTO.test(p) && !photos.includes(p))
+    const gallery = [...new Set([...own, ...photos])]
+    const patch: Record<string, unknown> = { image_url: gallery[0], gallery_json: gallery, bayut_meta_json: { ...safeJson<Record<string, unknown>>(row.bayut_meta_json, {}), ...u.meta } }
+    const seed = (seedBayutRows as BayutSeedItem[]).find(s => s.bayut_listing_id === u.bayut_listing_id)
+    if (seed && Number(fromCents(row.price)) === seed.price) patch.price = u.price
+    if (seed && u.size_sqft && Number(row.size_sqft) === seed.size_sqft) patch.size_sqft = u.size_sqft
+    if (seed && String(row.description || '').startsWith(`${seed.title} (`)) patch.description = u.description
+    if (note && !String(row.followup_notes || '').includes(note)) patch.followup_notes = [row.followup_notes, note].filter(Boolean).join('\n')
+    patchRecord(def, Number(row.id), patch, SYSTEM_CTX)
+    updated++
+  }
+  // A unit on hold that was already submitted or approved comes off the website.
+  for (const row of q.all<Record<string, any>>(`SELECT * FROM portal_listings WHERE deleted_at IS NULL AND website_approval_status <> 'Not Submitted'`)) {
+    if (!websiteHold(row)) continue
+    const site = q.val<number>(`SELECT id FROM website_listings WHERE id = ? AND deleted_at IS NULL`, Number(row.website_listing_id) || 0)
+    if (site) patchRecord(getDef('website_listings'), Number(site), { published: false }, SYSTEM_CTX)
+    patchRecord(def, Number(row.id), { website_approval_status: 'Not Submitted' }, SYSTEM_CTX)
+  }
+  q.run(
+    `INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    DUBIZZLE_UNITS_KEY,
+    nowIso(),
+  )
+  return { updated, added }
 }
 
 // ── Pure Node.js ZIP/XLSX reader for live Bayut Listing Insights uploads ──
@@ -806,10 +891,11 @@ export async function submitListingsForWebsite(listingIds: number[], ctx: Ctx) {
   const isManager = isManagerSwkUser(user)
   const isOwner = canOwnerApproveWebsite(user)
   const updated: any[] = []
+  const rows = ids.map(id => q.get<Record<string, any>>(`SELECT * FROM portal_listings WHERE id = ? AND deleted_at IS NULL`, id)).filter(r => r !== undefined)
+  rows.forEach(assertNoWebsiteHold)
 
-  for (const id of ids) {
-    const row = q.get<Record<string, any>>(`SELECT * FROM portal_listings WHERE id = ? AND deleted_at IS NULL`, id)
-    if (!row) continue
+  for (const row of rows) {
+    const id = Number(row.id)
 
     // If Manager Haseeb submits directly, Stage 1 (Manager) is auto-approved and it goes straight to Owner Shabib!
     const nextStatus = isManager ? 'Pending Owner Approval' : 'Pending Manager Approval'
@@ -859,6 +945,7 @@ export async function managerApproveWebsiteListing(id: number, ctx: Ctx, note?: 
   const def = getDef('portal_listings')
   const row = q.get<Record<string, any>>(`SELECT * FROM portal_listings WHERE id = ? AND deleted_at IS NULL`, id)
   if (!row) throw bad('Listing not found')
+  assertNoWebsiteHold(row)
 
   const now = nowIso()
   const patch: Record<string, any> = {
@@ -896,6 +983,7 @@ export async function ownerApproveWebsiteListing(id: number, ctx: Ctx, opts?: { 
   const def = getDef('portal_listings')
   const row = q.get<Record<string, any>>(`SELECT * FROM portal_listings WHERE id = ? AND deleted_at IS NULL`, id)
   if (!row) throw bad('Listing not found')
+  assertNoWebsiteHold(row)
 
   const now = nowIso()
   const gallery = safeJson<string[]>(row.gallery_json, [])
@@ -1144,6 +1232,7 @@ export function listEnrichedPortalListings(opts?: {
       gallery: cleanGallery,
       bayut_meta: meta,
       website_approval_status: r.website_approval_status || 'Not Submitted',
+      website_hold: websiteHold(r),
     }
   })
 
