@@ -1,12 +1,19 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import readline from 'node:readline'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import zlib from 'node:zlib'
+import Database from 'better-sqlite3'
 import readXlsxFile from 'read-excel-file/node'
+import { dirs, isBackupFile } from '../config'
 import { q, tx } from '../db'
 import { encryptSecret, decryptSecret, getSetting, hmacWithAppSecret } from '../settings'
 import { bad, forbidden, HttpError, notFound, nowIso, safeJson } from '../util'
 import { notify } from '../notify'
+import { logIntegration } from '../integrations/log'
+import { r2Configured, r2Get, r2List, r2Put } from '../integrations/storage'
 import { sendWhatsApp, normalizePhone } from '../integrations/whatsapp'
 import { assertMayCall, assertMayContact } from './telemarketing'
 import { assertSafeExternalUrl, readBoundedText, safeFetch } from '../lib/net-guard'
@@ -78,26 +85,12 @@ export function normalizeVisibleFields(input?: Partial<VisibleFieldsPolicy> | nu
   }
 }
 
-/** Hard-masks any phone number so agents only see a non-dialable shield tag (never raw digits). */
-export function maskPhone(raw: string | null | undefined): string {
-  const digits = String(raw ?? '').replace(/\D+/g, '')
-  if (!digits) return ''
-  if (digits.length <= 4) return 'MASKED ••••'
-  return `MASKED •••• ${digits.slice(-4)}`
-}
-
 export function maskEmail(raw: string | null | undefined): string {
   const s = String(raw ?? '').trim()
   if (!s || !s.includes('@')) return ''
   const [local, domain] = s.split('@')
   const prefix = local.slice(0, 1) || '*'
   return `${prefix}***@${domain}`
-}
-
-export function phoneHash(raw: string | null | undefined): string {
-  const digits = String(raw ?? '').replace(/\D+/g, '')
-  if (!digits) return ''
-  return hmacWithAppSecret('crm-phone:' + digits)
 }
 
 export function cleanStr(v: unknown): string {
@@ -149,8 +142,6 @@ export interface RawVaultPropertyInput {
   owner_name?: string
   owner_entity_type?: string
   owner_nationality?: string
-  direct_mobile?: string
-  secondary_phone?: string
   email_address?: string
   closing_strategy_playbook?: string
   extra?: Record<string, unknown>
@@ -188,7 +179,97 @@ function resolveUserIdByAgentName(agentName: string): number | null {
   return u?.id ?? null
 }
 
-/** Upserts a batch of CRM vault properties inside a transaction (encrypts phone/email at rest). */
+/**
+ * The property vault keeps no owner phone numbers (Owner's order, December 2026). Imports leave them out, and this
+ * clears any that are still stored, also after an old backup is put back. Runs at every start; returns the rows changed.
+ */
+export function clearVaultNumbers(): number {
+  const cleared = q.run(CLEAR_NUMBERS).changes ?? 0
+  for (const r of q.all<VaultTexts>(VAULT_TEXTS)) {
+    const t = cleanTexts(r)
+    if (t) q.run(SAVE_TEXTS, t.closing_strategy_playbook, t.extra_json, r.id)
+  }
+  return Number(cleared)
+}
+const NUMBER_COLUMNS = ['direct_mobile_enc', 'direct_mobile_masked', 'direct_mobile_hash', 'secondary_phone_enc', 'secondary_phone_masked']
+const CLEAR_NUMBERS = `UPDATE crm_vault_properties SET ${NUMBER_COLUMNS.map(c => `${c} = NULL`).join(', ')} WHERE ${NUMBER_COLUMNS.map(c => `${c} IS NOT NULL`).join(' OR ')}`
+const VAULT_TEXTS = `SELECT id, closing_strategy_playbook, extra_json FROM crm_vault_properties`
+const SAVE_TEXTS = `UPDATE crm_vault_properties SET closing_strategy_playbook = ?, extra_json = ? WHERE id = ?`
+type VaultTexts = { id: number; closing_strategy_playbook: string | null; extra_json: string | null }
+/** The texts of one property without phone numbers, or null when there were none. */
+function cleanTexts(r: VaultTexts) {
+  const closing_strategy_playbook = withoutNumbers(r.closing_strategy_playbook), extra_json = withoutNumbers(r.extra_json)
+  return closing_strategy_playbook !== r.closing_strategy_playbook || extra_json !== r.extra_json ? { closing_strategy_playbook, extra_json } : null
+}
+/** UAE phone numbers written inside a text, e.g. "+971 50 123 4567", "0501234567". */
+const withoutNumbers = <T extends string | null>(s: T): T => (s ? s.replace(/(?<!\d)(?:\+|00)?971(?:[\s-]?\d){8,9}(?!\d)|(?<!\d)05\d[\s-]?\d{3}[\s-]?\d{4}(?!\d)/g, '(number removed)') : s) as T
+
+/** Takes the vault numbers out of one backup file (SQLite copy or PostgreSQL snapshot). Everything else in it stays. Returns whether it held any. */
+export async function cleanBackupFile(file: string): Promise<boolean> {
+  const work = `${file}.cleaning`, st = fs.statSync(file)
+  let found = false
+  try {
+    if (file.endsWith('.db')) {
+      fs.copyFileSync(file, work)
+      const d = new Database(work)
+      try {
+        d.pragma('journal_mode = DELETE')
+        const has = new Set((d.pragma('table_info(crm_vault_properties)') as { name: string }[]).map(c => c.name))
+        if (NUMBER_COLUMNS.every(c => has.has(c))) {
+          found = d.prepare(CLEAR_NUMBERS).run().changes > 0
+          for (const r of d.prepare(VAULT_TEXTS).all() as VaultTexts[]) {
+            const t = cleanTexts(r)
+            if (t) { found = true; d.prepare(SAVE_TEXTS).run(t.closing_strategy_playbook, t.extra_json, r.id) }
+          }
+          if (found) d.exec('VACUUM') // cleared values stay readable in the file until its pages are rewritten
+        }
+      } finally { d.close() }
+    } else {
+      const lines = readline.createInterface({ input: fs.createReadStream(file).pipe(zlib.createGunzip()), crlfDelay: Infinity })
+      const cleaned = async function* () {
+        for await (const line of lines) {
+          if (!line.startsWith('{"t":"crm_vault_properties"')) { yield line + '\n'; continue }
+          const row = JSON.parse(line) as { t: string; r: Record<string, any> }, t = cleanTexts(row.r as VaultTexts)
+          if (t || NUMBER_COLUMNS.some(c => row.r[c] != null)) found = true
+          Object.assign(row.r, t, Object.fromEntries(NUMBER_COLUMNS.filter(c => c in row.r).map(c => [c, null])))
+          yield JSON.stringify(row) + '\n'
+        }
+      }
+      await pipeline(Readable.from(cleaned()), zlib.createGzip(), fs.createWriteStream(work))
+    }
+    if (found) { fs.utimesSync(work, st.atime, st.mtime); fs.renameSync(work, file) } // the oldest backup is removed by file time
+    return found
+  } finally { fs.rmSync(work, { force: true }) }
+}
+
+const BACKUPS_CLEAN = 'vault:backups_without_numbers'
+/** Backups made before December 2026 still hold the numbers: takes them out of every backup on the server and in Cloudflare R2, once. A backup that cannot be cleaned is tried again at the next start. */
+export async function cleanVaultNumbersInBackups(): Promise<number> {
+  if (q.get(`SELECT 1 FROM settings WHERE key = ?`, BACKUPS_CLEAN)) return 0
+  let cleaned = 0
+  const failed: string[] = []
+  fs.mkdirSync(dirs.backups, { recursive: true })
+  for (const f of fs.readdirSync(dirs.backups).filter(isBackupFile)) {
+    try { if (await cleanBackupFile(path.join(dirs.backups, f))) cleaned++ } catch (e: any) { failed.push(`${f}: ${e?.message ?? e}`) }
+  }
+  if (r2Configured()) {
+    const work = fs.mkdtempSync(path.join(dirs.backups, 'r2-'))
+    try {
+      for (const key of (await r2List('backups/')).filter(isBackupFile)) {
+        const file = path.join(work, path.basename(key))
+        try {
+          await pipeline(await r2Get(key), fs.createWriteStream(file))
+          if (await cleanBackupFile(file)) { await r2Put(key, fs.readFileSync(file)); cleaned++ }
+        } catch (e: any) { failed.push(`${key}: ${e?.message ?? e}`) } finally { fs.rmSync(file, { force: true }) }
+      }
+    } catch (e: any) { failed.push(`Cloudflare R2: ${e?.message ?? e}`) } finally { fs.rmSync(work, { recursive: true, force: true }) }
+  }
+  if (!failed.length) q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, BACKUPS_CLEAN, JSON.stringify(nowIso()), nowIso())
+  if (cleaned || failed.length) logIntegration('backup', 'vault-numbers', !failed.length, failed.length ? `Vault numbers could not be removed from: ${failed.join('; ').slice(0, 800)}` : `Vault numbers removed from ${cleaned} backups`)
+  return cleaned
+}
+
+/** Upserts a batch of CRM vault properties inside a transaction (encrypts the email at rest; phone numbers are not kept). */
 export function upsertVaultProperties(rows: RawVaultPropertyInput[]): { inserted: number; updated: number; total: number } {
   const now = nowIso()
   let inserted = 0
@@ -196,18 +277,12 @@ export function upsertVaultProperties(rows: RawVaultPropertyInput[]): { inserted
   tx(() => {
     for (const r of rows) {
       if (!r.external_deal_id) continue
-      const directMobile = sanitizeSecretInput(r.direct_mobile ?? '')
-      const secPhone = sanitizeSecretInput(r.secondary_phone ?? '')
       const email = sanitizeSecretInput(r.email_address ?? '')
       const existing = q.get<{ id: number }>(`SELECT id FROM crm_vault_properties WHERE external_deal_id = ?`, r.external_deal_id)
-      const encMobile = directMobile ? encryptSecret(directMobile) : null
-      const maskedMobile = directMobile ? maskPhone(directMobile) : null
-      const hashMobile = directMobile ? phoneHash(directMobile) : null
-      const encSec = secPhone ? encryptSecret(secPhone) : null
-      const maskedSec = secPhone ? maskPhone(secPhone) : null
       const encEmail = email ? encryptSecret(email) : null
       const maskedEmail = email ? maskEmail(email) : null
-      const extraJson = r.extra && Object.keys(r.extra).length ? JSON.stringify(r.extra) : null
+      const extraJson = r.extra && Object.keys(r.extra).length ? withoutNumbers(JSON.stringify(r.extra)) : null
+      const playbook = withoutNumbers(cleanStr(r.closing_strategy_playbook) || null)
 
       if (existing) {
         q.run(
@@ -219,11 +294,6 @@ export function upsertVaultProperties(rows: RawVaultPropertyInput[]): { inserted
             score = ?, target_deal_value_aed = ?, current_or_benchmark_aed = ?, est_agency_commission_aed = ?,
             event_or_expiry_date = ?, days_to_event = ?, portal_or_source_status = ?,
             owner_name = ?, owner_entity_type = ?, owner_nationality = ?,
-            direct_mobile_enc = COALESCE(?, direct_mobile_enc),
-            direct_mobile_masked = COALESCE(?, direct_mobile_masked),
-            direct_mobile_hash = COALESCE(?, direct_mobile_hash),
-            secondary_phone_enc = COALESCE(?, secondary_phone_enc),
-            secondary_phone_masked = COALESCE(?, secondary_phone_masked),
             email_address_enc = COALESCE(?, email_address_enc),
             email_address_masked = COALESCE(?, email_address_masked),
             closing_strategy_playbook = ?, extra_json = ?, updated_at = ?
@@ -235,10 +305,8 @@ export function upsertVaultProperties(rows: RawVaultPropertyInput[]): { inserted
           r.score ?? null, r.target_deal_value_aed ?? null, r.current_or_benchmark_aed ?? null, r.est_agency_commission_aed ?? null,
           cleanStr(r.event_or_expiry_date) || null, r.days_to_event ?? null, cleanStr(r.portal_or_source_status) || null,
           cleanStr(r.owner_name) || null, cleanStr(r.owner_entity_type) || null, cleanStr(r.owner_nationality) || null,
-          encMobile, maskedMobile, hashMobile,
-          encSec, maskedSec,
           encEmail, maskedEmail,
-          cleanStr(r.closing_strategy_playbook) || null, extraJson, now, existing.id,
+          playbook, extraJson, now, existing.id,
         )
         updated++
       } else {
@@ -251,11 +319,9 @@ export function upsertVaultProperties(rows: RawVaultPropertyInput[]): { inserted
             score, target_deal_value_aed, current_or_benchmark_aed, est_agency_commission_aed,
             event_or_expiry_date, days_to_event, portal_or_source_status,
             owner_name, owner_entity_type, owner_nationality,
-            direct_mobile_enc, direct_mobile_masked, direct_mobile_hash,
-            secondary_phone_enc, secondary_phone_masked,
             email_address_enc, email_address_masked,
             closing_strategy_playbook, extra_json, vault_status, created_at, updated_at, custody
-          ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           r.external_deal_id, r.source_dataset, r.source_sheet, cleanStr(r.suggested_agent) || null, cleanStr(r.agent_cluster_territory) || null,
           r.agent_deal_rank ?? null, r.deal_division, cleanStr(r.dubai_area_community) || null, cleanStr(r.primary_area_dld) || null,
           cleanStr(r.master_project) || null, cleanStr(r.building_or_project) || null, cleanStr(r.exact_unit_door_no) || null, cleanStr(r.floor_or_zone) || null,
@@ -263,10 +329,8 @@ export function upsertVaultProperties(rows: RawVaultPropertyInput[]): { inserted
           r.score ?? null, r.target_deal_value_aed ?? null, r.current_or_benchmark_aed ?? null, r.est_agency_commission_aed ?? null,
           cleanStr(r.event_or_expiry_date) || null, r.days_to_event ?? null, cleanStr(r.portal_or_source_status) || null,
           cleanStr(r.owner_name) || null, cleanStr(r.owner_entity_type) || null, cleanStr(r.owner_nationality) || null,
-          encMobile, maskedMobile, hashMobile,
-          encSec, maskedSec,
           encEmail, maskedEmail,
-          cleanStr(r.closing_strategy_playbook) || null, extraJson, 'In Vault', now, now,
+          playbook, extraJson, 'In Vault', now, now,
           r.source_dataset === 'ejari_dialer_2026' ? 'admin' : null, // chain of custody: Admin releases to the Manager
         )
         inserted++
@@ -410,8 +474,6 @@ function ejariDialerRows(sheet: string, data: unknown[][], filename: string): Ra
       owner_name: ej.blank(v(r, 'Client_Full_Name')),
       owner_entity_type: ej.blank(v(r, 'Entity_Type')),
       owner_nationality: ej.blank(v(r, 'Nationality')),
-      direct_mobile: ej.blank(v(r, 'Direct_Mobile_WhatsApp')),
-      secondary_phone: ej.blank(v(r, 'Secondary_Phone')),
       email_address: ej.blank(v(r, 'Email_Address')),
       closing_strategy_playbook: ej.blank(v(r, 'Leasing_First_Show_Playbook')),
       extra: Object.fromEntries(Object.entries({
@@ -557,8 +619,6 @@ export async function parseAndImportVaultBuffer(buf: Buffer, filename: string): 
           owner_name: cleanStr(r[col('Owner_Or_Decision_Maker_Name')]),
           owner_entity_type: cleanStr(r[col('Owner_Entity_Type')]),
           owner_nationality: cleanStr(r[col('Owner_Nationality')]),
-          direct_mobile: cleanStr(r[col('Direct_Mobile')]),
-          secondary_phone: cleanStr(r[col('Secondary_Phone')]),
           email_address: cleanStr(r[col('Email_Address')]),
           closing_strategy_playbook: cleanStr(r[col('Closing_Strategy_Playbook')]),
         })
@@ -722,7 +782,6 @@ export function getVaultSummary(user: SessionUser) {
       COUNT(*) AS total_properties,
       SUM(CASE WHEN source_dataset = 'cluster_1920' THEN 1 ELSE 0 END) AS cluster_1920_count,
       SUM(CASE WHEN source_dataset = 'territory_nov2026' THEN 1 ELSE 0 END) AS territory_1680_count,
-      SUM(CASE WHEN direct_mobile_enc IS NOT NULL AND direct_mobile_enc <> '' THEN 1 ELSE 0 END) AS with_direct_phone,
       SUM(CASE WHEN assigned_user_id IS NOT NULL THEN 1 ELSE 0 END) AS assigned_count,
       SUM(CASE WHEN assigned_user_id IS NULL THEN 1 ELSE 0 END) AS unassigned_count,
       COALESCE(SUM(target_deal_value_aed), 0) AS total_deal_volume_aed,
@@ -734,7 +793,6 @@ export function getVaultSummary(user: SessionUser) {
       COALESCE(suggested_agent, 'Unassigned') AS agent,
       COUNT(*) AS total,
       SUM(CASE WHEN assigned_user_id IS NOT NULL THEN 1 ELSE 0 END) AS dispatched,
-      SUM(CASE WHEN direct_mobile_enc IS NOT NULL AND direct_mobile_enc <> '' THEN 1 ELSE 0 END) AS with_phone,
       COALESCE(SUM(target_deal_value_aed), 0) AS volume_aed,
       COALESCE(SUM(est_agency_commission_aed), 0) AS commission_aed
     FROM crm_vault_properties p WHERE 1=1${custodyFilter(user)}
@@ -767,7 +825,6 @@ export function listVaultPropertiesForLeadership(
     division?: string
     community?: string
     status?: string
-    has_phone?: string
     page?: number
     pageSize?: number
   },
@@ -783,12 +840,10 @@ export function listVaultPropertiesForLeadership(
   if (params.division && params.division !== 'all') { where.push('p.deal_division = ?'); args.push(params.division) }
   if (params.community && params.community !== 'all') { where.push('p.dubai_area_community = ?'); args.push(params.community) }
   if (params.status && params.status !== 'all') { where.push('p.vault_status = ?'); args.push(params.status) }
-  if (params.has_phone === 'yes') { where.push(`p.direct_mobile_enc IS NOT NULL AND p.direct_mobile_enc <> ''`) }
-  else if (params.has_phone === 'no') { where.push(`(p.direct_mobile_enc IS NULL OR p.direct_mobile_enc = '')`) }
   if (params.q && params.q.trim()) {
     const like = `%${escapeLike(params.q.trim().toLowerCase())}%`
-    where.push(`(lower(COALESCE(p.building_or_project,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(p.dubai_area_community,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(p.exact_unit_door_no,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(p.owner_name,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(p.external_deal_id,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(p.direct_mobile_masked,'')) LIKE ? ESCAPE '\\')`)
-    args.push(like, like, like, like, like, like)
+    where.push(`(lower(COALESCE(p.building_or_project,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(p.dubai_area_community,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(p.exact_unit_door_no,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(p.owner_name,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(p.external_deal_id,'')) LIKE ? ESCAPE '\\')`)
+    args.push(like, like, like, like, like)
   }
 
   const page = Math.max(1, Number(params.page) || 1)
@@ -811,11 +866,12 @@ export function listVaultPropertiesForLeadership(
 
   const decryptedRows = rows.map(row => ({
     ...row,
-    direct_mobile: row.direct_mobile_enc ? decryptSecret(row.direct_mobile_enc) : '',
-    secondary_phone: row.secondary_phone_enc ? decryptSecret(row.secondary_phone_enc) : '',
     email_address: row.email_address_enc ? decryptSecret(row.email_address_enc) : '',
     direct_mobile_enc: undefined,
+    direct_mobile_masked: undefined,
+    direct_mobile_hash: undefined,
     secondary_phone_enc: undefined,
+    secondary_phone_masked: undefined,
     email_address_enc: undefined,
     visible_fields: normalizeVisibleFields(safeJson(row.visible_fields_json, null)),
     extra: safeJson(row.extra_json, {}),
@@ -869,7 +925,7 @@ export function assignVaultProperties(
   notify(
     targetUser.id,
     `${updated} new ${updated === 1 ? 'property' : 'properties'} assigned to you`,
-    `${user.name} dispatched ${updated} deal${updated === 1 ? '' : 's'} to your My Assigned Deals queue (phone numbers are hard-masked for security).`,
+    `${user.name} dispatched ${updated} deal${updated === 1 ? '' : 's'} to your My Assigned Deals queue.`,
     '/my-deals',
     'info',
   )

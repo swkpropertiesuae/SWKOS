@@ -162,82 +162,6 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
     "onWebsite": true
   },
   {
-    "slug": "hamza-tariq",
-    "email": null,
-    "name": "Hamza Tariq",
-    "title": "Senior Investment Advisor · Off-Plan & Waterfront",
-    "photo": "/img/team/hamza-tariq-2026.webp",
-    "bio": "Advises private investors, overseas Pakistani families, and GCC buyers on high-conviction waterfront and branded residences across Dubai and Abu Dhabi. Known for disciplined DLD escrow due diligence, transparent net-yield modelling, and priority launch-day allocation execution.",
-    "deals": "125+ Verified Transactions",
-    "experience": "9+ Years in Dubai & Lahore Real Estate",
-    "developers": [
-      "Emaar",
-      "Sobha Realty",
-      "Ellington Properties",
-      "Meraas",
-      "Aldar"
-    ],
-    "projects": [
-      "Emaar Beachfront",
-      "Sobha Hartland II",
-      "Dubai Creek Harbour",
-      "Emaar The Oasis",
-      "Yas Acres"
-    ],
-    "specialties": [
-      "Waterfront & Branded Residences",
-      "Pakistani & GCC Diaspora Portfolios",
-      "Off-Plan Capital Appreciation Strategy"
-    ],
-    "languages": [
-      "English",
-      "Urdu",
-      "Punjabi"
-    ],
-    "nationality": "Pakistani",
-    "brn": "",
-    "onWebsite": true,
-    "websiteOnly": true
-  },
-  {
-    "slug": "areeba-mansoor",
-    "email": null,
-    "name": "Areeba Mansoor",
-    "title": "Luxury Property Consultant · Prime Villas & Golden Visa",
-    "photo": "/img/team/areeba-mansoor-2026.webp",
-    "bio": "Guides discerning end-user families and international investors through prime villa communities, golf-course estates, and AED 2M+ UAE Golden Visa acquisitions. Combines sharp floor-plate evaluation with end-to-end conveyancing, school-district insights, and long-term resale positioning.",
-    "deals": "90+ Verified Transactions",
-    "experience": "7+ Years in UAE Luxury Advisory",
-    "developers": [
-      "Emaar",
-      "Nakheel",
-      "DAMAC",
-      "Ellington Properties",
-      "Omniyat"
-    ],
-    "projects": [
-      "Dubai Hills Estate",
-      "Palm Jumeirah Residences",
-      "Tilal Al Ghaf",
-      "DAMAC Lagoons",
-      "Downtown Dubai"
-    ],
-    "specialties": [
-      "AED 2M+ Golden Visa Acquisitions",
-      "Prime Family Villas & Golf Estates",
-      "Relocation & Wealth Preservation Advisory"
-    ],
-    "languages": [
-      "English",
-      "Urdu",
-      "Hindi"
-    ],
-    "nationality": "Pakistani",
-    "brn": "",
-    "onWebsite": true,
-    "websiteOnly": true
-  },
-  {
     "slug": "fareed-choudhary",
     "email": "fareed@swk.rent",
     "name": "Fareed Choudhary",
@@ -309,7 +233,8 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
     ],
     "brn": "97226",
     "bayutUrl": "https://www.bayut.com/brokers/issaadi-chahrazed-2766645.html",
-    "onWebsite": true
+    "onWebsite": true,
+    "websiteOnly": true
   },
   {
     "slug": "saifullah",
@@ -344,77 +269,6 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
       "Urdu",
       "Hindi",
       "Pashto"
-    ],
-    "brn": "",
-    "onWebsite": true
-  },
-  {
-    "slug": "mohammad-umar",
-    "email": "umar@swk.rent",
-    "name": "Mohammad Umar",
-    "title": "Sales Agent",
-    "photo": "/img/team/umar-portrait.webp",
-    "bio": "Guides residential buyers and yield-focused landlords through off-plan reservations and ready resales across Dubailand, Warsan, and emerging island masterplans. Known for responsive viewing coordination and transparent cost breakdowns.",
-    "deals": "55+ Verified Transactions",
-    "experience": "4+ Years in Dubai Real Estate",
-    "developers": [
-      "Emaar",
-      "DAMAC",
-      "Azizi",
-      "Dugasta",
-      "Sobha Realty"
-    ],
-    "projects": [
-      "Dugasta Platinum Residence",
-      "DAMAC Islands",
-      "Azizi Leily",
-      "Downtown Umm Al Quwain"
-    ],
-    "specialties": [
-      "Guaranteed-Return & Value Projects",
-      "Townhouse Communities",
-      "Landlord Leasing & Resale"
-    ],
-    "languages": [
-      "English",
-      "Urdu",
-      "Hindi"
-    ],
-    "brn": "",
-    "onWebsite": true
-  },
-  {
-    "slug": "sanket-katariya",
-    "email": "sanketh@swk.rent",
-    "name": "Sanket Katariya",
-    "title": "Sales Executive",
-    "photo": "/img/team/sanket-katariya-2026.webp",
-    "bio": "Advises residential buyers and yield-focused investors across Jumeirah Village Circle, Dubai Land Residence Complex (DLRC), Dubai Silicon Oasis, and emerging Dubai masterplans. Known for sharp project research, clear AED payment-plan comparisons, and responsive viewing coordination.",
-    "deals": "Active Advisory Desk",
-    "experience": "Dubai Residential & Off-Plan Desk",
-    "developers": [
-      "Emaar",
-      "Binghatti",
-      "Azizi",
-      "DAMAC",
-      "Danube"
-    ],
-    "projects": [
-      "Binghatti JVC Boutique",
-      "Azizi Venice",
-      "DAMAC Lagoons",
-      "Danube Greenz",
-      "Dubai South Residences"
-    ],
-    "specialties": [
-      "High-Yield Off-Plan Apartments",
-      "First-Time Dubai Buyer Guidance",
-      "DLRC, DSO & JVC Corridors"
-    ],
-    "languages": [
-      "English",
-      "Hindi",
-      "Marathi"
     ],
     "brn": "",
     "onWebsite": true
@@ -472,23 +326,38 @@ export const SWK_TEAM_PROFILES: readonly SwkTeamProfile[] = [
     "bio": "Runs human resources for SWK Properties: employee records, onboarding, leave and attendance approvals, payroll preparation and HR documentation."
   },
   {
-    "photo": "",
-    "deals": "Active Advisory Desk",
-    "experience": "Dubai Residential & Off-Plan Desk",
-    "developers": [],
-    "projects": [],
-    "specialties": [],
-    "languages": [],
-    "onWebsite": false,
     "slug": "asif-khan",
     "email": "asif@swk.properties",
     "name": "Asif Khan",
     "title": "Sales Advisor",
-    "bio": "Sales Advisor at SWK Properties LLC, assisting buyers and investors with Dubai residential and off-plan real estate opportunities."
+    "photo": "/img/team/asif-khan-portrait.webp",
+    "bio": "Focuses on townhouse masterplans and emerging coastal hubs across Dubailand, DAMAC Islands, and Umm Al Quwain, supporting buyers from initial site tours through leasing after handover.",
+    "deals": "Active Advisory Desk",
+    "experience": "UAE Property Advisory",
+    "developers": [
+      "DAMAC",
+      "Emaar",
+      "Sobha Realty",
+      "Azizi",
+      "Dugasta"
+    ],
+    "projects": [],
+    "specialties": [
+      "Townhouse Communities",
+      "Northern Emirates Coastal Launches",
+      "Landlord Leasing & Resale"
+    ],
+    "languages": [
+      "English",
+      "Urdu",
+      "Hindi"
+    ],
+    "brn": "",
+    "onWebsite": true
   }
 ]
 
-/** Profiles visible inside SWK OS (excludes website-only showcase advisors like Hamza Tariq & Areeba Mansoor). */
+/** Profiles visible inside SWK OS (excludes advisors who are on the website only). */
 export const SWK_OS_TEAM_PROFILES: readonly SwkTeamProfile[] = SWK_TEAM_PROFILES.filter(p => !p.websiteOnly)
 /** Profiles published on swkpropertiesuae.com (includes website-only advisors). */
 export const SWK_WEBSITE_TEAM_PROFILES: readonly SwkTeamProfile[] = SWK_TEAM_PROFILES.filter(p => p.onWebsite)

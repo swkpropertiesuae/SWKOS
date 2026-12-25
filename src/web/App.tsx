@@ -16,7 +16,10 @@ import { BracketLink } from './components/ui/SwissPrimitives'
 const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })))
 const EmailPage = lazy(() => import('./pages/EmailPage'))
 const DldImportPage = lazy(() => import('./pages/swk/DldImportPage'))
-const InventoryImportPage = lazy(() => import('./pages/swk/InventoryImportPage'))
+const AvailableInventoryPage = lazy(() => import('./pages/swk/AvailableInventoryPage'))
+const InventoryListsPage = lazy(() => import('./pages/swk/InventoryListsPage'))
+const PermitsPage = lazy(() => import('./pages/swk/PermitsPage'))
+const OpenDataPage = lazy(() => import('./pages/swk/OpenDataPage'))
 const OwnerHome = lazy(() => import('./pages/OwnerHome'))
 const DecisionsPage = lazy(() => import('./pages/DecisionsPage'))
 const SectionsPage = lazy(() => import('./pages/SectionsPage'))
@@ -85,6 +88,7 @@ const AgentsPage = lazy(() => import('./pages/swk/AgentsPage'))
 const ReraCentre = lazy(() => import('./pages/swk/ReraCentre'))
 const Owner360 = lazy(() => import('./pages/swk/Owner360'))
 const EnterpriseMasterOsPage = lazy(() => import('./pages/swk/EnterpriseMasterOsPage'))
+const CheckInsPage = lazy(() => import('./pages/swk/CheckInsPage'))
 const ReceptionQrPage = lazy(() => import('./pages/swk/ReceptionQrPage'))
 const RecycleBinPage = lazy(() => import('./pages/swk/RecycleBinPage'))
 const WithdrawalsPage = lazy(() => import('./pages/swk/WithdrawalsPage'))
@@ -103,6 +107,7 @@ const UnifiedSearchPage = lazy(() => import('./pages/swk/UnifiedSearchPage'))
 const UaeSearchPage = lazy(() => import('./pages/swk/UaeSearchPage'))
 const PhonePage = lazy(() => import('./pages/swk/PhonePage'))
 const FieldDutyPage = lazy(() => import('./pages/swk/FieldDutyPage'))
+const NocsPage = lazy(() => import('./pages/swk/NocsPage'))
 const FieldLiveMapPage = lazy(() => import('./pages/swk/FieldLiveMapPage'))
 const LiveOperationsMapPage = lazy(() => import('./pages/swk/LiveOperationsMapPage'))
 const ShabibsCornerPage = lazy(() => import('./pages/swk/ShabibsCornerPage'))
@@ -424,6 +429,7 @@ export default function App() {
           <Route path="/utilities/uae-search" element={<StaffGuard><UaeSearchPage /></StaffGuard>} />
           <Route path="/phone" element={<StaffGuard><PhonePage /></StaffGuard>} />
           <Route path="/field-duty" element={<StaffGuard><FieldDutyPage /></StaffGuard>} />
+          <Route path="/nocs" element={<StaffGuard><NocsPage /></StaffGuard>} />
           <Route path="/field-live" element={<FieldLiveGuard><FieldLiveMapPage /></FieldLiveGuard>} />
           <Route path="/live-map" element={<StaffGuard><LiveOperationsMapPage /></StaffGuard>} />
           <Route path="/document-tools" element={<Guard module="documents"><DocumentToolsPage /></Guard>} />
@@ -436,7 +442,13 @@ export default function App() {
           <Route path="/market" element={<MarketPage />} />
           <Route path="/cold-calling" element={<ColdCallingPage />} />
           <Route path="/dld-import" element={<Guard module="properties"><DldImportPage /></Guard>} />
-          <Route path="/inventory-import" element={<Guard module="properties"><InventoryImportPage /></Guard>} />
+          <Route path="/available-inventory" element={<StaffGuard><AvailableInventoryPage /></StaffGuard>} />
+          <Route path="/inventory-lists" element={<StaffGuard><InventoryListsPage /></StaffGuard>} />
+          <Route path="/inventory-lists/:id" element={<StaffGuard><InventoryListsPage /></StaffGuard>} />
+          <Route path="/inventory-import" element={<Navigate to="/inventory-lists" replace />} />
+          <Route path="/check-ins" element={<StaffGuard><CheckInsPage /></StaffGuard>} />
+          <Route path="/permits" element={<StaffGuard><PermitsPage /></StaffGuard>} />
+          <Route path="/open-data" element={<StaffGuard><OpenDataPage /></StaffGuard>} />
           <Route path="/toolkit" element={<ToolkitPage />} />
           <Route path="/qr-approve" element={<QrApprovePage />} />
           <Route path="/ecosystem" element={<StaffGuard><EcosystemList /></StaffGuard>} />

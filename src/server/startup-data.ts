@@ -47,6 +47,7 @@ export async function runStartupDataTasks() {
     const du = syncDubizzleUnits()
     if (du.updated || du.added) console.log(`SWK Dubizzle units synced (${du.updated} updated with real photos, ${du.added} added).`)
   } catch (e) { console.warn('[bayut] seed skipped:', (e as Error).message) }
+  try { await (await import('./domain/nocs')).seedPropertyNocs() } catch (e) { console.warn('[nocs] seed skipped:', (e as Error).message) }
   recoverFromRetiredPatternPasswords()
   retirePublishedPasswords()
   applyConfiguredPasswords()

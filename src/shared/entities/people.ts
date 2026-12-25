@@ -154,6 +154,7 @@ export const people: EntityDef[] = [
     fields: [
       T('asset_no', 'Asset no.', { readonly: true, list: true, search: true, section: 'Asset' }), T('name', 'Name', { required: true, list: true, search: true }),
       S('category', 'Category', ['Office Equipment', 'Furniture', 'Vehicles', 'IT Hardware', 'Software Licences', 'Signage', 'Model Units / Showroom', 'Tools'], { list: true }),
+      R('held_by_id', 'Given to', 'employees', { list: true, help: 'The staff member who has it now' }), T('serial_no', 'Serial or SIM number', { list: true, search: true }),
       R('branch_id', 'Branch', 'branches', { list: true }), R('location_id', 'Location', 'properties'),
       M('cost', 'Cost'), D('purchase_date', 'Purchased'), N('useful_life_years', 'Useful life (years)'), S('depreciation_method', 'Depreciation', ['Straight line', 'Declining balance'], { default: 'Straight line' }),
       R('depreciation_account_id', 'Depreciation exp. account', 'accounts'), R('accumulated_dep_account_id', 'Accum. dep. account', 'accounts'),

@@ -66,7 +66,7 @@ async function run() {
   const setPw = (email: string, pw: string, must = 1) =>
     q.run(`UPDATE users SET password_hash = ?, must_change_password = ?, failed_logins = 0, locked_until = NULL WHERE lower(email) = ?`, hashPassword(pw), must, email)
   for (const [email, first] of staleStaff) setPw(email, published(first))
-  setPw('umar@swk.rent', 'Umar-Personal#77', 0)
+  setPw('shahid@swk.rent', 'Shahid-Personal#77', 0)
   check('before start-up the published password still opens the account', canLogin('fareed@swk.rent', published('Fareed')))
   const fareedUid = q.val<number>(`SELECT id FROM users WHERE lower(email) = 'fareed@swk.rent' AND deleted_at IS NULL`)
   q.run(`INSERT INTO sessions(id, user_id, created_at, expires_at, last_seen) VALUES ('stale-session', ?, ?, ?, ?)`, fareedUid, new Date().toISOString(), new Date(Date.now() + 3600_000).toISOString(), new Date().toISOString())
@@ -75,7 +75,7 @@ async function run() {
   for (const [email, first] of staleStaff) check(`start-up closes the published password of ${email}`, !canLogin(email, published(first)))
   check('start-up ends the sessions of a closed account', !q.val(`SELECT 1 FROM sessions WHERE id = 'stale-session'`))
   check('the Manager returns to the configured secret', canLogin('haseeb@swk.properties', 'Manager#Prod2026x'))
-  check('a personal password is left alone', canLogin('umar@swk.rent', 'Umar-Personal#77'))
+  check('a personal password is left alone', canLogin('shahid@swk.rent', 'Shahid-Personal#77'))
   let refused = ''
   try { validatePasswordStrength(published('Fareed')) } catch (e: any) { refused = e.message }
   check('the published pattern cannot be chosen again', /easy to guess/.test(refused))

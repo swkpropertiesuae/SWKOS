@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { Readable } from 'node:stream'
-import { S3Client,PutObjectCommand,GetObjectCommand,DeleteObjectCommand,HeadBucketCommand } from '@aws-sdk/client-s3'
+import { S3Client,PutObjectCommand,GetObjectCommand,DeleteObjectCommand,HeadBucketCommand,ListObjectsV2Command } from '@aws-sdk/client-s3'
 import { getSetting } from '../settings'
 import { config, dirs } from '../config'
 import { bad } from '../util'
@@ -37,6 +37,16 @@ export async function r2Get(key: string): Promise<Readable> {
   return r.Body as Readable
 }
 export async function r2Delete(key: string) { await s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key })) }
+export async function r2List(prefix: string): Promise<string[]> {
+  const keys: string[] = []
+  let next: string | undefined
+  do {
+    const r = await s3().send(new ListObjectsV2Command({ Bucket: bucket(), Prefix: prefix, ContinuationToken: next }))
+    for (const o of r.Contents ?? []) if (o.Key) keys.push(o.Key)
+    next = r.NextContinuationToken
+  } while (next)
+  return keys
+}
 export async function r2Test(): Promise<{ ok: boolean; error?: string }> {
   if (!r2Configured()) return { ok: false, error: 'Account id, access key, secret and bucket are required' }
   try { await s3().send(new HeadBucketCommand({ Bucket: bucket() })); return { ok: true } } catch (e: any) { return { ok: false, error: String(e?.message ?? e) } }

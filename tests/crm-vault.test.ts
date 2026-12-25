@@ -58,6 +58,8 @@ async function run() {
     assignVaultProperties,
     listAgentAssignedProperties,
     initiateMaskedBridgeCall,
+    clearVaultNumbers,
+    cleanVaultNumbersInBackups,
   } = await import('../src/server/domain/crm-vault')
 
   try {
@@ -78,7 +80,7 @@ async function run() {
   const haseeb = userByEmail('haseeb@swk.properties')
   const saifullah = userByEmail('saifullah@swk.properties')
   const fareed = userByEmail('fareed@swk.rent')
-  const sanketh = userByEmail('sanketh@swk.rent')
+  const shahid = userByEmail('shahid@swk.rent')
 
   // 1. Load self-contained synthetic encrypted seed bundle
   const seedFile = path.join(tmpDir, 'synthetic-crm-vault.enc.bin')
@@ -88,22 +90,66 @@ async function run() {
   assert.equal(seeded.properties, 12, `Expected 12 synthetic properties, got ${seeded.properties}`)
   assert.equal(seeded.routes, 3, `Expected 3 synthetic route tracker rows, got ${seeded.routes}`)
 
-  // 2. Verify Leadership (Admin, Shabib, Haseeb) CAN access summary & unmasked phone numbers
+  // 2. Leadership (Admin, Shabib, Haseeb) opens the vault; no phone number from the file is kept
   for (const leader of [shabib, admin, haseeb]) {
     const sum = getVaultSummary(leader)
     assert.equal(sum.totals.total_properties, 12)
-    assert.equal(sum.totals.with_direct_phone, 8)
     assert.equal(sum.route_tracker_count, 3)
   }
 
   const page1 = listVaultPropertiesForLeadership(shabib, { dataset: 'cluster_1920', suggested_agent: 'Saifullah', pageSize: 5 })
   assert.equal(page1.total, 6)
   const firstProp = page1.rows[0]
-  assert.ok(firstProp.direct_mobile && firstProp.direct_mobile.includes('+971'), 'Leadership must see unmasked direct_mobile')
-  const rawPhoneDigits = firstProp.direct_mobile.replace(/\D+/g, '')
+  assert.ok(firstProp.owner_name, 'The owner name stays')
+  assert.ok(!/97150770/.test(JSON.stringify(q.all(`SELECT * FROM crm_vault_properties`))), 'No number from the file is stored')
+  assert.equal(q.val(`SELECT COUNT(*) FROM crm_vault_properties WHERE direct_mobile_enc IS NOT NULL OR direct_mobile_hash IS NOT NULL OR secondary_phone_enc IS NOT NULL`), 0)
+  // Numbers left from before (or from an old backup) go at the next start, also when written inside a text
+  q.run(`UPDATE crm_vault_properties SET direct_mobile_enc = 'x', direct_mobile_masked = 'MASKED 1000', direct_mobile_hash = 'h', secondary_phone_enc = 'y', secondary_phone_masked = 'z', closing_strategy_playbook = 'Call +971 50 770 1000 or 0507701001 about permit 7119571234', extra_json = '{"contact":"971507701002","doors_held":3}' WHERE id = ?`, firstProp.id)
+  assert.equal(clearVaultNumbers(), 1)
+  const cleared = q.get<any>(`SELECT * FROM crm_vault_properties WHERE id = ?`, firstProp.id)
+  assert.ok(!cleared.direct_mobile_enc && !cleared.direct_mobile_masked && !cleared.direct_mobile_hash && !cleared.secondary_phone_enc && !cleared.secondary_phone_masked)
+  assert.equal(cleared.closing_strategy_playbook, 'Call (number removed) or (number removed) about permit 7119571234')
+  assert.deepEqual(JSON.parse(cleared.extra_json), { contact: '(number removed)', doors_held: 3 })
+  assert.equal(clearVaultNumbers(), 0)
 
-  // 3. Verify Agents (Saifullah, Fareed, Sanketh) CANNOT access Leadership Vault endpoints
-  for (const agent of [saifullah, fareed, sanketh]) {
+  // The numbers also go out of the backups on the server, SQLite copies and PostgreSQL snapshots; the rest of a backup stays
+  const { dirs } = await import('../src/server/config')
+  const { default: Database } = await import('better-sqlite3')
+  const zlib = await import('node:zlib')
+  const oldDb = path.join(dirs.backups, 'swk-daily-old.db'), oldGz = path.join(dirs.backups, 'swk-daily-old.json.gz'), before = new Date('2026-11-01T00:00:00Z')
+  fs.mkdirSync(dirs.backups, { recursive: true })
+  const d = new Database(oldDb)
+  d.exec(`CREATE TABLE crm_vault_properties(id INTEGER PRIMARY KEY, owner_name TEXT, direct_mobile_enc TEXT, direct_mobile_masked TEXT, direct_mobile_hash TEXT, secondary_phone_enc TEXT, secondary_phone_masked TEXT, closing_strategy_playbook TEXT, extra_json TEXT);
+    CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT); INSERT INTO users(name) VALUES ('Kept');
+    INSERT INTO crm_vault_properties VALUES (1, 'Owner Kept', 'SECRETNUMBER', 'x', 'y', NULL, NULL, 'Call 0507701001', NULL)`)
+  d.close()
+  fs.writeFileSync(oldGz, zlib.gzipSync(`${JSON.stringify({ t: 'crm_vault_properties', r: { id: 1, owner_name: 'Owner Kept', direct_mobile_enc: 'SECRETNUMBER', closing_strategy_playbook: 'Call 0507701001', extra_json: null } })}\n${JSON.stringify({ t: 'users', r: { id: 1, name: 'Kept', phone: '0507701001' } })}\n`))
+  for (const f of [oldDb, oldGz]) fs.utimesSync(f, before, before)
+  assert.equal(await cleanVaultNumbersInBackups(), 2)
+  assert.equal(await cleanVaultNumbersInBackups(), 0, 'One clean-up is enough: later backups are made without numbers')
+  assert.ok(!/SECRETNUMBER|0507701001/.test(fs.readFileSync(oldDb, 'latin1')), 'Nothing readable is left in the file')
+  const od = new Database(oldDb, { readonly: true })
+  assert.deepEqual(od.prepare('SELECT owner_name, direct_mobile_enc, closing_strategy_playbook FROM crm_vault_properties').get(), { owner_name: 'Owner Kept', direct_mobile_enc: null, closing_strategy_playbook: 'Call (number removed)' })
+  assert.equal((od.prepare('SELECT name FROM users').get() as any).name, 'Kept')
+  od.close()
+  const lines = zlib.gunzipSync(fs.readFileSync(oldGz)).toString().trim().split('\n').map(l => JSON.parse(l))
+  assert.deepEqual(lines[0].r, { id: 1, owner_name: 'Owner Kept', direct_mobile_enc: null, closing_strategy_playbook: 'Call (number removed)', extra_json: null })
+  assert.equal(lines[1].r.phone, '0507701001', 'Only the vault is changed')
+  assert.equal(fs.statSync(oldDb).mtimeMs, before.getTime(), 'The age of a backup stays, so the oldest still goes first')
+
+  // Calling booklets hold client numbers: stored ones go with their files, new ones are refused
+  const { addDoc, deleteCallingBooklets } = await import('../src/server/domain/handover')
+  fs.writeFileSync(path.join(dirs.uploads, 'booklet.pdf'), '%PDF-old')
+  q.run(`INSERT INTO custody_documents(name, title, kind, contains_contacts, mime, size, stored_name, page_names, stage, created_at, updated_at, bundle_offset, sha256) VALUES ('01_Fareed_Ejari_Calling_Booklet.pdf','Calling Booklet – Fareed','Calling Booklet',1,'application/pdf',8,'booklet.pdf','[]','Admin Custody','2026-11-01','2026-11-01',0,'x')`)
+  assert.equal(await deleteCallingBooklets(), 1)
+  assert.ok(!fs.existsSync(path.join(dirs.uploads, 'booklet.pdf')))
+  assert.equal(q.val(`SELECT COUNT(*) FROM custody_documents`), 0)
+  fs.writeFileSync(path.join(dirs.uploads, 'new.pdf'), '%PDF-new')
+  await assert.rejects(addDoc(admin, { name: '01_Fareed_Ejari_60D_Calling_Booklet.pdf', stored: 'new.pdf', mime: 'application/pdf' }, {}), /no longer keeps/)
+  assert.ok(!fs.existsSync(path.join(dirs.uploads, 'new.pdf')))
+
+  // 3. Verify Agents (Saifullah, Fareed, Shahid) CANNOT access Leadership Vault endpoints
+  for (const agent of [saifullah, fareed, shahid]) {
     assert.throws(() => getVaultSummary(agent), /restricted/i, `${agent.name} must be blocked from vault summary`)
     assert.throws(() => listVaultPropertiesForLeadership(agent, {}), /restricted/i, `${agent.name} must be blocked from vault list`)
     assert.throws(() => assignVaultProperties(agent, { property_ids: [firstProp.id], agent_user_id: agent.id }), /only owner shabib/i)
@@ -129,21 +175,19 @@ async function run() {
   const saifView = listAgentAssignedProperties(saifullah, {})
   assert.equal(saifView.total, 2)
   const serialized = JSON.stringify(saifView)
-  assert.ok(!serialized.includes(firstProp.direct_mobile), 'Raw phone string must NEVER appear in agent payload')
-  assert.ok(!serialized.includes(rawPhoneDigits), 'Raw phone digits must NEVER appear in agent payload')
   assert.ok(!serialized.includes(firstProp.owner_name), 'Hidden owner name must NEVER appear in agent payload')
   assert.equal(saifView.rows[0].owner_name, 'Protected Owner')
   assert.equal(saifView.rows[0].est_agency_commission_aed, null)
-  assert.ok(saifView.rows[0].phone_masked.startsWith('MASKED ••••'), 'Agent must only see MASKED phone shield')
+  assert.equal(saifView.rows[0].can_call_masked, false, 'No number, so no call button')
 
   // Fareed sees 0 deals (strict isolation between agents)
   const fareedView = listAgentAssignedProperties(fareed, {})
   assert.equal(fareedView.total, 0)
 
-  // 6. Masked Bridge Call fails closed when bridge not configured (never leaks phone number!)
+  // 6. A call to an owner says that the vault has no number
   await assert.rejects(
     () => initiateMaskedBridgeCall(saifullah, firstProp.id, 'https://os.swk.properties'),
-    (err: any) => err?.status === 409 && !String(err?.message || '').includes(rawPhoneDigits),
+    (err: any) => /No phone number/.test(String(err?.message || '')),
   )
 
   console.log('ALL CRM VAULT SECURITY & HARD-MASKING TESTS PASSED (12 synthetic properties + 3 routes verified)!')

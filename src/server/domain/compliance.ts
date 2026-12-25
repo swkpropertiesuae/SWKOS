@@ -246,7 +246,7 @@ export function complianceDaily() {
   notifyEmployeeTargets('auto', false)
 }
 
-function expiryMilestoneBucket(left: number, expiryDate: string, today: string, force: boolean): string {
+export function expiryMilestoneBucket(left: number, expiryDate: string, today: string, force: boolean): string {
   if (force) return `manual-${Date.now()}`
   if ([60, 45, 30, 21, 14, 7, 5, 3, 2, 1, 0].includes(left)) return `day-${left}-${today}`
   if (left < 0) return `expired-w${Math.floor(-left / 7)}-${expiryDate}`

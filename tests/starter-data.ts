@@ -35,7 +35,8 @@ async function main() {
   r = await a.post('/api/admin/business-data/reset', { confirm: 'delete everything' }); ok('wrong confirmation phrase is refused', r.status === 400, r.data)
   r = await a.post('/api/admin/business-data/reset', { confirm: 'DELETE ALL BUSINESS DATA', load_starter: false }); ok('reset succeeds and reports a backup', r.status === 200 && r.data.total > 0 && /^swk-before-reset-/.test(r.data.backup), r.data)
   const bk = await a.get('/api/admin/backups'); ok('the pre-reset backup is listed', bk.data.some((b: any) => b.name === r.data.backup && b.bytes > 10000), bk.data)
-  for (const e of ['parties', 'contacts', 'jobs', 'invoices', 'journal_entries', 'attachments']) { const c = await a.get(`/api/e/${e}?pageSize=1`); ok(`${e} is empty after the reset`, c.data.total === 0, c.data.total) }
+  for (const e of ['parties', 'contacts', 'jobs', 'invoices', 'journal_entries']) { const c = await a.get(`/api/e/${e}?pageSize=1`); ok(`${e} is empty after the reset`, c.data.total === 0, c.data.total) }
+  const left = await a.get('/api/e/attachments?pageSize=200'); ok('only the building NOC letters stay as files after the reset', left.data.total === left.data.rows.length && left.data.rows.every((x: any) => x.link_entity === 'property_nocs'), left.data.total)
   r = await a.get('/api/e/accounts?pageSize=1'); ok('chart of accounts is untouched', r.data.total > 40)
   r = await a.get('/api/e/users'); ok('users are untouched', r.data.total >= 2)
   r = await a.get('/api/e/doc_templates?pageSize=1'); ok('document templates are untouched', r.data.total > 40)

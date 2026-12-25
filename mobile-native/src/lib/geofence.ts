@@ -5,10 +5,10 @@ import * as TaskManager from 'expo-task-manager';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import { distanceMeters, isOfficeWifiLanIp } from './geo';
+import { distanceMeters } from './geo';
 import { useApi } from './use-api';
 
-export { distanceMeters, isOfficeWifiLanIp };
+export { distanceMeters };
 
 export const GEOFENCE_TASK = 'swk-office-geofence';
 
@@ -27,8 +27,14 @@ export interface AttendanceToday {
   todayDubai: string;
   branch: OfficeBranch | null;
   onOfficeWifiIp?: boolean;
-  officeLanCidr?: string;
   officeWifiSsid?: string;
+  checkIn: { state: 'waiting' | 'refused' | 'done'; field: boolean; time: string; late_minutes: number; place: string; answer: string } | null;
+  fieldReasons: string[];
+  canReview: boolean;
+  canSetWifi: boolean;
+  networks: { network: string; name: string; by: string; at: string }[];
+  suggestions: { network: string; staff: string[]; first_at: string; distance_m: number | null }[];
+  myIp: string;
   events: { event_kind: 'CHECK_IN' | 'CHECK_OUT' | string; dubai_time_str: string; created_at: string }[];
 }
 
@@ -41,7 +47,7 @@ if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(GEOFENCE_TASK)) {
       content: entered
         ? {
             title: 'Arrived at SWK Properties HQ (Al Saqr Tower)',
-            body: 'Connect to the Office Wi-Fi and tap to check in instantly.',
+            body: 'Connect to the office Wi-Fi and check in.',
             sound: 'default',
             categoryIdentifier: 'swk_attendance_action',
             data: { url: '/check-in' },
@@ -86,73 +92,46 @@ export async function stopOfficeReminders() {
 
 export const officeRemindersOn = () => Location.hasStartedGeofencingAsync(GEOFENCE_TASK).catch(() => false);
 
-/** Live Office Wi-Fi (configured LAN subnet + server locked office IP) & foreground GPS position. */
+/** The place that goes with a check-in, read now. Android says when another app invented it. */
+export async function placeNow(): Promise<Record<string, number | boolean>> {
+  try {
+    const perm = await Location.requestForegroundPermissionsAsync();
+    if (!perm.granted) return {};
+    const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+    return { gps_lat: p.coords.latitude, gps_lng: p.coords.longitude, gps_accuracy_m: Math.round(p.coords.accuracy ?? 9999), mocked: p.mocked === true };
+  } catch {
+    return {};
+  }
+}
+
+/** Office Wi-Fi as the server sees it, and the live GPS position. */
 export function useOfficeDistance() {
-  const { data, reload } = useApi<AttendanceToday>('/attendance/checkin', { pollMs: 10_000 });
+  const { data, error, reload } = useApi<AttendanceToday>('/attendance/checkin', { pollMs: 10_000 });
   const branch = data?.branch ?? null;
   const [pos, setPos] = useState<Location.LocationObjectCoords | null>(null);
   const [denied, setDenied] = useState(false);
   const [onWifi, setOnWifi] = useState(false);
-  const [localIp, setLocalIp] = useState<string | null>(null);
-  const [checkingWifi, setCheckingWifi] = useState(Platform.OS !== 'web');
-
-  const probeWifi = useCallback(async () => {
-    if (Platform.OS === 'web') return;
-    try {
-      const state = await Network.getNetworkStateAsync();
-      const wifi = state.type === Network.NetworkStateType.WIFI && Boolean(state.isConnected);
-      const ip = wifi ? await Network.getIpAddressAsync().catch(() => null) : null;
-      setOnWifi(wifi);
-      setLocalIp(ip && ip !== '0.0.0.0' ? ip : null);
-    } catch {
-      setOnWifi(false);
-      setLocalIp(null);
-    } finally {
-      setCheckingWifi(false);
-    }
-  }, []);
 
   const refreshNetwork = useCallback(() => {
-    if (Platform.OS !== 'web') setCheckingWifi(true);
-    void probeWifi();
     reload();
-  }, [probeWifi, reload]);
+    if (Platform.OS === 'web') return;
+    Network.getNetworkStateAsync()
+      .then((n) => setOnWifi(n.type === Network.NetworkStateType.WIFI && Boolean(n.isConnected)))
+      .catch(() => setOnWifi(false));
+  }, [reload]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    let alive = true;
-    const check = async () => {
-      try {
-        const state = await Network.getNetworkStateAsync();
-        const wifi = state.type === Network.NetworkStateType.WIFI && Boolean(state.isConnected);
-        const ip = wifi ? await Network.getIpAddressAsync().catch(() => null) : null;
-        if (!alive) return;
-        setOnWifi(wifi);
-        setLocalIp(ip && ip !== '0.0.0.0' ? ip : null);
-      } catch {
-        if (!alive) return;
-        setOnWifi(false);
-        setLocalIp(null);
-      } finally {
-        if (alive) setCheckingWifi(false);
-      }
-    };
-    void check();
-    const timer = setInterval(() => {
-      void check();
-    }, 3_500);
-    const sub = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active') {
-        void check();
-        reload();
-      }
+    refreshNetwork();
+    const net = Network.addNetworkStateListener(() => refreshNetwork());
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'active') refreshNetwork();
     });
     return () => {
-      alive = false;
-      clearInterval(timer);
+      net.remove();
       sub.remove();
     };
-  }, [reload]);
+  }, [refreshNetwork]);
 
   useEffect(() => {
     let sub: Location.LocationSubscription | null = null;
@@ -181,22 +160,16 @@ export function useOfficeDistance() {
   }, []);
 
   const distance = branch && pos ? distanceMeters(pos, branch) : null;
-  const lanVerified = onWifi && isOfficeWifiLanIp(localIp, data?.officeLanCidr);
-  const wifiVerified = lanVerified || Boolean(data?.onOfficeWifiIp);
-  const checkedInToday = Boolean(data?.events?.some((e) => e.event_kind === 'CHECK_IN'));
+  const wifiVerified = Boolean(data?.onOfficeWifiIp);
 
   return {
     data,
-    branch,
-    coords: pos,
+    error,
     denied,
     distance,
     inside: distance !== null && branch ? distance <= branch.geofence_radius_m : null,
     onWifi,
-    localIp,
-    checkingWifi,
     wifiVerified,
-    checkedInToday,
     refreshNetwork,
   };
 }

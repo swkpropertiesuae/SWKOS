@@ -130,8 +130,8 @@ export default function UtilitiesHubPage() {
       show: can('daily_reports', 'view'),
     },
     {
-      title: 'Reception QR Check-In',
-      desc: 'Scan the office reception screen on company Wi-Fi to mark daily attendance.',
+      title: 'Check in',
+      desc: 'Each morning: at the office on the company Wi-Fi, or from the field with live GPS.',
       to: '/reception-qr',
       icon: QrCode,
       show: true,

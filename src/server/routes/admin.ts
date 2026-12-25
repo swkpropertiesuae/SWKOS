@@ -66,8 +66,8 @@ export default async function (app: FastifyInstance) {
     delete patch.mail_accounts; delete patch.supabase_cursors; delete patch.seeded
     // the access matrix belongs to the Owner alone (/api/owner/rbac)
     delete patch.rbac_role_overrides; delete patch.rbac_user_overrides
-    // the office Wi-Fi and GPS lock and the search service keys belong to the Admin alone
-    if (!isAdminSwkUser(req.user)) for (const k of Object.keys(patch)) if (/^(office_(wifi|gps)|web_search)_/.test(k)) delete patch[k]
+    // The office Wi-Fi and place have their own page: this form sends every setting back, so an old tab would undo a new Wi-Fi. The search service keys belong to the Admin alone.
+    for (const k of Object.keys(patch)) if (/^office_(wifi|gps)_/.test(k) || (/^web_search_/.test(k) && !isAdminSwkUser(req.user))) delete patch[k]
     const num = ['quote_validity_days', 'min_margin_pct', 'bill_approval_limit', 'payment_approval_limit', 'weight_divisor_air', 'weight_divisor_courier', 'sanctions_review_days', 'free_days_default', 'smtp_port', 'aml_cash_threshold', 'aml_filing_days']
     for (const k of num) if (k in patch && patch[k] !== '') { const v = Number(patch[k]); if (!Number.isFinite(v) || v < 0) throw bad(`${k} must be a non-negative number`); patch[k] = v }
     if ('company_trn' in patch && patch.company_trn && !/^\d{15}$/.test(String(patch.company_trn).replace(/\s/g, ''))) throw bad('A UAE TRN has 15 digits')

@@ -28,6 +28,7 @@ import { getVerifiedDeviceFix, isNativeMobile, onNativeDutyEnded, startNativeFie
 import { useToast } from '../../lib/toast'
 import { ModuleHeader, Pill } from '../../swk/ui'
 import { ErrorBox, Loading, Modal } from '../../ui/kit'
+import { SiteNocs } from './NocsPage'
 import { StaffFieldForensicsPanel } from '../../components/shabib/StaffFieldForensicsPanel'
 import { LiveMap, type LiveMapCircle, type LiveMapMarker, type LiveMapPolyline } from '../../components/LiveMap'
 
@@ -802,6 +803,7 @@ export default function FieldDutyPage() {
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left column: Start / Stop / Live Status + SOS */}
         <div className="lg:col-span-5 space-y-4">
+          <SiteNocs place={isOnDuty ? String(activeSession.assigned_location || '') : communityChoice === 'Other / Custom' ? customCommunity : communityChoice} />
           <section className="swk-card p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>

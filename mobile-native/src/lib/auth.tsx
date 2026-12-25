@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { api, ApiError, hydratePreferredServerUrl, setAuthToken, setUnauthorizedHandler } from './api';
 import { signInDevice } from './device';
 import { secure } from './secure';
+import { clearSavedNocs } from './noc-store';
 import { clearApiCache } from './use-api';
 import type { Capabilities, SessionUser } from './types';
 
@@ -61,6 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearSession = useCallback(async () => {
     setAuthToken(null);
     clearApiCache();
+    clearSavedNocs();
     await secure.del(K_TOKEN);
     await secure.del(K_USER);
     setUser(null);

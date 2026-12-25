@@ -4,6 +4,9 @@ import { T, TA, I, N, M, B, E, PH, S, R, D, DT, U, J } from '../dsl'
 /** Portals SWK lists on. */
 export const LISTING_PORTALS = ['Bayut', 'Property Finder', 'Dubizzle'] as const
 
+/** Who sends SWK lists of units. */
+export const LIST_SENDERS = ['Developer', 'Property management', 'Landlord', 'Other agency'] as const
+
 /** Legal ways SWK pays an agent's commission (never cash to a personal account of a third party). */
 export const COMMISSION_PAYMENT_METHODS = ['Bank transfer to agent IBAN', 'Company cheque', 'WPS salary run', 'Manager\'s cheque', 'Adjustment / set-off'] as const
 
@@ -49,11 +52,66 @@ export const swkExtras: EntityDef[] = [
       T('owner_approved_by', 'Owner approved by (Shabib)'), DT('owner_approved_at', 'Owner approved at'),
       R('website_listing_id', 'Live website listing', 'website_listings'),
       TA('rejection_reason', 'Revision / rejection reason'),
+      DT('link_checked_at', 'Link checked at night', { readonly: true }), T('link_check', 'Result of the night check', { readonly: true }),
       D('followup_date', 'Next follow-up date', { list: true }),
       TA('followup_notes', 'Follow-up log & notes'),
       TA('notes', 'Notes'),
     ],
     defaultSort: { field: 'published_date', dir: 'desc' },
+  },
+  {
+    key: 'inventory_lists', label: 'Inventory list', plural: 'Inventory lists', module: 'properties', icon: 'FileSpreadsheet',
+    title: ['source_name', 'received_date'], titleSep: ' – ', statusField: 'status', readonlyApi: true, hidden: true,
+    description: 'Lists of units from developers, landlords and property management. They are uploaded and checked in Available inventory.',
+    fields: [
+      T('source_name', 'Sent by', { required: true, list: true, search: true }),
+      S('source_kind', 'Kind of sender', [...LIST_SENDERS], { default: 'Developer', list: true }),
+      S('offered', 'Units are for', ['Sale', 'Rent'], { default: 'Sale', list: true }),
+      D('received_date', 'Received on', { default: 'today', list: true }),
+      S('status', 'Status', ['Reading', 'To check', 'In use', 'Replaced', 'Discarded', 'Not readable'], { default: 'Reading', list: true }),
+      B('full_list', 'Names every open unit', { default: true }),
+      T('file_names', 'Files', { list: true }),
+      I('units_read', 'Units read', { list: true }), I('not_read_count', 'Could not be read', { list: true }),
+      I('units_new', 'New units'), I('units_changed', 'Changed units'), I('units_closed', 'No longer available'),
+      TA('error', 'Why it could not be read'),
+      J('result_json', 'What was read', { secret: true }), J('buildings_json', 'Buildings on the list', { secret: true }),
+      R('uploaded_by', 'Uploaded by', 'users'), DT('applied_at', 'In use since'), R('applied_by', 'Checked by', 'users'),
+    ],
+    defaultSort: { field: 'received_date', dir: 'desc' },
+  },
+  {
+    key: 'trakheesi_permits', label: 'Trakheesi permit', plural: 'Trakheesi permits', module: 'properties', icon: 'ShieldCheck',
+    title: ['permit_no'], statusField: 'status', readonlyApi: true, hidden: true,
+    description: 'Advertising permits from DLD (Trakheesi), the unit each one is for and the adverts that use it.',
+    fields: [
+      T('permit_no', 'Permit number', { required: true, unique: true, list: true, search: true, maxLength: 40 }),
+      R('unit_id', 'Unit', 'units', { list: true }), R('property_id', 'Project', 'properties', { list: true }),
+      T('unit_label', 'Unit as written on the permit', { search: true, list: true }),
+      S('purpose', 'For', ['Sale', 'Rent'], { default: 'Sale', list: true }),
+      D('issue_date', 'Issued on', { list: true }), D('expiry_date', 'Valid until', { list: true }),
+      S('status', 'Status', ['Active', 'Expired', 'Closed', 'Cancelled'], { default: 'Active', list: true }),
+      R('agent_id', 'Agent', 'agents', { list: true }),
+      T('dld_status', 'Status at DLD'), DT('dld_checked_at', 'Checked at DLD'),
+      DT('closed_at', 'Closed at'), TA('notes', 'Notes'),
+    ],
+    defaultSort: { field: 'expiry_date', dir: 'asc' },
+  },
+  {
+    key: 'permit_alerts', label: 'Advert alert', plural: 'Advert alerts', module: 'properties', icon: 'Bell',
+    title: ['title'], statusField: 'status', readonlyApi: true, hidden: true,
+    description: 'Units with a permit or a live advert that are no longer available. The Manager is told first, the Owner after three hours without an answer.',
+    fields: [
+      T('title', 'Alert', { required: true, list: true }), TA('details', 'What happened'),
+      S('kind', 'Kind', ['Inventory list', 'DLD record', 'Permit ended'], { default: 'Inventory list', list: true }),
+      B('sure', 'Certain', { default: true, list: true }),
+      R('permit_id', 'Permit', 'trakheesi_permits', { list: true }), R('unit_id', 'Unit', 'units', { list: true }), R('list_id', 'Inventory list', 'inventory_lists'),
+      T('alert_key', 'Key', { unique: true, hidden: true }),
+      S('status', 'Status', ['Open', 'Adverts removed', 'Still available', 'Back on the list'], { default: 'Open', list: true }),
+      DT('raised_at', 'Raised at', { list: true }), B('from_night', 'Found at night'),
+      DT('manager_alerted_at', 'Manager told at'), DT('owner_alerted_at', 'Owner told at'),
+      R('answered_by', 'Answered by', 'users'), DT('answered_at', 'Answered at'), TA('answer_note', 'Note'),
+    ],
+    defaultSort: { field: 'raised_at', dir: 'desc' },
   },
   {
     key: 'commission_payments', label: 'Commission payment', plural: 'Commission payments', module: 'finance', icon: 'Banknote',

@@ -90,7 +90,7 @@ async function run() {
     const owner = db.prepare(`SELECT id, email, name FROM users WHERE lower(email) LIKE 'shabib@%' AND deleted_at IS NULL LIMIT 1`).get() as any
     const fareed = db.prepare(`SELECT id, email, name FROM users WHERE lower(email) LIKE 'fareed@%' AND deleted_at IS NULL LIMIT 1`).get() as any
     const sreedevi = db.prepare(`SELECT id, email, name FROM users WHERE lower(email) LIKE 'shahid@%' AND deleted_at IS NULL LIMIT 1`).get() as any
-    const third = db.prepare(`SELECT id, email, name FROM users WHERE lower(email) LIKE 'umar@%' AND deleted_at IS NULL LIMIT 1`).get() as any
+    const third = db.prepare(`SELECT id, email, name FROM users WHERE lower(email) LIKE 'asif@%' AND deleted_at IS NULL LIMIT 1`).get() as any
     assert.ok(owner && fareed && sreedevi && third, 'Expected core SWK staff users seeded')
 
     for (const u of [owner, fareed, sreedevi, third]) {

@@ -260,7 +260,7 @@ export async function seedReference(opts: { users?: boolean; demo?: boolean } = 
  *    (admin@swk.properties / Password: Admin@swk.properties) under Owner control.
  * 2. A fresh Owner account with full access (shabib@swk.properties / Password: Shabib@swk.properties)
  *    exists for Shabib Siraj with direct supervisory control over admin@swk.properties.
- * 3. The 6 official @swk.property staff accounts (Haseeb, Talha, Fareed, Shahid, Umar, Saifullah)
+ * 3. The official staff accounts of SWK_STAFF_ACCOUNTS
  *    exist with their hardcoded credentials, roles, and employee profiles.
  */
 function findStaffUserRow(email: string): { id: number; email: string; password_hash: string; must_change_password: number; active: number } | undefined {
@@ -431,22 +431,24 @@ export function retireDeletedSwkStaff() {
     } catch { /* agents table optional in minimal tests */ }
   }
   q.run(
-    `UPDATE employees SET status = 'Terminated', deleted_at = ?, updated_at = ? WHERE emp_no IN ('EMP-SAMARTH', 'EMP-MEENAKSHI', 'EMP-HAMZA', 'EMP-AREEBA') AND deleted_at IS NULL`,
+    `UPDATE employees SET status = 'Terminated', deleted_at = ?, updated_at = ? WHERE emp_no IN ('EMP-SAMARTH', 'EMP-MEENAKSHI', 'EMP-HAMZA', 'EMP-AREEBA', 'EMP-UMAR', 'EMP-SANKETH') AND deleted_at IS NULL`,
     ts,
     ts,
   )
   try {
     q.run(
-      `UPDATE agents SET deleted_at = ?, updated_at = ? WHERE lower(name) IN ('meenakshi', 'hamza tariq', 'areeba mansoor') AND deleted_at IS NULL`,
+      `UPDATE agents SET deleted_at = ?, updated_at = ? WHERE (lower(name) IN ('meenakshi', 'hamza tariq', 'areeba mansoor', 'mohammad umar', 'sanketh', 'sanket katariya') OR employee_id IN (SELECT id FROM employees WHERE emp_no IN ('EMP-UMAR', 'EMP-SANKETH'))) AND deleted_at IS NULL`,
       ts,
       ts,
     )
-  } catch { /* agents table optional */ }
+    // Their website listings go to the Operations Manager; anyone can pick another agent on the listing.
+    q.run(`UPDATE website_listings SET agent_slug = 'mohammad-haseeb', updated_at = ? WHERE agent_slug IN ('mohammad-umar', 'sanket-katariya', 'hamza-tariq', 'areeba-mansoor')`, ts)
+  } catch { /* agents and website_listings tables optional */ }
 }
 
 /**
  * Runs on every start. Moves a staff user whose official email changed (fareed@swk.properties -> fareed@swk.rent),
- * retires removed staff (Samarth), syncs display names (Sanketh -> Sanket Katariya),
+ * retires removed staff,
  * and creates any roster account that has no user yet. NEVER changes any existing user's password or email.
  */
 export function syncSwkStaffRoster() {
@@ -469,10 +471,6 @@ export function syncSwkStaffRoster() {
         console.log(`Staff email moved to ${acc.displayEmail}.`)
         continue
       }
-    } else if (acc.empNo === 'EMP-SANKETH') {
-      // Sync Sanket Katariya display name without touching email or password
-      q.run(`UPDATE users SET name = ?, updated_at = ? WHERE id = ? AND name <> ?`, acc.name, nowIso(), userId, acc.name)
-      q.run(`UPDATE employees SET name = ?, updated_at = ? WHERE (user_id = ? OR emp_no = 'EMP-SANKETH') AND deleted_at IS NULL AND name <> ?`, acc.name, nowIso(), userId, acc.name)
     } else if (acc.empNo === 'EMP-REX' && independentRoleId) {
       // Keep Rex independent (never Manager, no UK/regional description, no manager_id) without touching password or active status
       q.run(`UPDATE users SET name = ?, role_id = ?, designation = ?, updated_at = ? WHERE id = ?`, acc.name, independentRoleId, acc.designation, nowIso(), userId)
@@ -731,7 +729,7 @@ export function ensureHardcodedSwkStaffAccounts() {
     // - Owner (Shabib): manager_id = NULL (Supreme Owner)
     // - Independent (Rex): manager_id = NULL (Completely independent of Manager & company operations)
     // - Admin & Operations Manager (Haseeb): manager_id = shabibEmpId (Report directly to Owner Shabib)
-    // - All Operational Staff (Talha, Fareed, Shahid, Umar, Saifullah, Sanket, Rahaba, etc.): manager_id = haseebEmpId (Managed by Haseeb)
+    // - All Operational Staff (Talha, Fareed, Shahid, Saifullah, Asif, Rahaba, etc.): manager_id = haseebEmpId (Managed by Haseeb)
     const managerForEmp =
       acc.roleName === 'Owner' || acc.roleName === 'Independent'
         ? null

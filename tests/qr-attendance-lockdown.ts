@@ -3,6 +3,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { proof } from './_checkin'
 
 const createdTmp = !process.env.DATA_DIR
 const tmpDir = process.env.DATA_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'swk-qr-lockdown-'))
@@ -56,14 +57,14 @@ async function main() {
     const cookieAdmin = await login('admin@swk.properties')
     const cookieManager = await login('haseeb@swk.properties')
 
-    // 1. Verify defaults: rotating 20s QR + live browser camera + Office Wi-Fi lock only (NO GPS gate)
+    // 1. Verify defaults: rotating 20s QR + live browser camera + office Wi-Fi
     const pubWifi = (await app.inject({ method: 'GET', url: '/api/public/reception-qr/wifi-config' })).json()
     assert.equal(pubWifi.qr_mode, 'rotating', 'Default QR mode must be rotating')
     assert.equal(pubWifi.qr_step_s, 20, 'Default QR rotation step must be 20 seconds')
     assert.equal(pubWifi.qr_require_live_camera, true, 'Live camera capture must be required by default')
     assert.deepEqual(Object.keys(pubWifi).sort(), ['detected_client_ip', 'ip_matches_office', 'office_ip_locked', 'qr_mode', 'qr_require_live_camera', 'qr_step_s', 'ssid'], 'signed-out pages get only the network status')
     const staffWifi = (await app.inject({ method: 'GET', url: '/api/swk-ops/attendance-setup', headers: { cookie: cookieAdmin } })).json()
-    assert.equal(staffWifi.office_gps_enforce, false, 'Office QR check-in must rely on Office Wi-Fi lock only (no GPS check)')
+    assert.equal(staffWifi.office_gps_enforce, false, 'A missing place sends the check-in to approval, it does not refuse it')
 
     // 2. Verify short-TTL rotating token expiry math (valid at t0 & t0+19s, EXPIRED at t0+45s!)
     const t0 = Date.now()
@@ -118,6 +119,7 @@ async function main() {
           device_name: 'iPhone 16 Pro',
           capture_source: 'live_camera',
           captured_at: new Date().toISOString(),
+          ...(await proof(async () => (await app.inject({ method: 'GET', url: '/api/public/reception-qr/photo-task' })).json())),
           ...overrides,
         },
       })
@@ -136,15 +138,18 @@ async function main() {
     const staleCap = await attemptCheckIn(await getToken(), { captured_at: new Date(Date.now() - 60_000).toISOString() })
     assert.equal(staleCap.statusCode, 400, `Stale capture must be rejected 400, got ${staleCap.statusCode}`)
 
-    // 7. Brand-new personal staff phone auto-approves immediately (ZERO manager approval required!)
-    //    Valid rotating QR + live_camera + locked Office Wi-Fi (ZERO GPS needed!) -> 200 OK on first try!
+    // 7. The live code alone is not enough: no photo, no check-in
+    const noPhoto = await attemptCheckIn(await getToken(), { photo: '' })
+    assert.equal(noPhoto.statusCode, 400, noPhoto.body)
+    assert.equal(noPhoto.json().details.reason, 'photo')
+    //    The first phone of a person registers itself; code + office Wi-Fi + photo + place counts at once
     const validTok = await getToken()
     const okRes = await attemptCheckIn(validTok)
-    assert.equal(okRes.statusCode, 200, `First check-in on new phone must auto-approve 200 without manager approval: ${okRes.body}`)
+    assert.equal(okRes.statusCode, 200, `First check-in on the first phone counts at once: ${okRes.body}`)
     const okJson = okRes.json()
     assert.equal(okJson.verified, true)
     assert.equal(okJson.verification_summary.office_network_verified, true)
-    assert.equal(okJson.verification_summary.gps_verified, false)
+    assert.equal(okJson.waiting, false)
     assert.equal(okJson.verification_summary.qr_mode, 'rotating')
     assert.equal(okJson.verification_summary.capture_source, 'live_camera')
 
@@ -156,7 +161,7 @@ async function main() {
       })
     ).json().devices
     const registered = devices.find((d: any) => d.status === 'Approved')
-    assert.ok(registered, 'New personal phone must be automatically recorded as Approved')
+    assert.ok(registered, 'The first phone must be recorded as Approved')
 
     // 8. Single-use rotating QR nonce burn: replaying exact same rotating token MUST fail 400!
     const replayRes = await attemptCheckIn(validTok)
@@ -173,7 +178,7 @@ async function main() {
     const blockedRes = await attemptCheckIn(await getToken())
     assert.equal(blockedRes.statusCode, 403, `Explicitly blocked device must be rejected 403, got ${blockedRes.statusCode}: ${blockedRes.body}`)
 
-    console.log('✅ QR Camera Attendance Lockdown (Office Wi-Fi Lock + Auto-Approved Device + 20s Rotating QR + Live Camera + Nonce Burn + Explicit Block) Test PASSED!')
+    console.log('✅ QR Camera Attendance Lockdown (Office Wi-Fi + Photo + First Phone + 20s Rotating QR + Live Camera + Nonce Burn + Explicit Block) Test PASSED!')
   } finally {
     await app.close()
     if (!process.env.DATABASE_URL) {

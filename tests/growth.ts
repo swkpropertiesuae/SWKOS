@@ -1,6 +1,7 @@
 /* Lead routing, scoring, pool, mortgage cases, payment plans, matching and leaderboard.  Needs a server on a fresh data directory:  npx tsx tests/growth.ts */
 import { QR_PAYLOAD_RE,qrCodeFrom,qrLink } from '../src/shared/qr-payload'
 import crypto from 'node:crypto'
+import { proof } from './_checkin'
 import { Api, ok, sec, finish, BASE } from './_api'
 
 async function main() {
@@ -201,7 +202,7 @@ async function main() {
   const checkin = async (email: string, key: ReturnType<typeof mkKey>, payload: string, extra: any = {}, headers: Record<string, string> = {}) => {
     const ch = extra.challenge ?? (await (await fetch(BASE + '/api/public/reception-qr/challenge', { headers })).json()).challenge
     const sig = crypto.sign('sha256', Buffer.from(`${ch}.${payload}`), { key: key.priv, dsaEncoding: 'ieee-p1363' }).toString('base64url')
-    const res = await fetch(BASE + '/api/public/reception-qr/scan-login-checkin', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ email, password: PW, qr_payload: payload, challenge: ch, device_pub: key.pub, device_sig: sig, device_name: 'Test phone', ...LIVE_CAM, captured_at: new Date().toISOString(), ...extra.body }) })
+    const res = await fetch(BASE + '/api/public/reception-qr/scan-login-checkin', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ email, password: PW, qr_payload: payload, challenge: ch, device_pub: key.pub, device_sig: sig, device_name: 'Test phone', ...(await proof(async () => (await fetch(BASE + '/api/public/reception-qr/photo-task')).json())), ...LIVE_CAM, captured_at: new Date().toISOString(), ...extra.body }) })
     return { status: res.status, data: await res.json().catch(() => ({})), challenge: ch }
   }
   const code = async () => (await hm.get('/api/swk-ops/reception-token')).data.token as string
@@ -229,12 +230,13 @@ async function main() {
   ok('a person with the Manager name but another email cannot open, regenerate or switch the code', !!imp.id && (await impApi.get('/api/swk-ops/reception-token')).status === 403 && (await impApi.post('/api/swk-ops/reception-token/regenerate', {})).status === 403 && (await impApi.post('/api/swk-ops/reception-token/mode', { mode: 'rotating' })).status === 403)
   const early = await checkin('rota1@a.example', keyA, t1)
   ok('check-in is off until the office network is locked', early.status === 403 && /not set up/i.test(early.data.error ?? ''), early)
-  ok('the Manager cannot lock the office network (Admin only)', (await hm.post('/api/swk-ops/attendance-setup', { lock_current_ip: true })).status === 403)
+  ok('the Manager cannot choose the office Wi-Fi (Owner and Admin only)', (await hm.post('/api/swk-ops/attendance-setup', { lock_current_ip: true })).status === 403)
   const lock = await a.post('/api/swk-ops/attendance-setup', { lock_current_ip: true })
-  ok('the Admin locks the office network', lock.status === 200 && lock.data.office_ip_locked === true, lock)
-  ok('the office network is locked once: a second lock is refused until it is cleared', (await a.post('/api/swk-ops/attendance-setup', { lock_current_ip: true })).status === 409)
+  ok('the Admin makes the connected Wi-Fi the check-in point', lock.status === 200 && lock.data.office_ip_locked === true && lock.data.networks.length === 1, lock)
+  const relock = await a.post('/api/swk-ops/attendance-setup', { lock_current_ip: true, name: 'XAVIER BUSINESS' })
+  ok('choosing the same Wi-Fi again changes nothing and needs no clearing first', relock.status === 200 && relock.data.networks.length === 1, relock)
   await hm.put('/api/admin/settings', { office_wifi_public_ips: '' })
-  ok('the Manager cannot clear the locked network through the general settings either', String((await a.get('/api/swk-ops/attendance-setup')).data.public_ips ?? '') !== '')
+  ok('the Manager cannot clear the locked network through the general settings either', (await a.get('/api/swk-ops/attendance-setup')).data.networks?.length === 1)
   const off = await checkin('rota1@a.example', keyA, await code(), {}, { 'cf-connecting-ip': '203.0.113.77' })
   ok('any other network is refused (mobile data, other Wi-Fi)', off.status === 403 && /office/i.test(off.data.error ?? ''), off)
   const noCam = await checkin('rota1@a.example', keyA, await code(), { body: { capture_source: 'link_hash' } })
@@ -246,9 +248,9 @@ async function main() {
   ok('a request without a device proof is refused', noProof.status === 400)
   const goodTok = await code()
   const good = await checkin('rota1@a.example', keyA, goodTok)
-  ok('office network + rotating live camera code + own device + password auto-approves without Manager wait or GPS', good.status === 200 && good.data.verification_summary?.verified_by === 'Office Wi-Fi', good.data)
-  const approvedDev = (await hm.get('/api/swk-ops/attendance-control')).data.devices.find((d: any) => d.status === 'Approved')
-  ok('the manager sees the auto-approved device in attendance control', !!approvedDev)
+  ok('office Wi-Fi + live code + photo + own phone + place counts at once', good.status === 200 && good.data.verification_summary?.verified_by === 'Office Wi-Fi', good.data)
+  const approvedDev = (await hm.get('/api/swk-ops/attendance-control')).data.devices.find((d: any) => d.checkin_since)
+  ok('the manager sees the check-in phone in attendance control', approvedDev?.status === 'Approved')
   ok('other staff cannot change device approval status', (await b.post(`/api/swk-ops/attendance-control/device/${approvedDev.id}`, { approve: false })).status === 403)
   const replaySameQr = await checkin('rota1@a.example', keyA, goodTok)
   ok('replaying the exact same rotating QR token frame is refused', replaySameQr.status === 400 && /already been used|expired/i.test(replaySameQr.data.error ?? ''), replaySameQr)
@@ -262,7 +264,9 @@ async function main() {
   const replay = await checkin('rota1@a.example', keyA, await code(), { challenge: good.challenge })
   ok('a used challenge cannot be replayed', replay.status === 400, replay)
   const second = await checkin('rota1@a.example', keyB, await code())
-  ok('even with auto-approved devices, a person checks in from one device per day', second.status === 403 && /different device/i.test(second.data.error ?? ''), second)
+  ok('a second phone of the same person waits for approval', second.status === 403 && second.data.details?.reason === 'phone_waiting', second)
+  const noPhoto = await checkin('rota1@a.example', keyA, await code(), { body: { photo: '' } })
+  ok('checked in already: coming back needs no second photo', noPhoto.status === 200 && noPhoto.data.already_checked_in === true, noPhoto)
   await hm.post(`/api/swk-ops/attendance-control/device/${approvedDev.id}`, { approve: false })
   const blockedRes = await checkin('rota1@a.example', keyA, await code())
   ok('an explicitly blocked device is immediately refused', blockedRes.status === 403 && /blocked/i.test(blockedRes.data.error ?? ''), blockedRes)

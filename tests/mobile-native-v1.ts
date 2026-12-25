@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { proof } from './_checkin'
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'swk-mobile-v1-'))
 process.env.DATA_DIR = tmpDir
@@ -27,7 +28,7 @@ async function main() {
       method: 'POST',
       url: '/api/v1/auth/login',
       headers: { 'content-type': 'application/json', 'x-swk-client': 'native' },
-      payload: { email: config.accounts.ownerEmail, password: config.accounts.ownerPassword },
+      payload: { email: config.accounts.ownerEmail, password: config.accounts.ownerPassword, device_id: 'test-phone-of-the-owner' },
     })
     assert.equal(loginRes.statusCode, 200, `login failed: ${loginRes.body}`)
     const loginJson = loginRes.json() as any
@@ -208,17 +209,18 @@ async function main() {
     assert.equal(callStart.statusCode, 200)
     assert.equal(callStart.json().call.status, 'ringing')
 
-    const qrRes = await app.inject({ method: 'GET', url: '/api/v1/attendance/qr-terminal', headers: authHeaders })
-    assert.equal(qrRes.statusCode, 200)
-    assert.ok(String(qrRes.json().staffBadgeQrDataUrl).startsWith('data:image/png;base64,'))
-
-    const attPost = await app.inject({
-      method: 'POST',
-      url: '/api/v1/attendance/checkin',
-      headers: authHeaders,
-      payload: { eventKind: 'CHECK_IN', wifiSsid: 'SWK_Properties' },
-    })
-    assert.equal(attPost.statusCode, 200)
+    // Check-in from the app: the Owner makes the connected Wi-Fi the check-in point, then photo, own phone and place
+    const photoTask = async () => (await app.inject({ method: 'GET', url: '/api/v1/attendance/photo-task', headers: authHeaders })).json()
+    const checkIn = async () => app.inject({ method: 'POST', url: '/api/v1/attendance/checkin', headers: authHeaders, payload: { action: 'wifi_checkin', ...(await proof(photoTask)) } })
+    assert.equal((await checkIn()).statusCode, 403, 'no office Wi-Fi chosen yet')
+    const wifi = await app.inject({ method: 'POST', url: '/api/v1/attendance/office-wifi', headers: authHeaders, payload: { lock_current_ip: true, name: 'XAVIER BUSINESS' } })
+    assert.equal(wifi.statusCode, 200, wifi.body)
+    const noPhoto = await app.inject({ method: 'POST', url: '/api/v1/attendance/checkin', headers: authHeaders, payload: { eventKind: 'CHECK_IN' } })
+    assert.equal(noPhoto.statusCode, 400, 'an old app without the photo step is told to update')
+    assert.match(noPhoto.json().error, /photo/i)
+    const attPost = await checkIn()
+    assert.equal(attPost.statusCode, 200, attPost.body)
+    assert.equal(attPost.json().waiting, false)
 
     // Detailed Daily Activity Report & mandatory check-out gate:
     // 1. Cannot check out before submitting today's Detailed Daily Report.
@@ -402,7 +404,7 @@ async function main() {
       method: 'POST',
       url: '/api/v1/auth/login',
       headers: { 'content-type': 'application/json', 'x-swk-client': 'native' },
-      payload: { email: 'umar@swk.rent', password: config.accounts.bdmPassword },
+      payload: { email: 'shahid@swk.rent', password: config.accounts.bdmPassword },
     })
     assert.equal(advisorLogin.statusCode, 200, advisorLogin.body)
     const advHeaders = {

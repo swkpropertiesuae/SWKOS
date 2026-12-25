@@ -8,6 +8,8 @@ import {
   type DldField, type DldMapping,
 } from '../domain/dld-import'
 
+import { matchMarket } from '../domain/permit-night'
+
 const MAX_FILE_BYTES = 60 * 1024 * 1024
 
 /** One uploaded file plus an optional "mapping" field: {"ref": 3, "date": 0, ...} (header index per field, -1 = none). */
@@ -63,7 +65,10 @@ export default async function dldRoutes(app: FastifyInstance) {
     const { file, mapping } = await readUpload(req)
     const a = analyseDld(await readDldFile(file.buf, file.name), mapping)
     if (!a.valid.length) throw new HttpError(400, a.missing.length ? 'Choose the missing columns first.' : 'No rows in this file could be imported. See the reasons in the preview.')
-    return commitDldImport(a, file.name, req.ctx)
+    const done = commitDldImport(a, file.name, req.ctx)
+    // The same comparison as at night: a new DLD row may be one of our advertised units.
+    try { matchMarket() } catch (e) { req.log.error({ err: e }, 'permit match') }
+    return done
   })
 
   app.get('/api/dld/imports', async (req) => {

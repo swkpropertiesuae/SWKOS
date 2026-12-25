@@ -67,13 +67,13 @@ try {
   const ownerH = await loginAs(config.accounts.ownerEmail, config.accounts.ownerPassword)
   const adminH = await loginAs(config.accounts.adminSwkEmail, config.accounts.adminSwkPassword)
   const managerH = await loginAs('haseeb@swk.properties', config.accounts.managerPassword)
-  const umarH = await loginAs('umar@swk.rent', config.accounts.bdmPassword)
+  const shahidH = await loginAs('shahid@swk.rent', config.accounts.bdmPassword)
   const talhaH = await loginAs('talha@swk.properties', config.accounts.bdmPassword)
   const fareedH = await loginAs('fareed@swk.rent', config.accounts.bdmPassword)
   const meenakshiH = await loginAs('office-admin-ws-test@swk.properties', config.accounts.bdmPassword)
 
   // 1. STRICT OWNER-ONLY RBAC ON /api/shabib-workspace/*
-  for (const [label, hdr] of [['Admin', adminH], ['Manager', managerH], ['Restricted Staff', umarH], ['Office Admin', meenakshiH]] as const) {
+  for (const [label, hdr] of [['Admin', adminH], ['Manager', managerH], ['Restricted Staff', shahidH], ['Office Admin', meenakshiH]] as const) {
     for (const url of ['/api/shabib-workspace/team-daily', '/api/shabib-workspace/closings', '/api/shabib-workspace/commissions-expenses', '/api/shabib-workspace/legal-shelf']) {
       const r = await app.inject({ method: 'GET', url, headers: hdr })
       assert.equal(r.statusCode, 403, `${label} MUST get 403 on ${url}, got ${r.statusCode}`)
@@ -86,27 +86,27 @@ try {
   assert.equal(teamRes.statusCode, 200, teamRes.body)
   const teamData = teamRes.json()
   assert.ok(teamData.staff.length >= 6, `Expected >= 6 staff members, got ${teamData.staff.length}`)
-  const umarRow = teamData.staff.find((s: any) => String(s.email).toLowerCase() === 'umar@swk.rent')
+  const shahidRow = teamData.staff.find((s: any) => String(s.email).toLowerCase() === 'shahid@swk.rent')
   const talhaRow = teamData.staff.find((s: any) => String(s.email).toLowerCase() === 'talha@swk.properties')
-  assert.ok(umarRow && talhaRow, 'Umar and Talha must appear in team roster with roles')
-  assert.ok(umarRow.job_role && talhaRow.job_role)
+  assert.ok(shahidRow && talhaRow, 'Shahid and Talha must appear in team roster with roles')
+  assert.ok(shahidRow.job_role && talhaRow.job_role)
 
-  // Shabib assigns daily task to Umar -> Umar sees it & toggles Done from Field Duty
+  // Shabib assigns daily task to Shahid -> Shahid sees it & toggles Done from Field Duty
   const assignTaskRes = await app.inject({
     method: 'POST',
     url: '/api/shabib-workspace/tasks',
     headers: { ...ownerH, 'content-type': 'application/json' },
-    payload: { title: 'Collect Creek Harbour Viewing Photos', assigned_to_id: umarRow.user_id, priority: 'Urgent' },
+    payload: { title: 'Collect Creek Harbour Viewing Photos', assigned_to_id: shahidRow.user_id, priority: 'Urgent' },
   })
   assert.equal(assignTaskRes.statusCode, 201, assignTaskRes.body)
   const assignedTask = assignTaskRes.json()
 
-  const umarCtx = (await app.inject({ method: 'GET', url: '/api/field-reports/my-context', headers: umarH })).json()
-  assert.ok(umarCtx.my_tasks.some((t: any) => t.id === assignedTask.id), 'Restricted agent must see Shabib-assigned task')
-  const toggleRes = await app.inject({ method: 'PATCH', url: `/api/field-reports/my-tasks/${assignedTask.id}/toggle`, headers: { ...umarH, 'content-type': 'application/json' }, payload: {} })
+  const shahidCtx = (await app.inject({ method: 'GET', url: '/api/field-reports/my-context', headers: shahidH })).json()
+  assert.ok(shahidCtx.my_tasks.some((t: any) => t.id === assignedTask.id), 'Restricted agent must see Shabib-assigned task')
+  const toggleRes = await app.inject({ method: 'PATCH', url: `/api/field-reports/my-tasks/${assignedTask.id}/toggle`, headers: { ...shahidH, 'content-type': 'application/json' }, payload: {} })
   assert.equal(toggleRes.statusCode, 200)
   assert.equal(toggleRes.json().status, 'Done')
-  // Fareed cannot toggle Umar's task
+  // Fareed cannot toggle Shahid's task
   const hijackRes = await app.inject({ method: 'PATCH', url: `/api/field-reports/my-tasks/${assignedTask.id}/toggle`, headers: { ...fareedH, 'content-type': 'application/json' }, payload: {} })
   assert.equal(hijackRes.statusCode, 403)
 
@@ -128,7 +128,7 @@ try {
   const submitVisit = await app.inject({
     method: 'POST',
     url: '/api/field-reports',
-    headers: { ...umarH, 'content-type': 'application/json' },
+    headers: { ...shahidH, 'content-type': 'application/json' },
     payload: {
       report_type: 'Viewing',
       community: 'Dubai Marina',
@@ -178,12 +178,12 @@ try {
   const upPhoto = await app.inject({
     method: 'POST',
     url: `/api/field-reports/${visit.id}/photos`,
-    headers: { ...umarH, 'content-type': `multipart/form-data; boundary=${bnd}` },
+    headers: { ...shahidH, 'content-type': `multipart/form-data; boundary=${bnd}` },
     payload: mpPhoto,
   })
   assert.equal(upPhoto.statusCode, 201, `Scoped photo upload failed: ${upPhoto.body}`)
   assert.equal(upPhoto.json().photos.length, 1)
-  const dlPhoto = await app.inject({ method: 'GET', url: `/api/field-reports/${visit.id}/photos/0`, headers: umarH })
+  const dlPhoto = await app.inject({ method: 'GET', url: `/api/field-reports/${visit.id}/photos/0`, headers: shahidH })
   assert.equal(dlPhoto.statusCode, 200)
   assert.equal(dlPhoto.headers['content-type'], 'image/png')
 
@@ -196,7 +196,7 @@ try {
   })
   assert.equal(unauthVerif.statusCode, 403, 'Non-assigned staff MUST get 403 on verify')
 
-  // Cross-agent isolation: Fareed (not submitter, not verifier) cannot view Umar's report, photo, or export
+  // Cross-agent isolation: Fareed (not submitter, not verifier) cannot view Shahid's report, photo, or export
   const fareedList = (await app.inject({ method: 'GET', url: '/api/field-reports', headers: fareedH })).json()
   assert.ok(!fareedList.rows.some((r: any) => r.id === visit.id), 'Unrelated staff must NOT see other agents field reports')
   assert.equal((await app.inject({ method: 'GET', url: `/api/field-reports/${visit.id}/photos/0`, headers: fareedH })).statusCode, 403)
@@ -212,11 +212,11 @@ try {
   assert.equal(authVerif.json().verification_status, 'Verified')
   assert.equal(authVerif.json().verified_by_user_id, talhaRow.user_id)
 
-  // Post-verification tamper lock: submitter Umar cannot upload extra photos once Verified
+  // Post-verification tamper lock: submitter Shahid cannot upload extra photos once Verified
   const postVerifPhoto = await app.inject({
     method: 'POST',
     url: `/api/field-reports/${visit.id}/photos`,
-    headers: { ...umarH, 'content-type': `multipart/form-data; boundary=${bnd}` },
+    headers: { ...shahidH, 'content-type': `multipart/form-data; boundary=${bnd}` },
     payload: mpPhoto,
   })
   assert.equal(postVerifPhoto.statusCode, 403, 'Submitter must NOT upload photos to an already Verified field report')
@@ -406,7 +406,7 @@ try {
   const unauthSealJpeg = await app.inject({
     method: 'POST',
     url: '/api/utilities/word/export-jpeg',
-    headers: { ...umarH, 'content-type': 'application/json' },
+    headers: { ...shahidH, 'content-type': 'application/json' },
     payload: { title: 'Unauthorized Seal Test', html_content: '<p>Test</p>', include_seal: true },
   })
   assert.equal(unauthSealJpeg.statusCode, 403, 'Non-owner staff MUST NOT export JPEG with unauthorized company seal')
@@ -487,9 +487,9 @@ try {
   // 7. AGENT COMMISSIONS & EXPENSES LEDGER (PAID / RECEIVED / PENDING · CASH / BT / BOTIM · 3RD PARTY)
   let commEntryId = 0
   for (const entry of [
-    { entry_type: 'Commission', agent_name: 'Umar', deal_ref: 'DL-2600001', gross_amount_aed: 100_000, split_pct: 50, net_amount_aed: 50_000, status: 'Received', payment_mode: 'Bank Transfer (BT)', payment_reference: 'BT-8810', notes: '50/50 split\nVerified by Owner' },
-    { entry_type: 'Expense', agent_name: 'Umar', expense_category: 'Client Viewing Fuel & Portal Boost', net_amount_aed: 4_500, status: 'Paid', payment_mode: 'Cash', payment_reference: 'PETTY-12' },
-    { entry_type: '3rd-Party Split', agent_name: 'Umar', deal_ref: 'DL-2600001', net_amount_aed: 25_000, status: 'Pending', payment_mode: 'Botim', payment_reference: 'BOTIM-97155', is_third_party: true, third_party_agency: 'Marina Star Brokerage', third_party_agent_name: 'Sami R.', third_party_phone: '+971551234567' },
+    { entry_type: 'Commission', agent_name: 'Shahid', deal_ref: 'DL-2600001', gross_amount_aed: 100_000, split_pct: 50, net_amount_aed: 50_000, status: 'Received', payment_mode: 'Bank Transfer (BT)', payment_reference: 'BT-8810', notes: '50/50 split\nVerified by Owner' },
+    { entry_type: 'Expense', agent_name: 'Shahid', expense_category: 'Client Viewing Fuel & Portal Boost', net_amount_aed: 4_500, status: 'Paid', payment_mode: 'Cash', payment_reference: 'PETTY-12' },
+    { entry_type: '3rd-Party Split', agent_name: 'Shahid', deal_ref: 'DL-2600001', net_amount_aed: 25_000, status: 'Pending', payment_mode: 'Botim', payment_reference: 'BOTIM-97155', is_third_party: true, third_party_agency: 'Marina Star Brokerage', third_party_agent_name: 'Sami R.', third_party_phone: '+971551234567' },
   ]) {
     const r = await app.inject({
       method: 'POST',
@@ -506,8 +506,8 @@ try {
   assert.equal(ceList.totals.expenses_aed, 4_500)
   assert.equal(ceList.totals.third_party_aed, 25_000)
   assert.equal(ceList.totals.third_party_pending_aed, 25_000)
-  const umarSum = ceList.agent_summary.find((a: any) => a.agent_name === 'Umar')
-  assert.equal(umarSum?.net_due_aed, 45_500, `Expected Umar net balance 45500, got ${umarSum?.net_due_aed}`)
+  const shahidSum = ceList.agent_summary.find((a: any) => a.agent_name === 'Shahid')
+  assert.equal(shahidSum?.net_due_aed, 45_500, `Expected Shahid net balance 45500, got ${shahidSum?.net_due_aed}`)
   assert.equal(ceList.totals.net_payable_aed, 45_500, `totals.net_payable_aed must equal sum of internal agent net balances (45500), got ${ceList.totals.net_payable_aed}`)
 
   // Verify invalid numeric update returns HTTP 400 (never 500)

@@ -3,6 +3,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { proof } from './_checkin'
 
 const createdTmp = !process.env.DATA_DIR
 const tmpDir = process.env.DATA_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'swk-bw-parity-'))
@@ -77,7 +78,7 @@ async function main() {
       url: '/api/v1/auth/login',
       remoteAddress: `127.0.19.${ipSeq++}`,
       headers: { 'content-type': 'application/json', 'x-swk-client': 'native', 'x-swk-build': '48' },
-      payload: { email, password: pw },
+      payload: { email, password: pw, device_id: `test-phone-of-${email.split('@')[0]}` },
     })
     assert.equal(r.statusCode, 200, `Mobile login failed for ${email}: ${r.body}`)
     return r.json().token as string
@@ -91,7 +92,9 @@ async function main() {
     const tokOwner = await loginMobile('shabib@swk.properties')
     const tokStaff2 = await loginMobile('talha@swk.properties')
 
-    // 1. Lock Office Wi-Fi IP as Admin
+    const photoTask = async () => (await app.inject({ method: 'GET', url: '/api/public/reception-qr/photo-task' })).json()
+
+    // 1. The Admin chooses the office Wi-Fi
     const lockRes = await app.inject({
       method: 'POST',
       url: '/api/swk-ops/attendance-setup',
@@ -100,7 +103,7 @@ async function main() {
     })
     assert.equal(lockRes.statusCode, 200, `Lock Wi-Fi failed: ${lockRes.body}`)
 
-    // 2. Web 1-Tap Office Wi-Fi Check-In on brand-new phone (ZERO manager approval required!)
+    // 2. Web office Wi-Fi check-in on the person's first phone: photo and place, no approval
     const kp = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' })
     const jwk = kp.publicKey.export({ format: 'jwk' }) as any
     const ch = (await app.inject({ method: 'GET', url: '/api/public/reception-qr/challenge' })).json().challenge
@@ -115,14 +118,14 @@ async function main() {
         device_pub: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y },
         device_sig: sig,
         device_name: 'Pixel 9 Pro',
-        wifi_ssid: 'XAVIER BUSINESS',
+        ...(await proof(photoTask)),
       },
     })
     assert.equal(webWifiRes.statusCode, 200, `Web Wi-Fi check-in must succeed 200 without approval: ${webWifiRes.body}`)
     assert.equal(webWifiRes.json().verified, true)
     assert.equal(webWifiRes.json().verification_summary.capture_source, 'office_wifi')
 
-    // 3. Mobile Build 48 GET + POST /api/v1/attendance/checkin (action: 'wifi_checkin') bypassing indoor GPS drift
+    // 3. Mobile Build 48 GET + POST /api/v1/attendance/checkin (action: 'wifi_checkin') from a phone that is far away: it waits
     const mobGet = await app.inject({
       method: 'GET',
       url: '/api/v1/attendance/checkin',
@@ -141,13 +144,15 @@ async function main() {
         action: 'wifi_checkin',
         wifiSsid: 'XAVIER BUSINESS',
         localIp: '192.168.0.44',
-        // Intentionally far GPS coords to prove Office Wi-Fi bypasses indoor GPS drift
-        latitude: 25.1000,
-        longitude: 55.1000,
+        ...(await proof(photoTask)),
+        // On the office Wi-Fi by remote access, but the phone is 20 km away
+        gps_lat: 25.1000,
+        gps_lng: 55.1000,
       },
     })
-    assert.equal(mobWifiPost.statusCode, 200, `Mobile Wi-Fi check-in must bypass GPS drift: ${mobWifiPost.body}`)
+    assert.equal(mobWifiPost.statusCode, 200, `Mobile Wi-Fi check-in from far away: ${mobWifiPost.body}`)
     assert.equal(mobWifiPost.json().ok, true)
+    assert.equal(mobWifiPost.json().waiting, true, 'a phone far from the office waits for the Manager')
     assert.ok(mobWifiPost.json().dubaiTimeStr)
 
     // 4. Mobile Expo Push Token registration + cross-user handover + deactivation in push_subscriptions

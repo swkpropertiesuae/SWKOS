@@ -76,8 +76,6 @@ async function main() {
       owner_name: r.owner_name,
       owner_entity_type: r.owner_entity_type,
       owner_nationality: r.owner_nationality,
-      direct_mobile: r.direct_mobile_enc ? decryptSecret(r.direct_mobile_enc) : '',
-      secondary_phone: r.secondary_phone_enc ? decryptSecret(r.secondary_phone_enc) : '',
       email_address: r.email_address_enc ? decryptSecret(r.email_address_enc) : '',
       closing_strategy_playbook: r.closing_strategy_playbook,
       extra: safeJson(r.extra_json, {}),

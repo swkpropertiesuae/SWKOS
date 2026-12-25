@@ -62,6 +62,7 @@ interface PortalListing {
   owner_approved_at: string | null
   website_listing_id: number | null
   rejection_reason: string | null
+  website_hold: string
   followup_date: string | null
   followup_notes: string | null
 }
@@ -677,7 +678,9 @@ function BayutListingCard({
         <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5 dark:border-slate-800">
           <button type="button" onClick={onOpen} className="btn outline sm flex-1 justify-center text-[11.5px]">Details &amp; Photos</button>
 
-          {l.website_approval_status === 'Not Submitted' || l.website_approval_status === 'Rejected' ? (
+          {l.website_hold ? (
+            <span className="rounded-lg bg-amber-100 px-2.5 py-1.5 text-[11.5px] font-semibold text-amber-900" title={l.website_hold}>Website hold</span>
+          ) : l.website_approval_status === 'Not Submitted' || l.website_approval_status === 'Rejected' ? (
             <button type="button" onClick={onSubmitWebsite} className="btn sm bg-[#35658f] text-white hover:bg-[#35658f] text-[11.5px]">
               <Send size={12} /> To Website
             </button>
@@ -913,6 +916,12 @@ function BayutDetailModal({
                 ))}
               </div>
 
+              {l.website_hold && (
+                <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">
+                  <b>On hold, not for the website:</b> {l.website_hold}
+                </div>
+              )}
+
               {l.rejection_reason && (
                 <div className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-[12px] text-rose-800">
                   <b>Revision Requested:</b> {l.rejection_reason}
@@ -920,7 +929,7 @@ function BayutDetailModal({
               )}
 
               <div className="flex flex-wrap gap-2">
-                {(l.website_approval_status === 'Not Submitted' || l.website_approval_status === 'Rejected') && (
+                {!l.website_hold && (l.website_approval_status === 'Not Submitted' || l.website_approval_status === 'Rejected') && (
                   <button type="button" onClick={onSubmitWebsite} className="btn bg-[#35658f] text-white"><Send size={14} /> Submit for Website (Haseeb → Owner)</button>
                 )}
                 {l.website_approval_status === 'Pending Manager Approval' && canManagerApprove && (

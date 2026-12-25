@@ -1,0 +1,500 @@
+[
+ {
+  "name": "Al Kawakeb – all its properties",
+  "company": "Al Kawakeb Property Management LLC",
+  "buildings": "Al Kawakeb Block A (Makani 26087 89042, land 336-135, plot 59-0)\nAl Kawakeb Block B (Makani 26112 89080, land 336-134, plot 57-0)\nAl Kawakeb Block C (Makani 26136 89119, land 336-133, plot 56-0)\nAl Kawakeb Block D (Makani 26160 89158, land 336-132, plot 55-0)\nAl Kawakeb Block E (Makani 26186 89196, land 336-230, plot 58-0)\nSky Tower (Makani 26484 89673, land 336-136, plot 17-0)\nAl Sherouq Building (Makani 29337 92781, land 318-1128, plot 564-0)",
+  "areas": "Trade Centre 2, Al Karama",
+  "allowed_for": "Rent",
+  "reference": null,
+  "issue_date": "2026-09-08",
+  "expiry_date": null,
+  "validity": "No end date written on the NOC",
+  "notes": "The NOC covers all Al Kawakeb properties; the building list comes from the company's Makani sheet.\nAsk Al Kawakeb which units are free. The owner decides on every offer.",
+  "contact": null,
+  "files": [
+   "al-kawakeb-general.pdf"
+  ]
+ },
+ {
+  "name": "Al Kawakeb Building and Sky Tower",
+  "company": "Al Kawakeb Property Management LLC",
+  "buildings": "Al Kawakeb Building (Blocks A to E)\nSky Tower",
+  "areas": "Trade Centre 2",
+  "allowed_for": "Rent",
+  "reference": null,
+  "issue_date": "2026-07-11",
+  "expiry_date": null,
+  "validity": "No end date written on the NOC",
+  "notes": "For lease only.",
+  "contact": null,
+  "files": [
+   "al-kawakeb-building-sky-tower.png"
+  ]
+ },
+ {
+  "name": "Central 1 Dubai and Al Abdulla Tower (Bin Hendi)",
+  "company": "Central One Dubai Properties LLC – owner Ahmad Ali Alabdulla Alansaari",
+  "buildings": "Central 1 Dubai (plot 211) – 3 bedroom\nAl Abdulla Tower (plot 555) – 2 bedroom",
+  "areas": "Dubai",
+  "allowed_for": "Rent",
+  "reference": null,
+  "issue_date": "2026-10-12",
+  "expiry_date": "2027-01-12",
+  "validity": "3 months from the issue date",
+  "notes": "Not pet friendly and not chiller free. Do not advertise either.\nDo not advertise below the price on the NOC.\nNot for sale.",
+  "contact": null,
+  "files": [
+   "bin-hendi-central-1-al-abdulla-tower.pdf"
+  ]
+ },
+ {
+  "name": "Sandhurst Building, JVC District 10",
+  "company": "Purecare Management LLC",
+  "buildings": "Sandhurst Building",
+  "areas": "JVC",
+  "allowed_for": "Rent",
+  "reference": null,
+  "issue_date": "2026-11-03",
+  "expiry_date": "2027-06-30",
+  "validity": "03/11/2026 to 30/06/2027",
+  "notes": "Adverts and viewings with tenants are allowed.",
+  "contact": null,
+  "files": [
+   "purecare-sandhurst-jvc.pdf"
+  ]
+ },
+ {
+  "name": "Maserati Island by Samana",
+  "company": "Samana Collecta Real Estate Development LLC",
+  "buildings": "Maserati Island By Samana",
+  "areas": "The World Islands",
+  "allowed_for": "Sale",
+  "reference": null,
+  "issue_date": "2026-11-11",
+  "expiry_date": "2027-11-11",
+  "validity": "12 months from the issue date",
+  "notes": "Use only marketing material given or approved by Samana, unchanged.\nWrite the full project name and add Samana's brand disclaimer.\nSamana must approve every campaign, event, listing and price list first.\nDo not open a website or social media page in the project's name.",
+  "contact": null,
+  "files": [
+   "samana-maserati-island.pdf"
+  ]
+ },
+ {
+  "name": "Luma Park Views, 11 Hills Park and Ashley Hills (TownX)",
+  "company": "TownX Real Estate Development LLC",
+  "buildings": "Luma Park Views (plot 392)\n11 Hills Park (plot 6723164)\nAshley Hills (plot 81)",
+  "areas": "JVC, Dubai Science Park, Arjan",
+  "allowed_for": "Sale",
+  "reference": null,
+  "issue_date": "2026-11-13",
+  "expiry_date": "2027-11-13",
+  "validity": "13/11/2026 to 13/11/2027",
+  "notes": "Prices change without notice. Check the latest TownX price before you quote.",
+  "contact": null,
+  "files": [
+   "townx-three-projects.pdf"
+  ]
+ },
+ {
+  "name": "Al Manal Elite and Al Manal La Rose",
+  "company": "Al Manal Development FZCO",
+  "buildings": "Al Manal Elite\nAl Manal La Rose",
+  "areas": "JVC",
+  "allowed_for": "Rent & sale",
+  "reference": null,
+  "issue_date": null,
+  "expiry_date": null,
+  "validity": "No issue date and no end date written on the NOC",
+  "notes": "Adverts and viewings are allowed.",
+  "contact": null,
+  "files": [
+   "al-manal-elite-la-rose-jvc.pdf"
+  ]
+ },
+ {
+  "name": "Green Group projects",
+  "company": "Green Group / Green Properties (developer 1198)",
+  "buildings": "All projects in the SWK agreement with Green Group",
+  "areas": "Dubai",
+  "allowed_for": "Sale",
+  "reference": null,
+  "issue_date": "2026-11-17",
+  "expiry_date": null,
+  "validity": "Valid until the agreement with Green Group ends",
+  "notes": "Use only Green Group's own marketing material, unchanged.\nRoad shows, sales trips and exhibitions need a separate written approval.\nNo adverts for resale units.",
+  "contact": null,
+  "files": [
+   "green-group.pdf"
+  ]
+ },
+ {
+  "name": "Myra Onyx",
+  "company": "Myra Real Estate Development LLC",
+  "buildings": "Myra Onyx (project 4308)",
+  "areas": "Nad Al Hamar",
+  "allowed_for": "Sale",
+  "reference": null,
+  "issue_date": "2026-11-17",
+  "expiry_date": "2027-01-17",
+  "validity": "2 months from the issue date",
+  "notes": "Use only Myra's approved marketing material.",
+  "contact": null,
+  "files": [
+   "myra-onyx.pdf"
+  ]
+ },
+ {
+  "name": "Saleh Bin Lahej buildings 394, 341 and 405 (KEA)",
+  "company": "KEA Real Estate LLC",
+  "buildings": "Saleh Bin Lahej 394 (JVC)\nSaleh Bin Lahej 341 (Al Barsha)\nSaleh Bin Lahej 405 (Majan)",
+  "areas": "JVC, Al Barsha, Majan",
+  "allowed_for": "Rent",
+  "reference": null,
+  "issue_date": "2026-11-17",
+  "expiry_date": null,
+  "validity": "No end date written on the NOC",
+  "notes": "For lease only.",
+  "contact": null,
+  "files": [
+   "kea-saleh-bin-lahej.pdf"
+  ]
+ },
+ {
+  "name": "Saleh Bin Lahej buildings",
+  "company": "Saleh Bin Lahej Real Estate",
+  "buildings": "Saleh Bin Lahej buildings in Al Barsha, JVC, DIP and Al Garhoud",
+  "areas": "Al Barsha, JVC, DIP, Al Garhoud",
+  "allowed_for": "Rent & sale",
+  "reference": "SBLRE-26/NOC",
+  "issue_date": "2026-11-30",
+  "expiry_date": null,
+  "validity": "No end date written on the NOC",
+  "notes": null,
+  "contact": null,
+  "files": [
+   "saleh-bin-lahej.pdf"
+  ]
+ },
+ {
+  "name": "Alef Noon Building",
+  "company": "Albait Al Duwaliy Real Estate Development LLC",
+  "buildings": "Alef Noon – 201 (2 bed + maid, furnished)\nAlef Noon – 1307 (2 bed + maid)\nAlef Noon – 1502 (2 bed)\nAlef Noon – 1605 (studio)",
+  "areas": "JVC",
+  "allowed_for": "Rent & sale",
+  "reference": null,
+  "issue_date": "2026-11-18",
+  "expiry_date": null,
+  "validity": "Valid until either side ends it with 7 days' notice",
+  "notes": "Page 1 is for sale, page 2 is for rent.\nUse only marketing material approved by the developer.",
+  "contact": null,
+  "files": [
+   "alef-noon-jvc.pdf"
+  ]
+ },
+ {
+  "name": "Concept 7 Residences by Condor",
+  "company": "Condor Concept 7 Real Estate Development LLC",
+  "buildings": "Concept 7 Residences (project 2603)",
+  "areas": "JVC",
+  "allowed_for": "Sale",
+  "reference": null,
+  "issue_date": "2026-11-17",
+  "expiry_date": "2027-05-17",
+  "validity": "6 months, as long as the agency agreement of 17/11/2026",
+  "notes": "Follow Condor's marketing guidelines.",
+  "contact": null,
+  "files": [
+   "condor-concept-7-jvc.pdf"
+  ]
+ },
+ {
+  "name": "Marina Star",
+  "company": "King Royal Vacation Homes Rental LLC",
+  "buildings": "Marina Star (project 551)",
+  "areas": "Dubai Marina",
+  "allowed_for": "Sale",
+  "reference": null,
+  "issue_date": "2026-11-17",
+  "expiry_date": "2027-05-16",
+  "validity": "6 months, as long as the agency agreement of 16/11/2026",
+  "notes": "Not valid for Villa 103 and Penthouse PH-2501.",
+  "contact": null,
+  "files": [
+   "marina-star-dubai-marina.pdf"
+  ]
+ },
+ {
+  "name": "Sonate Residences by Condor",
+  "company": "Condor Sonate Real Estate Development LLC",
+  "buildings": "Sonate Residences (project 2923)",
+  "areas": "JVT",
+  "allowed_for": "Sale",
+  "reference": null,
+  "issue_date": "2026-11-17",
+  "expiry_date": "2027-05-17",
+  "validity": "6 months, as long as the agency agreement of 17/11/2026",
+  "notes": "Follow Condor's marketing guidelines.",
+  "contact": null,
+  "files": [
+   "condor-sonate-jvt.pdf"
+  ]
+ },
+ {
+  "name": "SBK Real Estate – 40 buildings",
+  "company": "SBK Real Estate LLC",
+  "buildings": "(BAKS) Al Nahda Second – Ghusais\nAbdulla Alfalasi 1\nAbdullah Saeed Belhab Building\nAl Abeir Tower\nAl Arjawan\nAl Awir Vegetable Market 11A\nAl Awir Vegetable Market 11B\nAl Awir Warehouse\nAl Hashmi Building, Deira\nAl Jaziri Building, Deira\nAl Murjan Tower\nAl Salemiyah Tower\nAl Shams Building\nAlSharif Stars 2\nAlyakka Residence 2\nAumary Residences\nAuto-Center Offices\nBadria Building\nBehbehani Residence 2\nBin Haider\nCEO Building\nHamrani 6 088 Marar\nHelal Abdulla No-01\nIbrahim Al Rais 2\nJaddaf Heights\nJamal Tower, Al Qusais\nKarama Centre Mall\nKarama Palace\nMM Tower\nMM Towers – Residential\nMohd. Jassim Building 4\nMRK Building\nAl Murar\nQ Drive\nRRM Building\nSaleh Building, Al Mamzar\nSB Building\nShaibani Building\nSouk Al Lehbab\nTitanium Tower Shops",
+  "areas": "Al Nahda, Al Qusais, Deira, Al Karama, Al Jaddaf, Al Mamzar, Al Awir, Lehbab",
+  "allowed_for": "Marketing",
+  "reference": "SBK-87",
+  "issue_date": "2026-12-01",
+  "expiry_date": "2026-12-31",
+  "validity": "Valid till 31/12/2026",
+  "notes": null,
+  "contact": null,
+  "files": [
+   "sbk-40-buildings.pdf"
+  ]
+ },
+ {
+  "name": "HMB Homes projects",
+  "company": "HMB Homes Real Estate Development",
+  "buildings": "All HMB Homes projects",
+  "areas": "Dubai",
+  "allowed_for": "Sale",
+  "reference": null,
+  "issue_date": "2026-11-26",
+  "expiry_date": null,
+  "validity": "No end date written on the NOC",
+  "notes": "Use only HMB's approved marketing material.",
+  "contact": null,
+  "files": [
+   "hmb-homes.pdf"
+  ]
+ },
+ {
+  "name": "Arenco – villas, warehouses, offices and homes",
+  "company": "Arenco Real Estate Co. LLC",
+  "buildings": "Al Quoz\nDubai Investments Park (DIP)\nGolden Sands Tower, Al Barsha\nArenco Tower\nAl Moosa Tower 1\nAl Moosa Tower 2\nKarama 2 offices\nAl Rigga Business Center",
+  "areas": "Al Quoz, DIP, Al Barsha, Al Karama, Deira",
+  "allowed_for": "Rent",
+  "reference": null,
+  "issue_date": "2026-11-04",
+  "expiry_date": "2027-11-04",
+  "validity": "12 months from the issue date",
+  "notes": "Never write the name Arenco in an advert.\nAfter each viewing, fill in the Viewing Registration Form (second paper) and email it at once to the Arenco agent, with a copy to jason.barr@arencore.ae.",
+  "contact": "Al Moosa Towers 1 & 2 offices, Arenco Building Karama: Reyner Furtado, 052-1805843, reyner@arencore.ae\nAl Moosa Towers 1 & 2 offices, Al Rigga Business Center: Wilma Rose, 052-9042315, wilma@arencore.ae\nArenco Tower offices, Al Quoz warehouses: Sidique Tejan, 056-9913486, sidique@arencore.ae\nDIP offices, Golden Sands apartments, staff accommodation, warehouses: Sravan Prakash, 056-5030883, sravan@arencore.ae; Noufal Jafar, 052-9042470, noufal@arencore.ae\nVillas and Golden Sands Tower Al Barsha: Shafat Deshmukh, 056-2165876, shafat@arencore.ae; Maricel Custodio, 052-7163713, maricel.custodio@arencore.ae",
+  "files": [
+   "arenco-general.pdf",
+   "arenco-viewing-registration-form.pdf"
+  ]
+ },
+ {
+  "name": "Golden Sands, Silver Sands, Al Kifaf and Zeenah (Arenco)",
+  "company": "Arenco Real Estate Co. LLC",
+  "buildings": "Golden Sands long term apartments, Bur Dubai\nSilver Sands long term apartments, Bur Dubai\nAl Kifaf Apartments, Karama\nGolden Sands Tower, Al Nahda, Sharjah\nZeenah Building, Deira",
+  "areas": "Bur Dubai, Al Karama, Deira, Sharjah",
+  "allowed_for": "Rent",
+  "reference": null,
+  "issue_date": "2026-07-06",
+  "expiry_date": "2027-07-06",
+  "validity": "12 months from the issue date",
+  "notes": "Never write the name Arenco in an advert.\nAfter each viewing, fill in the Viewing Registration Form and send it to Arenco.",
+  "contact": null,
+  "files": [
+   "arenco-golden-sands.pdf",
+   "arenco-viewing-registration-form.pdf"
+  ]
+ },
+ {
+  "name": "Citygate – 8 properties",
+  "company": "Citygate Real Estate",
+  "buildings": "Al Durrah 3 (plot 317-389)\nAmal Yousuf Baquer Building (plot 319-276)\nEissa Lutfi Building, Al Barsha (plot 373-927)\nThe Code Building (plot 314-0170)\nATA Residence (plot 332-588)\nAMS Building (plot 316-122)\nAAAF Building (plot 317-466)\nVilla 214 (plot 332-1294)",
+  "areas": "Al Mankhool, Oud Metha, Al Barsha, Umm Hurair, Jumeirah 1, Al Raffa, Bur Dubai",
+  "allowed_for": "Rent",
+  "reference": null,
+  "issue_date": "2026-09-03",
+  "expiry_date": "2026-12-03",
+  "validity": "3 months from the issue date",
+  "notes": "Get the latest list of free units before you go.\nBring the client in person.",
+  "contact": null,
+  "files": [
+   "citygate.pdf"
+  ]
+ },
+ {
+  "name": "MKO – Abdul Rahim Al Zarooni properties",
+  "company": "MKO Real Estate",
+  "buildings": "All properties of Mr Abdul Rahim Mohd. Al Zarooni in Dubai",
+  "areas": "Dubai",
+  "allowed_for": "Rent",
+  "reference": null,
+  "issue_date": "2026-08-25",
+  "expiry_date": "2027-08-24",
+  "validity": "25/08/2026 to 24/08/2027",
+  "notes": null,
+  "contact": null,
+  "files": [
+   "mko-al-zarooni.jpg"
+  ]
+ },
+ {
+  "name": "Al Rostamani (AWR) – 17 buildings",
+  "company": "Al Rostamani Real Estate Co. LLC",
+  "buildings": "Infinity Building (DM 357-632, plot 507-0)\nDar Al Hai (DM 312-1250, plot 25)\nTrio (DM 373-390, plot 56)\n21st Century (DM 336-217, plot 9)\nFahidi Heights (DM 313-240, plot 604)\nEl Jardin (DM 324-6457, plot 224)\nDXB Tower (DM 335-135, plot 28-0)\nJaddaf Views (DM 326-1442, plot 371)\nPixel Building (DM 312-318, plot 316)\nM Square (DM 317-1080, plot 571-0)\nBricks (DM 317-1088, plot 734-0) – residential only\nSeagull (DM 232-176, plot 102-0) – residential only\nDiplomat (DM 314-149, plot 28) – residential only\nAl Quoz Office Block (DM 358-580, plot 137) – commercial only\nAl Quoz Sheds (DM 365-1014, plot 429-0) – commercial only\nAl Qiyadah (DM 221-112, plot 4-0) – commercial only\nAria Gardens (DM 673-4122, plot 59)",
+  "areas": "Bur Dubai, Al Fahidi, Al Mankhool, Al Barsha, Trade Centre 1, Trade Centre 2, Al Kifaf, Al Jaddaf, Al Qusais, Umm Hurair, Al Quoz, Al Qiyadah, Arjan",
+  "allowed_for": "Marketing",
+  "reference": null,
+  "issue_date": "2026-08-14",
+  "expiry_date": "2027-02-13",
+  "validity": "13/08/2026 to 13/02/2027",
+  "notes": null,
+  "contact": null,
+  "files": [
+   "al-rostamani.pdf"
+  ]
+ },
+ {
+  "name": "Al Bada Building 1/7 (New Sinclair)",
+  "company": "New Sinclair Property Management LLC",
+  "buildings": "Al Bada Building 1/7 (333209)",
+  "areas": "Al Satwa, Al Bada",
+  "allowed_for": "Rent",
+  "reference": null,
+  "issue_date": "2026-08-15",
+  "expiry_date": null,
+  "validity": "No end date written on the NOC",
+  "notes": null,
+  "contact": null,
+  "files": [
+   "new-sinclair-al-bada.png"
+  ]
+ },
+ {
+  "name": "Lubna Building (New Sinclair)",
+  "company": "New Sinclair Property Management LLC",
+  "buildings": "Lubna Building (178-0 / 318-689)",
+  "areas": "Al Karama",
+  "allowed_for": "Rent",
+  "reference": null,
+  "issue_date": "2026-08-01",
+  "expiry_date": null,
+  "validity": "No end date written on the NOC",
+  "notes": null,
+  "contact": null,
+  "files": [
+   "new-sinclair-lubna.png"
+  ]
+ },
+ {
+  "name": "KW250, KW251 and KW252 (New Sinclair)",
+  "company": "New Sinclair Property Management LLC",
+  "buildings": "KW250 (88 / 318217)\nKW251 (298 / 318248)\nKW252 (90 / 318251)",
+  "areas": "Al Karama",
+  "allowed_for": "Rent",
+  "reference": null,
+  "issue_date": "2026-07-30",
+  "expiry_date": null,
+  "validity": "No end date written on the NOC",
+  "notes": null,
+  "contact": null,
+  "files": [
+   "new-sinclair-kw250-251-252.png"
+  ]
+ },
+ {
+  "name": "Atiq Saif Alameemi, Haifa, Haifa 2 and Rashed Alfalasi (New Sinclair)",
+  "company": "New Sinclair Property Management LLC",
+  "buildings": "Atiq Saif Hadher Alameemi Building (294 / 318113)\nHaifa 2 (311 / 318-767)\nHaifa (122 / 318221)\nRashed Alfalasi Building (293 / 318637)",
+  "areas": "Al Karama",
+  "allowed_for": "Rent",
+  "reference": null,
+  "issue_date": "2026-04-23",
+  "expiry_date": null,
+  "validity": "No end date written on the NOC",
+  "notes": null,
+  "contact": null,
+  "files": [
+   "new-sinclair-karama-4.pdf"
+  ]
+ },
+ {
+  "name": "Iliyaa 3 and Iliyaa 4",
+  "company": "Iliyaa Property",
+  "buildings": "Iliyaa 3 – 120 (studio), 408 (2 bed), 509 (1 bed)\nIliyaa 4 – 402 (1 bed), 603 (2 bed)",
+  "areas": "Nad Hessa, Al Satwa",
+  "allowed_for": "Rent & sale",
+  "reference": null,
+  "issue_date": "2026-08-07",
+  "expiry_date": "2026-09-06",
+  "validity": "Valid until 06/09/2026",
+  "notes": "Only for the units written on the NOC.",
+  "contact": null,
+  "files": [
+   "iliyaa.pdf"
+  ]
+ },
+ {
+  "name": "Al Khaleej Centre",
+  "company": "Al Khaleej Centre LLC",
+  "buildings": "Al Khaleej Centre, Al Raffa Street (plot 316-0131)",
+  "areas": "Bur Dubai, Al Raffa",
+  "allowed_for": "Marketing",
+  "reference": "AKC2026-184",
+  "issue_date": "2026-07-08",
+  "expiry_date": null,
+  "validity": "No end date written on the NOC",
+  "notes": null,
+  "contact": null,
+  "files": [
+   "al-khaleej-centre.pdf"
+  ]
+ },
+ {
+  "name": "Zee Zee Tower (Asteco / Colliers)",
+  "company": "Asteco Property Management LLC, trading as Colliers",
+  "buildings": "Zee Zee Tower (plot 565, DM 373-1113)",
+  "areas": "Al Barsha",
+  "allowed_for": "Marketing",
+  "reference": null,
+  "issue_date": "2026-07-08",
+  "expiry_date": "2026-12-08",
+  "validity": "5 months from the start of the agreement; the end date here is counted from the issue date",
+  "notes": null,
+  "contact": null,
+  "files": [
+   "colliers-zee-zee-tower.png"
+  ]
+ },
+ {
+  "name": "Mankhool Building and Riffa Building (Bloom)",
+  "company": "Bloom Properties, managed by Emirates International Property Services LLC",
+  "buildings": "Mankhool Building (plot 539)\nRiffa Building, Al Raffa (plot 412)",
+  "areas": "Bur Dubai, Al Mankhool, Al Raffa",
+  "allowed_for": "Rent",
+  "reference": null,
+  "issue_date": "2026-05-19",
+  "expiry_date": null,
+  "validity": "No end date written on the NOC",
+  "notes": "For rental adverts on the property portals.",
+  "contact": null,
+  "files": [
+   "bloom-mankhool-riffa.png"
+  ]
+ },
+ {
+  "name": "Home Plus Homes – 11 buildings",
+  "company": "Home Plus Homes Real Estate LLC",
+  "buildings": "Farhad Azizi, Al Jaddaf\nAzizi Riviera 20, Meydan City\nAl Sheebani Building, Dubai Marina\nJesco Building, Al Baraha, Deira\nAl Safia Building, Hor Al Anz, Deira\nF49 Avenue Building, Warsan Fourth, International City\nBait Aseel Building, Al Nahda 2\nAl Sheebani Tower, Al Nahda 2\nThe Narcissus Building, Dubai Silicon Oasis\nAl Bassam Tower, Al Majaz, Sharjah\nBin Suloom Building, Al Jaddaf",
+  "areas": "Al Jaddaf, Meydan, Dubai Marina, Deira, International City, Al Nahda, Dubai Silicon Oasis, Sharjah",
+  "allowed_for": "Marketing",
+  "reference": null,
+  "issue_date": "2026-04-27",
+  "expiry_date": null,
+  "validity": "No end date written on the NOC",
+  "notes": "Adverts and viewings are allowed.\nDo not change the advertised prices.",
+  "contact": null,
+  "files": [
+   "home-plus-homes.png"
+  ]
+ }
+]

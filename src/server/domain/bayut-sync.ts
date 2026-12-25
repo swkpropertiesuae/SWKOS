@@ -322,13 +322,28 @@ interface DubizzleUnit {
   record?: Record<string, unknown>
 }
 
+/**
+ * Owner's decision of 25 Dec 2026: adverts with a check note from the Dubizzle import, and Bayut adverts that were no
+ * longer on Dubizzle that day, stay off the website. Read from the import files because a Bayut upload replaces bayut_meta_json.
+ * shortcut: fixed list, take a unit out of it here once the Owner clears it.
+ */
+const WEBSITE_HOLD = new Map<string, string>([
+  ...(seedBayutRows as BayutSeedItem[]).map(s => [s.bayut_listing_id, 'no longer on Dubizzle on 25/12/2026'] as [string, string]),
+  ...(dubizzleUnits as DubizzleUnit[]).map(u => [u.bayut_listing_id || `Dubizzle:${u.portal_ref}`, u.check] as [string, string]),
+])
+const websiteHold = (row: Record<string, any>) => WEBSITE_HOLD.get(String(row.bayut_listing_id || `${row.portal}:${row.portal_ref}`)) || ''
+function assertNoWebsiteHold(row: Record<string, any>) {
+  const reason = websiteHold(row)
+  if (reason) throw bad(`"${row.title}" is on hold and cannot go to the website: ${reason}.`)
+}
+
 const STOCK_PHOTO = /^\/(media\/(communities|properties)|brand)\//
 
 /**
  * One-time import of SWK's own Dubizzle adverts (read 25 Dec 2026): the real unit photos with the current SWK logo
  * replace the stock area pictures on the matching Bayut rows, and adverts the workbook did not have become new rows.
  * Photos, prices and sizes that staff changed since the workbook import are kept. Nothing goes to the website:
- * new rows start as "Not Submitted" and the two approvals still apply.
+ * new rows start as "Not Submitted", the two approvals still apply, and units on WEBSITE_HOLD are taken down.
  */
 export function syncDubizzleUnits(): { updated: number; added: number } {
   if (q.val(`SELECT 1 FROM settings WHERE key = ?`, DUBIZZLE_UNITS_KEY)) return { updated: 0, added: 0 }
@@ -363,6 +378,13 @@ export function syncDubizzleUnits(): { updated: number; added: number } {
     patchRecord(def, Number(row.id), patch, SYSTEM_CTX)
     updated++
   }
+  // A unit on hold that was already submitted or approved comes off the website.
+  for (const row of q.all<Record<string, any>>(`SELECT * FROM portal_listings WHERE deleted_at IS NULL AND website_approval_status <> 'Not Submitted'`)) {
+    if (!websiteHold(row)) continue
+    const site = q.val<number>(`SELECT id FROM website_listings WHERE id = ? AND deleted_at IS NULL`, Number(row.website_listing_id) || 0)
+    if (site) patchRecord(getDef('website_listings'), Number(site), { published: false }, SYSTEM_CTX)
+    patchRecord(def, Number(row.id), { website_approval_status: 'Not Submitted' }, SYSTEM_CTX)
+  }
   q.run(
     `INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
     DUBIZZLE_UNITS_KEY,
@@ -373,7 +395,7 @@ export function syncDubizzleUnits(): { updated: number; added: number } {
 
 // ── Pure Node.js ZIP/XLSX reader for live Bayut Listing Insights uploads ──
 
-function readZipEntries(buf: Buffer): Map<string, Buffer> {
+export function readZipEntries(buf: Buffer): Map<string, Buffer> {
   const entries = new Map<string, Buffer>()
   // Locate End of Central Directory (EOCD) signature 0x06054b50
   let eocd = -1
@@ -869,10 +891,11 @@ export async function submitListingsForWebsite(listingIds: number[], ctx: Ctx) {
   const isManager = isManagerSwkUser(user)
   const isOwner = canOwnerApproveWebsite(user)
   const updated: any[] = []
+  const rows = ids.map(id => q.get<Record<string, any>>(`SELECT * FROM portal_listings WHERE id = ? AND deleted_at IS NULL`, id)).filter(r => r !== undefined)
+  rows.forEach(assertNoWebsiteHold)
 
-  for (const id of ids) {
-    const row = q.get<Record<string, any>>(`SELECT * FROM portal_listings WHERE id = ? AND deleted_at IS NULL`, id)
-    if (!row) continue
+  for (const row of rows) {
+    const id = Number(row.id)
 
     // If Manager Haseeb submits directly, Stage 1 (Manager) is auto-approved and it goes straight to Owner Shabib!
     const nextStatus = isManager ? 'Pending Owner Approval' : 'Pending Manager Approval'
@@ -922,6 +945,7 @@ export async function managerApproveWebsiteListing(id: number, ctx: Ctx, note?: 
   const def = getDef('portal_listings')
   const row = q.get<Record<string, any>>(`SELECT * FROM portal_listings WHERE id = ? AND deleted_at IS NULL`, id)
   if (!row) throw bad('Listing not found')
+  assertNoWebsiteHold(row)
 
   const now = nowIso()
   const patch: Record<string, any> = {
@@ -959,6 +983,7 @@ export async function ownerApproveWebsiteListing(id: number, ctx: Ctx, opts?: { 
   const def = getDef('portal_listings')
   const row = q.get<Record<string, any>>(`SELECT * FROM portal_listings WHERE id = ? AND deleted_at IS NULL`, id)
   if (!row) throw bad('Listing not found')
+  assertNoWebsiteHold(row)
 
   const now = nowIso()
   const gallery = safeJson<string[]>(row.gallery_json, [])
@@ -1207,6 +1232,7 @@ export function listEnrichedPortalListings(opts?: {
       gallery: cleanGallery,
       bayut_meta: meta,
       website_approval_status: r.website_approval_status || 'Not Submitted',
+      website_hold: websiteHold(r),
     }
   })
 

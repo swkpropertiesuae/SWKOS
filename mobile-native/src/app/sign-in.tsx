@@ -272,6 +272,9 @@ export default function SignIn() {
                 ) : null}
 
                 <Button title="Sign in" icon="arrow" loading={busy} onPress={() => void submit()} />
+                <Pressable accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'center' }} onPress={() => void Linking.openURL(`${getActiveApiBaseUrl()}/accept-invite`).catch(() => {})}>
+                  <Txt variant="caption" tone="primary" style={{ fontWeight: '700' }}>Forgot password?</Txt>
+                </Pressable>
 
                 {biometricEnabled && biometricLabel ? (
                   <Button

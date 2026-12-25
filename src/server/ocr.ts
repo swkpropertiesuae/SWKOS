@@ -36,15 +36,19 @@ function langDir() {
   return tessDir
 }
 
-let workerP: Promise<any> | null = null
+const workers = new Map<string, Promise<any>>()
 let queue: Promise<unknown> = Promise.resolve()
 let queueDepth = 0
-async function worker() {
-  if (!workerP) workerP = (async () => {
-    const { createWorker } = await import('tesseract.js')
-    return createWorker(['eng', 'ara'], 1, { langPath: langDir(), cachePath: langDir(), gzip: true, logger: () => {} })
-  })().catch(e => { workerP = null; throw e })
-  return workerP
+function worker(langs = 'eng+ara') {
+  let w = workers.get(langs)
+  if (!w) {
+    w = (async () => {
+      const { createWorker } = await import('tesseract.js')
+      return createWorker(langs.split('+'), 1, { langPath: langDir(), cachePath: langDir(), gzip: true, logger: () => {} })
+    })().catch(e => { workers.delete(langs); throw e })
+    workers.set(langs, w)
+  }
+  return w
 }
 /** One OCR job at a time on the shared worker, with bounded queue depth so a burst of uploads cannot exhaust memory. */
 export function ocrImage(buf: Buffer): Promise<string> {
@@ -61,10 +65,58 @@ export function ocrImage(buf: Buffer): Promise<string> {
   return job
 }
 
-async function pdfText(buf: Buffer): Promise<{ text: string; pages: number; ocrPages: number }> {
+/** One word on a page: its box in pixels (y grows downwards) and, for a scan, how sure the reader is (0 to 100). */
+export interface Box { t: string; x0: number; x1: number; y0: number; y1: number; sure?: number }
+let englishQueue: Promise<unknown> = Promise.resolve()
+let englishIdle: NodeJS.Timeout | null = null
+/**
+ * The words of a picture with their places. `settings` are Tesseract parameters for this job only. English alone runs on
+ * its own reader, so a page can be read twice at the same time; that reader is closed after two quiet minutes.
+ */
+export function ocrWords(buf: Buffer, settings: Record<string, string> = {}, english = false): Promise<Box[]> {
+  const run = async () => {
+    if (englishIdle) clearTimeout(englishIdle)
+    const w = await worker(english ? 'eng' : 'eng+ara')
+    const usual = { tessedit_pageseg_mode: '6', thresholding_method: '0' }
+    await w.setParameters({ ...usual, ...settings })
+    try {
+      const r = await w.recognize(buf, {}, { text: false, blocks: true })
+      const out: Box[] = []
+      for (const b of r.data.blocks ?? []) for (const p of b.paragraphs) for (const l of p.lines) for (const x of l.words) if (x.text.trim()) out.push({ t: x.text, x0: x.bbox.x0, x1: x.bbox.x1, y0: x.bbox.y0, y1: x.bbox.y1, sure: x.confidence })
+      return out
+    } finally {
+      await w.setParameters(usual)
+      englishIdle = setTimeout(() => { const e = workers.get('eng'); workers.delete('eng'); void e?.then(x => x.terminate()) }, 120_000)
+      englishIdle.unref()
+    }
+  }
+  const job = (english ? englishQueue : queue).then(run)
+  if (english) englishQueue = job.catch(() => {}); else queue = job.catch(() => {})
+  return job
+}
+
+export async function openPdf(buf: Buffer): Promise<any> {
   const pdfjs: any = await import('pdfjs-dist/legacy/build/pdf.mjs')
   const fonts = path.join(path.dirname(require.resolve('pdfjs-dist/package.json')), 'standard_fonts').replace(/\\/g, '/') + '/'
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, standardFontDataUrl: fonts }).promise
+  return pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, standardFontDataUrl: fonts }).promise
+}
+/** A PDF page as a picture. The size is clamped so a malicious page cannot ask for a multi-GB canvas. */
+export async function pdfPagePng(doc: any, page: any, scale = 2, maxSide = MAX_CANVAS_DIM): Promise<Buffer> {
+  const baseVp = page.getViewport({ scale: 1 })
+  const viewport = page.getViewport({ scale: Math.max(0.2, Math.min(scale, maxSide / Math.max(baseVp.width || 1, baseVp.height || 1))) })
+  const w = Math.min(maxSide, Math.max(1, Math.ceil(viewport.width)))
+  const h = Math.min(maxSide, Math.max(1, Math.ceil(viewport.height)))
+  const cc = doc.canvasFactory.create(w, h)
+  try {
+    await page.render({ canvasContext: cc.context, viewport, canvas: cc.canvas }).promise
+    return cc.canvas.toBuffer('image/png')
+  } finally {
+    try { doc.canvasFactory.destroy(cc) } catch { /* ignore */ }
+  }
+}
+
+async function pdfText(buf: Buffer): Promise<{ text: string; pages: number; ocrPages: number }> {
+  const doc = await openPdf(buf)
   const out: string[] = []
   let ocrPages = 0
   const pageLimit = Math.min(Number(doc.numPages) || 0, MAX_PDF_PAGES)
@@ -75,21 +127,7 @@ async function pdfText(buf: Buffer): Promise<{ text: string; pages: number; ocrP
       let text = '', lastY: number | null = null
       for (const it of tc.items as any[]) { const y = it.transform?.[5]; if (lastY !== null && Math.abs(y - lastY) > 2) text += '\n'; else if (text && !text.endsWith(' ')) text += ' '; text += it.str; lastY = y }
       if (text.replace(/\s/g, '').length < 25 && ocrPages < MAX_OCR_PAGES) {
-        // scanned page: clamp viewport dimensions to avoid multi-GB canvas OOM on malicious PDFs
-        const baseVp = page.getViewport({ scale: 1 })
-        const maxSide = Math.max(baseVp.width || 1, baseVp.height || 1)
-        const safeScale = Math.min(2, MAX_CANVAS_DIM / maxSide)
-        const viewport = page.getViewport({ scale: Math.max(0.2, safeScale) })
-        const w = Math.min(MAX_CANVAS_DIM, Math.max(1, Math.ceil(viewport.width)))
-        const h = Math.min(MAX_CANVAS_DIM, Math.max(1, Math.ceil(viewport.height)))
-        const cc = doc.canvasFactory.create(w, h)
-        let png: Buffer
-        try {
-          await page.render({ canvasContext: cc.context, viewport, canvas: cc.canvas }).promise
-          png = cc.canvas.toBuffer('image/png')
-        } finally {
-          try { doc.canvasFactory.destroy(cc) } catch { /* ignore */ }
-        }
+        const png = await pdfPagePng(doc, page)
         text = await ocrImage(png)
         ocrPages++
       }

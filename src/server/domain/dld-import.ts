@@ -118,8 +118,9 @@ export async function readDldFile(buf: Buffer, fileName: string): Promise<string
   return parseCsv(buf.toString('utf8'))
 }
 
-/** Dates as DLD writes them: 2025-01-15, 2025-01-15 10:22:01, 15-01-2025, 15/01/2025, 01/15/2025 (when the day is > 12), or an Excel serial. */
-export function parseDldDate(raw: string): string | null {
+/** Registration dates cannot lie ahead; the end of a lease or permit can (`future`).
+ * Dates as DLD writes them: 2025-01-15, 2025-01-15 10:22:01, 15-01-2025, 15/01/2025, 01/15/2025 (when the day is > 12), or an Excel serial. */
+export function parseDldDate(raw: string, future = false): string | null {
   const s = String(raw ?? '').trim()
   if (!s) return null
   let y: number, m: number, d: number
@@ -134,7 +135,7 @@ export function parseDldDate(raw: string): string | null {
   } else return null
   const dt = new Date(Date.UTC(y, m - 1, d))
   if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null
-  if (y < 1990 || dt.getTime() > Date.now() + 2 * 86400000) return null
+  if (y < 1990 || dt.getTime() > Date.now() + (future ? 100 * 365 : 2) * 86400000) return null
   return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 }
 
@@ -237,8 +238,8 @@ export function mapDldRow(cells: string[], map: DldMapping, isRentFile: boolean)
     transacted_value_aed: amount,
     price_per_sqft_aed: sqft > 0 && !isLease && !isMortgage ? Math.round((amount / sqft) * 100) / 100 : null,
     annual_rent_aed: isLease ? (annualRent ?? amount) : null,
-    contract_start: isLease ? parseDldDate(get('start_date')) : null,
-    contract_end: isLease ? parseDldDate(get('end_date')) : null,
+    contract_start: isLease ? parseDldDate(get('start_date'), true) : null,
+    contract_end: isLease ? parseDldDate(get('end_date'), true) : null,
     buyer_finance_mode: isMortgage ? 'Mortgaged' : 'Not stated',
     nearest_metro: get('metro') || null,
     nearest_landmark: get('landmark') || null,

@@ -107,7 +107,7 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
       .send(img)
   })
   app.delete('/api/handover/docs/:id', async (req) => deleteDoc(req.user!, Number((req.params as any).id)))
-  // Owner/Admin upload. Fields (kind, staff_email, contains_contacts) apply only to file names the system does not recognise.
+  // Owner/Admin upload. Fields (kind, staff_email) apply only to file names the system does not recognise.
   app.post('/api/handover/docs', async (req) => {
     if (!isTopCustodian(req.user)) throw forbidden('Only the Owner or the Admin can upload handover documents.')
     if (!req.isMultipart()) throw bad('Expected a multipart upload')
@@ -141,7 +141,7 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
     const kind = (DOC_KINDS as readonly string[]).includes(fields.kind) ? (fields.kind as (typeof DOC_KINDS)[number]) : undefined
     const results = []
     for (const f of saved) {
-      try { results.push({ ok: true, ...(await addDoc(req.user!, f, { kind, staff_email: fields.staff_email || null, contains_contacts: fields.contains_contacts === 'true', title: fields.title })) }) }
+      try { results.push({ ok: true, ...(await addDoc(req.user!, f, { kind, staff_email: fields.staff_email || null, title: fields.title })) }) }
       catch (e: any) { results.push({ ok: false, name: f.name, error: e?.message ?? String(e) }) }
     }
     return { results }
@@ -178,7 +178,6 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
       division: query.division,
       community: query.community,
       status: query.status,
-      has_phone: query.has_phone,
       page: query.page ? Number(query.page) : 1,
       pageSize: query.pageSize ? Number(query.pageSize) : 50,
     })
@@ -261,7 +260,7 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
   app.get('/api/crm-vault/call-logs', async (req) => {
     requireLeadership(req)
     const rows = q.all<any>(
-      `SELECT l.*, p.external_deal_id, p.building_or_project, p.dubai_area_community, p.direct_mobile_masked
+      `SELECT l.*, p.external_deal_id, p.building_or_project, p.dubai_area_community
        FROM crm_masked_call_logs l
        LEFT JOIN crm_vault_properties p ON p.id = l.vault_property_id
        ORDER BY l.id DESC

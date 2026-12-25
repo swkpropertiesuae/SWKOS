@@ -84,13 +84,13 @@ export function liveRoster(
   const nowMin = nowLocal().slice(0, 16)
   const emps = q.all<any>(`SELECT id, name, emp_no, user_id, email, designation FROM employees WHERE status = 'Active' AND deleted_at IS NULL ORDER BY name`)
     .filter(e => !isIndependentExecutiveUser(e))
-  const att = new Map(q.all<any>(`SELECT * FROM attendance_events WHERE work_date = ? AND deleted_at IS NULL ORDER BY id`, day).map(a => [a.employee_id, a]))
+  const att = new Map(q.all<any>(`SELECT * FROM attendance_events WHERE work_date = ? AND deleted_at IS NULL AND COALESCE(field_review, '') <> 'Rejected' ORDER BY CASE WHEN field_review = 'Pending' THEN 0 ELSE 1 END, id`, day).map(a => [a.employee_id, a]))
   const field = new Map(q.all<any>(`SELECT * FROM field_sessions WHERE duty_date = ? AND deleted_at IS NULL AND status IN ('Active (On Duty)','SOS Emergency Active') ORDER BY id`, day).map(f => [f.employee_id, f]))
   const leave = new Set(q.all<any>(`SELECT employee_id FROM leave_requests WHERE status = 'Approved' AND from_date <= ? AND to_date >= ? AND deleted_at IS NULL`, day, day).map(l => l.employee_id))
   const rep = new Map(q.all<any>(`SELECT employee_id, status FROM daily_reports WHERE report_date = ? AND deleted_at IS NULL ORDER BY id`, day).map(r => [r.employee_id, r.status]))
   return emps.map(e => {
     const a = att.get(e.id), f = field.get(e.id)
-    const state = leave.has(e.id) ? 'On leave' : f ? (f.status.startsWith('SOS') ? 'SOS' : 'In field') : a?.check_in_at && !a.check_out_at ? 'In office' : a?.check_out_at ? 'Checked out' : 'Not checked in'
+    const state = leave.has(e.id) ? 'On leave' : f ? (f.status.startsWith('SOS') ? 'SOS' : 'In field') : a?.check_in_at && a.field_review === 'Pending' ? 'Waiting for approval' : a?.check_in_at && !a.check_out_at ? (a.checkin_method === 'Field GPS' ? 'In field' : 'In office') : a?.check_out_at ? 'Checked out' : 'Not checked in'
     const isSos = !!f && String(f.status || '').startsWith('SOS')
     const inScheduledHours = !!f && (!f.scheduled_start || nowMin >= String(f.scheduled_start).slice(0, 16)) && (!f.scheduled_end || nowMin <= String(f.scheduled_end).slice(0, 16))
     const exposeCoords = canSeeGps && (isSos || inScheduledHours)

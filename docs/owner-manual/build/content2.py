@@ -110,7 +110,7 @@ def part3():
         '**1. Admin custody:** the Admin imports lead workbooks into the vault and checks the counts.',
         '**2. Operations Manager:** the Admin releases a desk to Haseeb, who dispatches leads to staff in weekly batches with phone and email always hidden.',
         '**3. Staff:** see only their own dispatched leads under My deals and record every call outcome.',
-        'Calling booklets with raw numbers never go to staff. When someone leaves, the Manager unassigns all their leads the same day.'])
+        'Client phone numbers from the lists are not kept in the OS. When someone leaves, the Manager unassigns all their leads the same day.'])
     o += pair(
         mini('My deals', '/my-deals', D + 'mydeals.jpg', 'What a staff member sees: deals dispatched to them, with call and WhatsApp buttons that never reveal the owner\'s number.'),
         mini('WhatsApp', '/whatsapp', D + 'whatsapp.jpg', 'Live client WhatsApp threads once the WhatsApp Cloud API is connected. New numbers become leads automatically; owner numbers can ask the staff bot for "report" or "overdue".'))

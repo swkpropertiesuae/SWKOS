@@ -214,7 +214,7 @@ export function buildWebsiteExport() {
       priceAed: Number(fromCents(r.price_aed)) || 0, bedrooms: Number(r.bedrooms) || 0, bathrooms: Number(r.bathrooms) || 0, areaSqFt: area,
       furnished: r.furnished || 'Unfurnished', completion: r.completion || 'Ready', handover: r.handover ?? '',
       serviceChargePerSqFt: Number(r.service_charge_per_sqft) || 0,
-      ...(base.agentSlug && base.agentSlug === r.agent_slug
+      ...(base.agentSlug === agent.slug // someone who left is never published: the listing goes to the Operations Manager
         ? { agentSlug: base.agentSlug, agentName: base.agentName, agentRole: base.agentRole }
         : { agentSlug: agent.slug, agentName: agent.name, agentRole: agent.title, agentLanguages: agent.languages }),
       agentPhone: base.agentPhone ?? COMPANY_PHONE,

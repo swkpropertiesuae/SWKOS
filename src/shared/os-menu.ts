@@ -89,7 +89,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Company dashboard', to: '/dashboard', icon: 'LayoutDashboard', module: 'dashboard', desc: 'Whole company: money, deals by department, pipeline and alerts' },
       { label: 'Dubai market prices', to: '/market', icon: 'LineChart', desc: 'Area prices, rents, yields and DLD transactions' },
       { label: 'Upload DLD transactions', to: '/dld-import', icon: 'FileSpreadsheet', module: 'properties', desc: 'Add transactions from the DLD open-data file' },
-      { label: 'Upload developer inventory', to: '/inventory-import', icon: 'FileSpreadsheet', module: 'properties', desc: 'Price lists from developers in any format, turned into units' },
+      { label: 'DLD & Dubai open data', to: '/open-data', icon: 'Database', isNew: true, desc: 'Official DLD and Data.Dubai data: search it and see what is connected' },
       { label: 'Reports', to: '/reports', icon: 'BarChart3', module: 'reports', desc: 'Sales, finance and team reports to view or export' },
     ],
   },
@@ -135,6 +135,9 @@ export const SWK_NAV: NavSection[] = [
     label: 'Deals & Listings',
     items: [
       { label: 'Deals board', to: '/pipeline', icon: 'KanbanSquare', module: 'sales', desc: 'Every off-plan, secondary and leasing deal, step by step' },
+      { label: 'Available inventory', to: '/available-inventory', icon: 'Building2', isNew: true, desc: 'Every unit we can offer now, from the newest developer and management lists' },
+      { label: 'Add inventory list', to: '/inventory-lists', icon: 'FileSpreadsheet', isNew: true, desc: 'Upload a developer or management list in any format: Excel, PDF, photo or message' },
+      { label: 'Trakheesi permits', to: '/permits', icon: 'BadgeCheck', isNew: true, desc: 'Permits with their units and adverts, and adverts to remove' },
       { label: 'Portal leads & matching', to: '/dubai-agency-hub', icon: 'Zap', module: 'properties', desc: 'Portal feeds, lead response times, buyer matching and expiring listings' },
       { label: 'Off-plan projects', to: '/offplan', icon: 'Rocket', module: 'properties', desc: 'New launches and promotions not yet handed over' },
       { label: 'Project presentations', to: '/ecosystem', icon: 'Clapperboard', module: 'properties', desc: 'Video, 3D, floor plans and PDF pack for every project' },
@@ -150,6 +153,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Deal files', to: '/e/jobs', icon: 'FileSignature', module: 'sales', desc: 'One file per deal, with the 50/50 commission split' },
       { label: 'Form A (listing agreement)', to: '/e/mandates', icon: 'FilePen', module: 'mandates', desc: 'Agreement with the seller or landlord to list the property' },
       { label: 'Viewings', to: '/e/viewings', icon: 'CalendarCheck', module: 'mandates', desc: 'Scheduled property visits' },
+      { label: 'Building NOCs', to: '/nocs', icon: 'FileCheck', isNew: true, desc: 'Landlord and developer letters to show at the building' },
       { label: 'Offers', to: '/e/offers', icon: 'HandCoins', module: 'transactions', desc: 'Written offers and counter-offers' },
       { label: 'Form F / sale contract', to: '/e/sales_contracts', icon: 'FileCheck', module: 'transactions', desc: 'Signed MOU or SPA' },
       { label: 'Developer NOC', to: '/e/developer_requests', icon: 'FileCheck', module: 'transactions', desc: 'NOC from the developer, with service charges cleared' },
@@ -157,6 +161,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Tenancy contracts & Ejari', to: '/e/leases', icon: 'KeyRound', module: 'leases', desc: 'Tenancy contracts, cheques and handovers' },
       { label: 'Rent payment dates', to: '/e/rent_schedules', icon: 'CalendarClock', module: 'leases', desc: 'When each rent payment is due' },
       { label: 'Rent cheques (PDC)', to: '/pdc', icon: 'Wallet', module: 'leases', desc: 'Post-dated cheques and their dates' },
+      { label: 'Repairs asked by tenants', to: '/e/maintenance', icon: 'Wrench', module: 'leases', desc: 'Repair requests from tenants, who is on it and what it cost' },
       { label: 'Landlords', to: '/owners', icon: 'UserRoundCog', module: 'finance', desc: 'Each landlord’s properties and statements' },
       { label: 'Cancelled deals & refunds', to: '/withdrawals', icon: 'Scale', module: 'sales', desc: 'Cancellations that need the Owner' },
     ],
@@ -201,6 +206,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Projects & buildings', to: '/e/properties', icon: 'Building2', module: 'properties', desc: 'Dubai and Abu Dhabi projects and listings' },
       { label: 'Units', to: '/e/units', icon: 'Home', module: 'properties', desc: 'Apartments, villas, townhouses and offices' },
       { label: 'Payment plans', to: '/e/payment_plan_templates', icon: 'Rocket', module: 'properties', desc: 'Developer instalment plans' },
+      { label: 'Office equipment', to: '/e/fixed_assets', icon: 'Smartphone', module: 'assets', desc: 'Laptops, phones, SIM cards, keys and furniture, and who has them' },
     ],
   },
   {
@@ -230,7 +236,8 @@ export const SWK_NAV: NavSection[] = [
     items: [
       { label: 'Staff directory', to: '/team', icon: 'Contact', desc: 'Photos, phone numbers and roles' },
       { label: 'Staff files', to: '/e/employees', icon: 'Users', module: 'hr', desc: 'HR file of each person' },
-      { label: 'Office check-in (QR)', to: '/reception-qr', icon: 'QrCode', desc: 'Reception QR code for daily attendance' },
+      { label: 'Check in', to: '/reception-qr', icon: 'QrCode', desc: 'My check-in: at the office or from the field' },
+      { label: 'Check-ins today', to: '/check-ins', icon: 'UserCheck', isNew: true, desc: 'Photos, field sign-ins and new phones to approve, and the office Wi-Fi' },
       { label: 'Attendance log', to: '/e/attendance', icon: 'Clock', module: 'hr', desc: 'Check-in and check-out of each day' },
       { label: 'Monthly attendance', to: '/attendance-sheet', icon: 'CalendarDays', isNew: true, desc: 'Every person, every day, with the salary deduction' },
       { label: 'Leave requests', to: '/e/leave_requests', icon: 'Plane', module: 'hr', desc: 'Annual and sick leave' },
@@ -246,6 +253,7 @@ export const SWK_NAV: NavSection[] = [
     label: 'Site Visits',
     items: [
       { label: 'Start a site visit', to: '/field-duty', icon: 'Navigation', desc: 'Share location during a viewing; SOS button' },
+      { label: 'Building NOCs', to: '/nocs', icon: 'FileCheck', isNew: true, desc: 'Landlord and developer letters to show at the building' },
       { label: 'Field & units map', to: '/live-map', icon: 'Map', isNew: true, desc: 'Live UAE map of projects, units, viewings, handovers and site visits' },
       { label: 'Team on the map', to: '/field-live', icon: 'MapPinned', module: 'admin', desc: 'Where field staff are right now' },
       { label: 'Site visits log', to: '/e/field_sessions', icon: 'MapPinned', module: 'hr', desc: 'Past visits with location' },
@@ -447,7 +455,12 @@ export const RESTRICTED_STAFF_LAUNCHER_APPS: LauncherApp[] = [
     icon: 'ClipboardList',
     tone: 'champ',
     landing: '/sales-desk',
-    items: [{ label: 'My desk', to: '/sales-desk', icon: 'ClipboardList', desc: 'Your day: deals, listings, viewings, NOCs and new contacts' }],
+    items: [
+      { label: 'My desk', to: '/sales-desk', icon: 'ClipboardList', desc: 'Your day: deals, listings, viewings, NOCs and new contacts' },
+      { label: 'Available inventory', to: '/available-inventory', icon: 'Building2', isNew: true, desc: 'Every unit we can offer now, from the newest developer and management lists' },
+      { label: 'Add inventory list', to: '/inventory-lists', icon: 'FileSpreadsheet', isNew: true, desc: 'Upload a developer or management list in any format: Excel, PDF, photo or message' },
+      { label: 'Trakheesi permits', to: '/permits', icon: 'BadgeCheck', isNew: true, desc: 'Permits with their units and adverts, and adverts to remove' },
+    ],
   },
   {
     key: 'academy',
@@ -484,8 +497,10 @@ export const RESTRICTED_STAFF_LAUNCHER_APPS: LauncherApp[] = [
     tone: 'champ',
     landing: '/reception-qr',
     items: [
-      { label: 'Office check-in (QR)', to: '/reception-qr', icon: 'QrCode', desc: 'Scan the reception QR code each morning' },
+      { label: 'Check in', to: '/reception-qr', icon: 'QrCode', desc: 'Each morning: at the office or from the field' },
+      { label: 'Check-ins today', to: '/check-ins', icon: 'UserCheck', isNew: true, desc: 'Photos, field sign-ins and new phones to approve, and the office Wi-Fi' },
       { label: 'Start a site visit', to: '/field-duty', icon: 'Navigation', desc: 'Share location during a viewing; SOS button' },
+      { label: 'Building NOCs', to: '/nocs', icon: 'FileCheck', isNew: true, desc: 'Landlord and developer letters to show at the building' },
       { label: 'My attendance', to: '/e/attendance', icon: 'Clock', module: 'hr', desc: 'My check-in history' },
       { label: 'Monthly attendance', to: '/attendance-sheet', icon: 'CalendarDays', desc: 'My month, day by day' },
       { label: 'Daily work & plan', to: '/daily-work', icon: 'SquareCheckBig', desc: 'Log today in a few taps and plan tomorrow' },
@@ -521,6 +536,7 @@ export const RESTRICTED_STAFF_LAUNCHER_APPS: LauncherApp[] = [
     landing: '/market',
     items: [
       { label: 'Dubai market prices', to: '/market', icon: 'LineChart', desc: 'Area prices, rents and yields' },
+      { label: 'DLD & Dubai open data', to: '/open-data', icon: 'Database', isNew: true, desc: 'Official DLD and Data.Dubai data: search it and see what is connected' },
       { label: 'Communities & areas', to: '/e/communities', icon: 'Map', module: 'masters', desc: 'Dubai and Abu Dhabi communities with prices and yields' },
       { label: 'Developers', to: '/e/developers', icon: 'DevIcon', module: 'masters', desc: 'Developers with their RERA numbers and brochures' },
     ],
@@ -553,6 +569,9 @@ export type NavAccessUser = {
   permissions?: any
   access?: AccessFlags | null
 } | null | undefined
+
+/** Inventory lists, permits and check-ins are looked after by the Owner, Admin and Managers. */
+export const canAddInventory = (user: NavAccessUser) => isOwnerSwkUser(user) || isAdminSwkUser(user) || isManagerSwkUser(user)
 
 export function isAdminOnlyItem(item: Pick<NavItem, 'to' | 'module'>): boolean {
   const clean = item.to.split('?')[0] || ''
@@ -604,6 +623,8 @@ export function isNavItemVisible(
   if (clean === '/get-inside' || clean === '/academy' || clean === '/social-media') return true
   if (['/daily-work', '/attendance-sheet', '/sheets', '/expenses-claims', '/my-calls', '/my-team', '/enquiries', '/digital-card'].includes(clean)) return true
   if (clean === '/call-lists') return canAssignCalls(user)
+  if (clean === '/available-inventory' || clean === '/permits' || clean === '/open-data') return true
+  if (clean === '/inventory-lists' || clean === '/check-ins') return canAddInventory(user)
   if (clean === '/staff-report') return recordVisibility(user) !== 'own'
   if (clean === '/command-center') return canAccessSwkAdminLogic(user) || canPrintReceptionQr(user)
   if (clean === '/crm-vault' && !canAccessCrmVault(user)) return false
@@ -627,6 +648,7 @@ export function launcherApps(can: (module: string, action?: 'view') => boolean, 
           const clean = i.to.split('?')[0] || ''
           if (clean === '/sales-desk') return canUseSalesDesk(user)
           if (clean === '/get-inside') return true
+          if (clean === '/inventory-lists' || clean === '/check-ins') return canAddInventory(user)
           return (!i.module || can(i.module, 'view')) && isAllowedPathForRestrictedStaff(clean)
         })
         return items.length ? { ...app, items, landing: items[0]!.to } : null

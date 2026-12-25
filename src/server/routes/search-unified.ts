@@ -588,7 +588,7 @@ function searchInternalScoped(user: SessionUser, ctx: Ctx, tier: RoleSearchTier,
     q
       .all<any>(
         `SELECT p.id, p.external_deal_id, p.deal_division, p.dubai_area_community, p.building_or_project,
-                p.exact_unit_door_no, p.owner_name, p.direct_mobile_masked, p.vault_status
+                p.exact_unit_door_no, p.owner_name, p.vault_status
          FROM crm_vault_properties p
          WHERE ${vaultC.sql}${custodyFilter(user, 'p')}
          ORDER BY p.id DESC LIMIT ?`,
@@ -600,7 +600,7 @@ function searchInternalScoped(user: SessionUser, ctx: Ctx, tier: RoleSearchTier,
         scope: 'internal' as const,
         entity: 'crm_vault_properties',
         title: `${r.external_deal_id} · ${r.building_or_project || r.dubai_area_community || 'CRM Vault'}`,
-        subtitle: [r.deal_division, r.dubai_area_community, r.vault_status, r.direct_mobile_masked].filter(Boolean).join(' · '),
+        subtitle: [r.deal_division, r.dubai_area_community, r.vault_status].filter(Boolean).join(' · '),
         snippet: [r.owner_name, r.exact_unit_door_no].filter(Boolean).join(' · '),
         link: '/crm-vault',
         meta: { record_id: r.id, external_deal_id: r.external_deal_id },
