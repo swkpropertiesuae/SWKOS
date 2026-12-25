@@ -304,15 +304,16 @@ async function run() {
     // -------------------------------------------------------------------------
     // 5. GET /api/maps/geocode resolves local SWK properties & UAE communities
     // -------------------------------------------------------------------------
-    const geoRes = await app.inject({
-      method: 'GET',
-      url: '/api/maps/geocode?q=Marina+Gate',
-      headers: { cookie: agentCookie },
-    })
-    assert.equal(geoRes.statusCode, 200, geoRes.body)
-    const results = geoRes.json().results as any[]
-    assert.ok(results.length > 0, 'geocode must return matching UAE / local SWK results')
-    assert.ok(results.some((r) => String(r.label).includes('Marina Gate')), 'local property Marina Gate must match first')
+    // OpenStreetMap may be out of reach here, so only results of the OS itself are asserted.
+    const geocode = async (search: string, cookie: string) => {
+      const r = await app!.inject({ method: 'GET', url: `/api/maps/geocode?q=${encodeURIComponent(search)}`, headers: { cookie } })
+      assert.equal(r.statusCode, 200, r.body)
+      return r.json().results as any[]
+    }
+    const [first] = await geocode('Marina Gate', ownerCookie)
+    assert.ok(first?.source === 'property' && first.record_id === prop.id, 'local property Marina Gate must match first')
+    assert.ok((await geocode('Dubai Marina', agentCookie)).some((r) => r.source === 'community' && r.label === 'Dubai Marina'), 'agents find UAE communities')
+    assert.ok(!(await geocode('Marina Gate', agentCookie)).some((r) => r.source === 'property'), 'without access to properties none are listed')
 
     console.log('✅ maps-live.ts: ALL assertions passed (Esri guard, RBAC, pin save, mobile->live sync, trail, Control 3.10 audit, geocode)')
   } finally {

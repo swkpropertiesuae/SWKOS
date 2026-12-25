@@ -956,5 +956,48 @@ export function insertRow(def: EntityDef, rec: Rec, ctx: Ctx = SYSTEM_CTX): numb
   return writeRow(def, rec, ctx, null, null)
 }
 
+// ------------------------------------------------------------------ thousands of records at once
+/** Every statement is a trip to the database, and the whole OS waits for it: a list with thousands of rows is saved in blocks. */
+const BLOCK = 100
+function insertBlocks(table: string, cols: string[], rows: any[][]) {
+  for (let i = 0; i < rows.length; i += BLOCK) {
+    const part = rows.slice(i, i + BLOCK)
+    q.run(`INSERT INTO ${qi(table)} (${cols.map(qi).join(',')}) VALUES ${part.map(() => `(${cols.map(() => '?').join(',')})`).join(',')}`, ...part.flat())
+  }
+}
+const systemRow = (def: EntityDef, values: Rec, isNew: boolean): Rec => {
+  const rec = applyPayload(def, {}, values, isNew, SYSTEM_CTX)
+  for (const f of def.fields) if (f.secret && values[f.name] !== undefined) rec[f.name] = values[f.name] // server-only columns
+  return rec
+}
+/** New records with checked values. The caller checks references, and calls recordsSaved with the ids afterwards. */
+export function createRecords(def: EntityDef, payloads: Rec[], ctx: Ctx) {
+  const fields = stored(def), now = nowIso(), uid = ctx.user?.id ?? null
+  insertBlocks(def.key, [...fields.map(f => f.name), 'version', 'created_at', 'updated_at', 'created_by', 'updated_by'], payloads.map(p => {
+    const rec = systemRow(def, p, true)
+    checkRequired(def, rec)
+    return [...fields.map(f => toDb(f, rec[f.name])), 1, now, now, uid, uid]
+  }))
+}
+/** Changes only the given columns, one statement per different set of values. */
+export function changeRecords(def: EntityDef, ids: number[], values: Rec, ctx: Ctx) {
+  const rec = systemRow(def, values, false), fields = stored(def).filter(f => rec[f.name] !== undefined)
+  for (let i = 0; i < ids.length; i += BLOCK) {
+    const part = ids.slice(i, i + BLOCK)
+    q.run(`UPDATE ${qi(def.key)} SET ${fields.map(f => `${qi(f.name)} = ?`).join(',')}, version = version + 1, updated_at = ?, updated_by = ? WHERE id IN (${part.map(() => '?').join(',')})`, ...fields.map(f => toDb(f, rec[f.name])), nowIso(), ctx.user?.id ?? null, ...part)
+  }
+}
+export interface SavedRecord { id: number; label: string; action: 'create' | 'update'; changes: Record<string, [any, any]> | null }
+/** History of all of them, and the automation rules and webhooks when there are any. */
+export function recordsSaved(def: EntityDef, saved: SavedRecord[], ctx: Ctx) {
+  if (!saved.length) return
+  insertBlocks('audit_log', ['at', 'user_id', 'user_name', 'entity', 'record_id', 'record_label', 'action', 'changes', 'ip'], saved.map(s => [nowIso(), ctx.user?.id ?? null, ctx.user?.name ?? 'System', def.key, s.id, s.label, s.action, s.changes ? JSON.stringify(s.changes) : null, ctx.ip ?? null]))
+  if (q.val(`SELECT 1 FROM automation_rules WHERE entity = ? AND active = 1 AND deleted_at IS NULL LIMIT 1`, def.key) || q.val(`SELECT 1 FROM webhooks WHERE active = 1 AND deleted_at IS NULL LIMIT 1`)) for (const s of saved) {
+    const rec = getRecord(def, s.id, SYSTEM_CTX), event = s.action === 'create' ? 'created' : 'updated'
+    emitWebhooks(`${def.key}.${event}`, rec)
+    runAutomations(def.key, event, rec, null, s.changes ?? undefined)
+  }
+}
+
 export { HttpError }
 

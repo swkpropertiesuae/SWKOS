@@ -71,10 +71,10 @@ export interface UnitClosed { unit_id: number; reason: string }
 /** Units that are not available any more: an alert for each one that has an active permit or a live advert. */
 export function unitsClosed(units: UnitClosed[], list: { id: number | null; source: string }): number {
   if (!units.length) return 0
-  const adverts = advertIndex()
+  const adverts = advertIndex(), active = q.all<any>(`SELECT id, permit_no, unit_id FROM trakheesi_permits WHERE deleted_at IS NULL AND status = 'Active' AND unit_id IS NOT NULL ORDER BY id`)
   let n = 0
   for (const u of units) {
-    const permits = q.all<any>(`SELECT id, permit_no FROM trakheesi_permits WHERE deleted_at IS NULL AND status = 'Active' AND unit_id = ?`, u.unit_id)
+    const permits = active.filter(p => Number(p.unit_id) === u.unit_id)
     const on = [...new Set([...permits.flatMap(p => adverts(p.permit_no, u.unit_id)), ...adverts(null, u.unit_id)])].filter(live)
     if (!permits.length && !on.length) continue
     const name = unitName(u.unit_id)
@@ -93,7 +93,8 @@ export function unitName(unitId: number): string {
 }
 /** A unit that is on the newest list again answers its own alert. */
 export function unitsBack(unitIds: number[]) {
-  for (const id of unitIds) for (const a of q.all<{ id: number }>(`SELECT id FROM permit_alerts WHERE deleted_at IS NULL AND status = 'Open' AND kind = 'Inventory list' AND unit_id = ?`, id)) patchRecord(getDef('permit_alerts'), Number(a.id), { status: 'Back on the list', answered_at: nowIso() }, SYSTEM_CTX)
+  const back = new Set(unitIds)
+  for (const a of q.all<{ id: number; unit_id: number }>(`SELECT id, unit_id FROM permit_alerts WHERE deleted_at IS NULL AND status = 'Open' AND kind = 'Inventory list'`)) if (back.has(Number(a.unit_id))) patchRecord(getDef('permit_alerts'), Number(a.id), { status: 'Back on the list', answered_at: nowIso() }, SYSTEM_CTX)
 }
 
 /** However a unit was closed (a list, or a person changing its status), a permit or a live advert on it raises the alert. */
