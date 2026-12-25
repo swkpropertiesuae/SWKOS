@@ -739,6 +739,7 @@ function BayutDetailModal({
   const gallery = l.gallery?.length ? l.gallery : ['/media/communities/downtown-dubai.webp']
   const safeIdx = Math.min(photoIdx, gallery.length - 1)
   const bayutUrl = safeExternalUrl(l.listing_url)
+  const dubizzleUrl = safeExternalUrl(l.bayut_meta?.dubizzle_url)
   const meta = l.bayut_meta || {}
 
   async function saveGallery(next: string[]) {
@@ -818,7 +819,12 @@ function BayutDetailModal({
           <div className="flex items-center gap-2">
             {bayutUrl && (
               <a href={bayutUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1.5 text-[12px] font-semibold text-white no-underline hover:bg-white/25">
-                Open on Bayut <ExternalLink size={12} />
+                Open on {l.portal || 'Bayut'} <ExternalLink size={12} />
+              </a>
+            )}
+            {dubizzleUrl && dubizzleUrl !== bayutUrl && (
+              <a href={dubizzleUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1.5 text-[12px] font-semibold text-white no-underline hover:bg-white/25">
+                Dubizzle <ExternalLink size={12} />
               </a>
             )}
             <button type="button" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20" aria-label="Close">

@@ -99,6 +99,7 @@ export function syncWeb() {
   const isUnusedBrandMaster = (rel, size) => rel.startsWith('brand/') && size > 150 * 1024 && !corpus.includes(rel)
   const isRemoteAsset = (rel, size) =>
     rel.startsWith('media/launches/') ||
+    rel.startsWith('media/units/') ||
     (rel.startsWith('media/') && (REMOTE_EXT.test(rel) || size > REMOTE_MAX_BYTES)) ||
     isUnusedBrandMaster(rel, size)
 
