@@ -1,56 +1,77 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { Readable } from 'node:stream'
-import { S3Client,PutObjectCommand,GetObjectCommand,DeleteObjectCommand,HeadBucketCommand,ListObjectsV2Command } from '@aws-sdk/client-s3'
+import { S3Client,PutObjectCommand,GetObjectCommand,DeleteObjectCommand,ListObjectsV2Command,type S3ClientConfig } from '@aws-sdk/client-s3'
 import { getSetting } from '../settings'
 import { config, dirs } from '../config'
-import { bad } from '../util'
+import { bad, HttpError } from '../util'
 
 const R2_ACCOUNT_ID_RE = /^[a-f0-9]{16,64}$/i
+const AWS_REGION_RE = /^[a-z]{2}(-[a-z]+)+-\d$/
 const MAX_STREAM_BUFFER_BYTES = Math.max(50, config.maxUploadMb * 2) * 1024 * 1024
 
-export const r2Configured = () => !!(getSetting('r2_account_id') && getSetting('r2_access_key_id') && getSetting('r2_secret_access_key') && getSetting('r2_bucket'))
-export const useR2 = () => getSetting('storage_provider') === 'r2' && r2Configured()
+/** Places for files outside the server. A stored name starts with its place ("s3:<key>", "r2:<key>"), so a file stays readable after the setting changes. */
+export const CLOUDS = { s3: 'the AWS bucket', r2: 'Cloudflare R2' } as const
+export type Cloud = keyof typeof CLOUDS
+const setting = (c: Cloud, name: string) => String(getSetting(`${c}_${name}`) ?? '').trim()
+export const cloudReady = (c: Cloud) => [c === 's3' ? 'region' : 'account_id', 'bucket', 'access_key_id', 'secret_access_key'].every(k => setting(c, k))
+const chosen = (): Cloud | null => { const p = getSetting('storage_provider'); return p === 's3' || p === 'r2' ? p : null }
+/** Where new uploads go; null is the disk of the server. */
+export const uploadCloud = (): Cloud | null => { const c = chosen(); return c && cloudReady(c) ? c : null }
+/** Where backups are copied to: the place chosen for uploads, or else the one that has its keys. */
+export const backupCloud = (): Cloud | null => uploadCloud() ?? (cloudReady('s3') ? 's3' : cloudReady('r2') ? 'r2' : null)
 
-let client: S3Client | null = null, sig = ''
-function s3(): S3Client {
-  const acctId = String(getSetting('r2_account_id') || '').trim()
-  const ep = process.env.R2_ENDPOINT
-  if (!ep && !R2_ACCOUNT_ID_RE.test(acctId)) {
-    throw bad('Invalid Cloudflare R2 Account ID format (expected 16–64 hex characters)')
+const clients: Partial<Record<Cloud, { sig: string; client: S3Client }>> = {}
+function connect(c: Cloud): S3Client {
+  const credentials = { accessKeyId: setting(c, 'access_key_id'), secretAccessKey: setting(c, 'secret_access_key') }
+  let where: S3ClientConfig
+  if (c === 's3') {
+    const region = setting(c, 'region')
+    if (!AWS_REGION_RE.test(region)) throw bad('This is not an AWS region. Stockholm is eu-north-1')
+    where = { region, followRegionRedirects: true }
+  } else {
+    const acctId = setting(c, 'account_id'), ep = process.env.R2_ENDPOINT
+    if (!ep && !R2_ACCOUNT_ID_RE.test(acctId)) throw bad('Invalid Cloudflare R2 Account ID format (expected 16–64 hex characters)')
+    where = { region: 'auto', endpoint: ep || `https://${acctId}.r2.cloudflarestorage.com`, forcePathStyle: !!ep }
   }
-  const s = `${ep || ''}|${acctId}|${getSetting('r2_access_key_id')}|${getSetting('r2_secret_access_key')}`
-  if (!client || s !== sig) {
-    client = new S3Client({ region: 'auto', endpoint: ep || `https://${acctId}.r2.cloudflarestorage.com`, forcePathStyle: !!ep, credentials: { accessKeyId: getSetting('r2_access_key_id'), secretAccessKey: getSetting('r2_secret_access_key') } })
-    sig = s
-  }
-  return client
+  const sig = JSON.stringify([where, credentials])
+  if (clients[c]?.sig !== sig) clients[c] = { sig, client: new S3Client({ ...where, credentials }) }
+  return clients[c]!.client
 }
-const bucket = () => String(getSetting('r2_bucket'))
 
-export async function r2Put(key: string, body: Buffer | fs.ReadStream, contentType = 'application/octet-stream') {
+export async function cloudPut(c: Cloud, key: string, body: Buffer | fs.ReadStream, contentType = 'application/octet-stream') {
   const buf = Buffer.isBuffer(body) ? body : await streamToBuffer(body)
-  await s3().send(new PutObjectCommand({ Bucket: bucket(), Key: key, Body: buf, ContentType: contentType }))
+  await connect(c).send(new PutObjectCommand({ Bucket: setting(c, 'bucket'), Key: key, Body: buf, ContentType: contentType }))
 }
-export async function r2Get(key: string): Promise<Readable> {
-  const r = await s3().send(new GetObjectCommand({ Bucket: bucket(), Key: key }))
+export async function cloudGet(c: Cloud, key: string): Promise<Readable> {
+  const r = await connect(c).send(new GetObjectCommand({ Bucket: setting(c, 'bucket'), Key: key }))
   return r.Body as Readable
 }
-export async function r2Delete(key: string) { await s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key })) }
-export async function r2List(prefix: string): Promise<string[]> {
+export async function cloudDelete(c: Cloud, key: string) { await connect(c).send(new DeleteObjectCommand({ Bucket: setting(c, 'bucket'), Key: key })) }
+export async function cloudList(c: Cloud, prefix: string): Promise<string[]> {
   const keys: string[] = []
   let next: string | undefined
   do {
-    const r = await s3().send(new ListObjectsV2Command({ Bucket: bucket(), Prefix: prefix, ContinuationToken: next }))
+    const r = await connect(c).send(new ListObjectsV2Command({ Bucket: setting(c, 'bucket'), Prefix: prefix, ContinuationToken: next }))
     for (const o of r.Contents ?? []) if (o.Key) keys.push(o.Key)
     next = r.NextContinuationToken
   } while (next)
   return keys
 }
-export async function r2Test(): Promise<{ ok: boolean; error?: string }> {
-  if (!r2Configured()) return { ok: false, error: 'Account id, access key, secret and bucket are required' }
-  try { await s3().send(new HeadBucketCommand({ Bucket: bucket() })); return { ok: true } } catch (e: any) { return { ok: false, error: String(e?.message ?? e) } }
+/** Writes and removes a small file: only that proves that uploads will work. */
+export async function cloudTest(): Promise<{ ok: boolean; provider?: string; error?: string }> {
+  const c = chosen() ?? backupCloud()
+  if (!c) return { ok: false, error: 'Fill in the fields of the AWS bucket or of Cloudflare R2 first' }
+  if (!cloudReady(c)) return { ok: false, error: `${c === 's3' ? 'Region' : 'Account ID'}, bucket name, access key ID and secret access key are required for ${CLOUDS[c]}` }
+  try {
+    const key = `connection-test-${Date.now()}.txt`
+    await cloudPut(c, key, Buffer.from('SWK OS connection test'), 'text/plain')
+    await cloudDelete(c, key)
+    return { ok: true, provider: CLOUDS[c] }
+  } catch (e: any) { return { ok: false, error: `${CLOUDS[c]}: ${e?.name ?? 'Error'}: ${e?.message ?? e}` } }
 }
+/** Tells the person which place refused the file and why, instead of a general error. */
+export const refusedBy = (c: Cloud, what: string, e: any) => e instanceof HttpError ? e : new HttpError(500, `${what} could not be stored: ${CLOUDS[c]} did not take it (${e?.name ?? 'no answer'}). Tell the Admin.`)
 async function streamToBuffer(s: NodeJS.ReadableStream): Promise<Buffer> {
   const c: Buffer[] = []
   let total = 0
@@ -86,31 +107,34 @@ function resolveContainedUpload(stored: string): string | null {
   }
 }
 
-/** stored_name convention: "r2:<key>" lives in R2, anything else is a path under data/uploads. */
-export const isR2Name = (n: string) => n.startsWith('r2:')
+/** The place of a stored file; null for a path under data/uploads. */
+export const cloudOf = (stored: string): Cloud | null => stored.startsWith('s3:') ? 's3' : stored.startsWith('r2:') ? 'r2' : null
 export async function openStored(stored: string): Promise<Readable | null> {
-  if (isR2Name(stored)) return r2Get(stored.slice(3))
+  const c = cloudOf(stored)
+  if (c) return cloudGet(c, stored.slice(3))
   const full = resolveContainedUpload(stored)
   if (!full) return null
   return fs.createReadStream(full)
 }
-/** Move a freshly saved local upload into R2 when R2 is the active store; returns the stored name to persist. */
+/** Move a freshly saved local upload into the cloud chosen for uploads; returns the stored name to persist. */
 export async function persistUpload(stored: string, mime: string): Promise<string> {
-  if (!useR2()) return stored
+  const c = uploadCloud()
+  if (!c) return stored
   const full = resolveContainedUpload(stored)
   if (!full) throw bad('Stored upload file not found')
   const rel = path.relative(fs.realpathSync(path.resolve(dirs.uploads)), full).replace(/\\/g, '/')
   const key = `uploads/${rel}`
   const st = fs.statSync(full)
   if (st.size > MAX_STREAM_BUFFER_BYTES) throw bad('Upload exceeds maximum size')
-  await r2Put(key, fs.readFileSync(full), mime)
+  try { await cloudPut(c, key, fs.readFileSync(full), mime) } catch (e) { console.error(`upload to ${CLOUDS[c]} failed:`, e); throw refusedBy(c, 'The file', e) }
   fs.unlinkSync(full)
-  return 'r2:' + key
+  return `${c}:${key}`
 }
 export async function removeStored(stored: string) {
   try {
-    if (isR2Name(stored)) {
-      await r2Delete(stored.slice(3))
+    const c = cloudOf(stored)
+    if (c) {
+      await cloudDelete(c, stored.slice(3))
     } else {
       const f = resolveContainedUpload(stored)
       if (f) fs.rmSync(f, { force: true })

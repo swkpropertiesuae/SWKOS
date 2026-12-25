@@ -13,7 +13,7 @@ import { encryptSecret, decryptSecret, getSetting, hmacWithAppSecret } from '../
 import { bad, forbidden, HttpError, notFound, nowIso, safeJson } from '../util'
 import { notify } from '../notify'
 import { logIntegration } from '../integrations/log'
-import { r2Configured, r2Get, r2List, r2Put } from '../integrations/storage'
+import { cloudGet, cloudList, cloudPut, cloudReady } from '../integrations/storage'
 import { sendWhatsApp, normalizePhone } from '../integrations/whatsapp'
 import { assertMayCall, assertMayContact } from './telemarketing'
 import { assertSafeExternalUrl, readBoundedText, safeFetch } from '../lib/net-guard'
@@ -252,14 +252,14 @@ export async function cleanVaultNumbersInBackups(): Promise<number> {
   for (const f of fs.readdirSync(dirs.backups).filter(isBackupFile)) {
     try { if (await cleanBackupFile(path.join(dirs.backups, f))) cleaned++ } catch (e: any) { failed.push(`${f}: ${e?.message ?? e}`) }
   }
-  if (r2Configured()) {
+  if (cloudReady('r2')) { // the AWS bucket came later: it never held such a backup
     const work = fs.mkdtempSync(path.join(dirs.backups, 'r2-'))
     try {
-      for (const key of (await r2List('backups/')).filter(isBackupFile)) {
+      for (const key of (await cloudList('r2', 'backups/')).filter(isBackupFile)) {
         const file = path.join(work, path.basename(key))
         try {
-          await pipeline(await r2Get(key), fs.createWriteStream(file))
-          if (await cleanBackupFile(file)) { await r2Put(key, fs.readFileSync(file)); cleaned++ }
+          await pipeline(await cloudGet('r2', key), fs.createWriteStream(file))
+          if (await cleanBackupFile(file)) { await cloudPut('r2', key, fs.readFileSync(file)); cleaned++ }
         } catch (e: any) { failed.push(`${key}: ${e?.message ?? e}`) } finally { fs.rmSync(file, { force: true }) }
       }
     } catch (e: any) { failed.push(`Cloudflare R2: ${e?.message ?? e}`) } finally { fs.rmSync(work, { recursive: true, force: true }) }

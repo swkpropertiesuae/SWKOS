@@ -6,7 +6,7 @@
  * strictly excluding password hashes, TOTP secrets, API keys, and session tokens).
  *
  * Also drives the automated daily full backup job (DB snapshot + Master Excel .xlsx)
- * with 30-day rolling local retention and optional Cloudflare R2 cloud upload.
+ * with 30-day rolling local retention and optional upload to the AWS bucket or Cloudflare R2.
  */
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -14,7 +14,8 @@ import path from 'node:path'
 import { db, inDemo, q, tableExists } from '../db'
 import { BACKUP_EXT, dirs, isBackupFile } from '../config'
 import { forbidden, fromCents, nowIso, safeJson, todayStr } from '../util'
-import { r2Configured, r2Put } from '../integrations/storage'
+import { getSetting } from '../settings'
+import { backupCloud, cloudPut, CLOUDS } from '../integrations/storage'
 import { logIntegration } from '../integrations/log'
 import { SWK_COMPANY_NAME, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
 import { buildXlsxBuffer, type XlsxSheetSpec } from './xlsx-builder'
@@ -32,7 +33,8 @@ export interface DailyBackupStatus {
   excel_bytes: number
   sheet_count: number
   total_rows: number
-  r2_uploaded: boolean
+  /** Name of the cloud that also has a copy. */
+  uploaded_to: string | null
   schedule: string
   retention_days: number
 }
@@ -589,7 +591,7 @@ export function getDailyBackupStatus(): DailyBackupStatus {
     excel_bytes: 0,
     sheet_count: 0,
     total_rows: 0,
-    r2_uploaded: false,
+    uploaded_to: null,
     schedule: 'Automatic daily at 02:30 AM GST (DB Snapshot + Master Excel .xlsx)',
     retention_days: MAX_LOCAL_BACKUPS,
   }
@@ -639,18 +641,22 @@ export async function runDailyFullBackup(reason: 'daily-auto' | 'manual' = 'manu
   fs.writeFileSync(excelPath, excel.buffer)
   const excelBytes = excel.buffer.length
 
-  let r2Uploaded = false
-  if (r2Configured()) {
+  const cloud = reason === 'manual' || getSetting('r2_backup_nightly') ? backupCloud() : null
+  let uploadedTo: string | null = null, copied = ''
+  if (cloud) {
     try {
-      await r2Put(`backups/${dbFile}`, fs.readFileSync(dbPath), 'application/octet-stream')
-      await r2Put(
+      await cloudPut(cloud, `backups/${dbFile}`, fs.readFileSync(dbPath), 'application/octet-stream')
+      await cloudPut(
+        cloud,
         `backups/excel/${excelFile}`,
         excel.buffer,
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       )
-      r2Uploaded = true
-    } catch (err) {
-      console.error('R2 daily full backup upload failed:', err)
+      uploadedTo = CLOUDS[cloud]
+      copied = `, copied to ${uploadedTo}`
+    } catch (err: any) {
+      console.error('Daily full backup upload failed:', err)
+      copied = `, NOT copied to ${CLOUDS[cloud]} (${err?.name ?? 'no answer'})`
     }
   }
 
@@ -673,7 +679,7 @@ export async function runDailyFullBackup(reason: 'daily-auto' | 'manual' = 'manu
     excel_bytes: excelBytes,
     sheet_count: excel.sheetCount,
     total_rows: excel.totalRows,
-    r2_uploaded: r2Uploaded,
+    uploaded_to: uploadedTo,
     schedule: 'Automatic daily at 02:30 AM GST (DB Snapshot + Master Excel .xlsx)',
     retention_days: MAX_LOCAL_BACKUPS,
   }
@@ -688,7 +694,7 @@ export async function runDailyFullBackup(reason: 'daily-auto' | 'manual' = 'manu
     'backup',
     reason,
     true,
-    `Daily Full Backup complete: ${dbFile} + ${excelFile} (${excel.sheetCount} sheets, ${excel.totalRows} rows${r2Uploaded ? ', synced to R2' : ''})`,
+    `Daily Full Backup complete: ${dbFile} + ${excelFile} (${excel.sheetCount} sheets, ${excel.totalRows} rows${copied})`,
   )
   return status
 }

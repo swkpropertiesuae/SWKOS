@@ -5,7 +5,7 @@ Checked against the application on 8 October 2026. Use your real workspace and a
 ## Suggested order for a two-person team
 
 1. Sales and Accounts email.
-2. Cloudflare R2 backups, then file storage.
+2. AWS bucket or Cloudflare R2: backups, then file storage.
 3. WhatsApp inbox, then individual automations.
 4. AI assistant, starting with read-only/manual tasks.
 5. Bank statement import; add a feed only if needed.
@@ -54,22 +54,31 @@ Check the DNS records requested by the sending provider without replacing existi
 
 If using Admin → E-mail for the default sender: choose SMTP, fill host/port/user/password/from and enable TLS for port 465; or choose Resend and fill API key and verified From address. Avoid configuring a conflicting default without deciding which address automated messages should use.
 
-## 2. Cloudflare R2 files and backups
+## 2. File storage and backups: AWS bucket or Cloudflare R2
 
-Credentials: Cloudflare Account ID, bucket name, S3 Access Key ID and Secret Access Key. The S3 credentials are different from an ordinary Cloudflare API bearer token.
+Use one of the two. Production runs on AWS Lightsail, so the AWS bucket keeps everything with one provider.
 
-14. Cloudflare → R2 object storage → create a private bucket, such as `swk-private`.
-15. Create R2 S3 credentials with **Object Read & Write**, restricted to this bucket.
-16. In File storage & backups, enter all four values; initially keep uploads on Server disk.
-17. Save & test connection. The test checks bucket access; it does not prove successful writes or a restorable backup.
-18. Click Backup to R2 now. Confirm the backup appears in the bucket's `backups/` folder.
-19. Enable nightly uploads. The scheduler attempts them between 02:00 and 05:00 Dubai while the application is running.
-20. To use R2 for new attachments, select Cloudflare R2 as the upload store. Upload, download and reopen one test document.
+**AWS bucket.** Values: region, bucket name, access key ID, secret access key.
+
+14. [Lightsail console](https://lightsail.aws.amazon.com/) → Storage → Create bucket. Region: Stockholm (`eu-north-1`), the same as the server. Choose a plan and a name, such as `swk-os-files`. Leave the permission on "All objects are private".
+15. Open the bucket → Permissions → Access keys → Create access key. The secret is shown only once: paste it straight into the OS.
+
+**Cloudflare R2 instead.** Values: Account ID, bucket name, S3 Access Key ID and Secret Access Key. The Cloudflare account needs an active R2 subscription; without one every upload fails with `NotEntitled`. Create a private bucket and S3 credentials with **Object Read & Write**, restricted to this bucket. They are different from an ordinary Cloudflare API bearer token.
+
+Then, for either one:
+
+16. In File storage & backups, enter the values. Leave "Store new uploads in" on Server disk for now.
+17. Save & test connection. The test writes a small file to the bucket and removes it, so "Connected" means uploads will work. If it fails, it shows the reason given by AWS or Cloudflare.
+18. Click Back up now. Confirm the backup appears in the bucket's `backups/` folder.
+19. Leave the nightly box ticked. The scheduler makes the backup between 02:30 and 05:00 Dubai while the application is running.
+20. Select the bucket under "Store new uploads in" and save. Upload, download and reopen one test document.
 21. Confirm a backup can be restored into an isolated instance before relying on it.
+
+If both have their keys, backups go to the one chosen for uploads, or to AWS when uploads stay on the server disk. Do not remove the R2 keys while files are still stored there: they open only with those keys.
 
 Existing local uploads stay local; changing the upload setting does not migrate old files. Preserve your existing APP_SECRET, or the generated encryption-key file in the persistent data directory, together with your recovery material. Database copies alone cannot decrypt settings without the same key. A database backup is separate from attachment storage.
 
-[Cloudflare R2 S3 credentials](https://developers.cloudflare.com/r2/get-started/s3/).
+[Lightsail buckets](https://docs.aws.amazon.com/lightsail/latest/userguide/buckets-in-amazon-lightsail.html) · [Cloudflare R2 S3 credentials](https://developers.cloudflare.com/r2/get-started/s3/).
 
 ## 3. WhatsApp Cloud API
 

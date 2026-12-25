@@ -22,7 +22,7 @@ import { dirs } from '../config'
 import { SYSTEM_CTX, getDef, getRecord } from '../engine'
 import { companyDetails, getSetting, publicSettings } from '../settings'
 import { nowIso, safeJson } from '../util'
-import { persistUpload, openStored, removeStored } from '../integrations/storage'
+import { cloudOf, persistUpload, openStored, removeStored } from '../integrations/storage'
 import { normalizeMediaList } from '../../shared/media'
 import { isAdminSwkUser, isOwnerSwkUser } from '../staff-access'
 import { SWK_COMPANY_ADDRESS, SWK_COMPANY_EMAIL, SWK_COMPANY_PHONE, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
@@ -184,7 +184,7 @@ export async function readStored(stored: string): Promise<Buffer> {
   return Buffer.concat(chunks)
 }
 export function localPath(stored: string): string | null {
-  if (!stored || stored.startsWith('r2:')) return null
+  if (!stored || cloudOf(stored)) return null
   const root = path.resolve(dirs.uploads)
   const full = path.resolve(root, stored)
   return full.startsWith(root + path.sep) && fs.existsSync(full) ? full : null

@@ -18,7 +18,7 @@ import {
 import { assertCan, getDef, getRecord, insertRow, can, audit } from '../engine'
 import { bad, forbidden, notFound, nowIso, todayStr } from '../util'
 import { idOf, uploadName, verifyMagicHeaderBytes } from './helpers'
-import { isR2Name, openStored, persistUpload, removeStored } from '../integrations/storage'
+import { cloudOf, openStored, persistUpload, removeStored } from '../integrations/storage'
 import { emitChange } from '../changefeed'
 import { notify } from '../notify'
 import {
@@ -193,7 +193,7 @@ export async function sendStoredAttachment(f: Record<string, any>, req: any, rep
   }
 
   // Support HTTP Range requests for local video/media streaming (smooth scrubbing on Web + Android WebView)
-  if (!isR2Name(storedName)) {
+  if (!cloudOf(storedName)) {
     const uploadsBase = path.resolve(dirs.uploads)
     const full = path.resolve(uploadsBase, storedName)
     if (!full.startsWith(uploadsBase + path.sep) || !fs.existsSync(full)) throw notFound('The stored file is missing')
@@ -315,7 +315,7 @@ export default async function (app: FastifyInstance) {
     const fields: Record<string, string> = {}
     const staged: { name: string; stored: string; size: number; mime: string }[] = []
     const saved: { name: string; stored: string; size: number; mime: string }[] = []
-    const pending: string[] = [] // files on disk / R2 that no record points to yet
+    const pending: string[] = [] // files on disk / in the cloud that no record points to yet
     const dayDir = path.join(dirs.uploads, todayStr().slice(0, 7))
     fs.mkdirSync(dayDir, { recursive: true })
     let link: { entity: string; id: number; label: string | null; isEntity: boolean } | null = null
@@ -339,7 +339,7 @@ export default async function (app: FastifyInstance) {
       const qs = (req.query ?? {}) as Record<string, string>
       const entity = fields.link_entity || qs.link_entity || ''
       const linkId = Number(fields.link_id || qs.link_id)
-      // Verify record access BEFORE pushing any bytes to R2 storage!
+      // Verify record access BEFORE pushing any bytes to the cloud!
       if (entity) {
         link = assertLinkedRecordAccess(req, entity, linkId, 'edit')
       } else assertCan(req.ctx, 'documents', 'create')

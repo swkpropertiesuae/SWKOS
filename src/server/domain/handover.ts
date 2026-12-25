@@ -7,7 +7,7 @@ import { Readable } from 'node:stream'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { q, tx } from '../db'
 import { dirs } from '../config'
-import { openStored, persistUpload, removeStored, useR2 } from '../integrations/storage'
+import { openStored, persistUpload, removeStored, uploadCloud } from '../integrations/storage'
 import { bad, forbidden, notFound, nowIso } from '../util'
 import { notify } from '../notify'
 import { canAccessCrmVault, canOpenEmployeeRecords, hardcodedAccountFor, SWK_STAFF_ACCOUNTS } from '../staff-access'
@@ -158,7 +158,7 @@ export function myDocs(u: SessionUser) {
   return q.all(`SELECT id, title, kind, staff_released_at FROM custody_documents WHERE recipient_user_id = ? AND stage = 'Released to Staff' AND contains_contacts = 0 ORDER BY kind, title`, u.id)
 }
 
-/** Owner/Admin: store an uploaded document in Admin Custody (Cloudflare R2 when configured). Re-uploading a name replaces it and returns it to Admin Custody. */
+/** Owner/Admin: store an uploaded document in Admin Custody (the cloud when one is chosen). Re-uploading a name replaces it and returns it to Admin Custody. */
 export async function addDoc(u: SessionUser, file: { name: string; stored: string; mime: string }, fallback: Partial<HandoverDocMeta>) {
   const created: string[] = []
   let pagesDir = ''
@@ -168,8 +168,8 @@ export async function addDoc(u: SessionUser, file: { name: string; stored: strin
     const { rootReal, full } = resolveContainedUpload(file.stored, true)
     rootPrefix = rootReal.endsWith(path.sep) ? rootReal : rootReal + path.sep
     created.push(file.stored)
-    // Cloudflare Containers wipe the local disk on restart: there, files must go to R2.
-    if (process.env.REQUIRE_DATABASE_URL === 'true' && !useR2()) throw bad('Turn on Cloudflare R2 under Settings → Storage before uploading documents. This server\'s disk is wiped on every restart.')
+    // Cloudflare Containers wipe the local disk on restart: there, files must go to a cloud.
+    if (process.env.REQUIRE_DATABASE_URL === 'true' && !uploadCloud()) throw bad('Choose the AWS bucket or Cloudflare R2 under Settings → Storage before uploading documents. This server\'s disk is wiped on every restart.')
     const lowerName = file.name.toLowerCase()
     const pdf = lowerName.endsWith('.pdf')
     const xlsx = lowerName.endsWith('.xlsx')
@@ -202,7 +202,7 @@ export async function addDoc(u: SessionUser, file: { name: string; stored: strin
         created.push(kept)
         pageNames.push(kept)
       }
-      if (useR2()) fs.rmSync(pagesDir, { recursive: true, force: true }) // pages now live in R2
+      if (uploadCloud()) fs.rmSync(pagesDir, { recursive: true, force: true }) // pages now live in the cloud
     }
     const stored = await persistUpload(file.stored, file.mime)
     created[0] = stored

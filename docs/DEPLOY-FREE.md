@@ -7,7 +7,7 @@ Users -> Cloudflare (DNS, HTTPS, tunnel) -> AWS Lightsail "swk-os" (Stockholm)
                                              Docker Compose: swkos + cloudflared + backup
                                                      |
                                        Supabase Postgres (Stockholm, schema "swk")
-                                       Cloudflare R2 (nightly backups)
+                                       AWS bucket or Cloudflare R2 (nightly backups)
 ```
 
 | Part | What it is |
@@ -16,7 +16,7 @@ Users -> Cloudflare (DNS, HTTPS, tunnel) -> AWS Lightsail "swk-os" (Stockholm)
 | Stack | `deploy/free/docker-compose.yml`: `swkos` (the app), `cloudflared` (tunnel connector), `backup` (daily archive of the data volume) |
 | Access | Cloudflare Tunnel routes `os.swk.properties` to `http://swkos:8080`. No inbound port is open except SSH. |
 | Database | Supabase Postgres, same region as the server, session pooler on port 5432 |
-| Backups | Nightly to Cloudflare R2 (Settings, Integrations) plus a daily archive in `BACKUP_DIR` on the server (14 days kept) |
+| Backups | Nightly to the AWS bucket or Cloudflare R2 (Settings, Integrations) plus a daily archive in `BACKUP_DIR` on the server (14 days kept) |
 
 ## First-time setup
 
@@ -57,5 +57,5 @@ Never paste these values into chat or commit them. `.env` is git-ignored.
 ## What this setup cannot promise
 
 - One server means a few minutes of downtime during an update or a failure.
-- Keep the R2 backups and test a restore from time to time.
+- Keep the backups in the bucket and test a restore from time to time.
 - Never run two copies of `swkos` against the same database: the scheduler would run twice.

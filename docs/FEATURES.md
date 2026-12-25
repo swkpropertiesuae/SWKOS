@@ -31,7 +31,7 @@ SWK OS is a real estate operating system for a UAE brokerage and property-manage
 | E-invoicing | UBL 2.1 PINT AE XML, ASP submission, status on the invoice |
 | Payroll | UAE WPS SIF file with validation of every employee's IBAN, routing code and person ID |
 | Language | Arabic UI with right-to-left layout and Arabic web font (navigation and field labels) |
-| Storage and data | Resend mail, Cloudflare R2 files and backups, PostgreSQL primary or optional Supabase replica, encrypted secrets |
+| Storage and data | Resend mail, AWS bucket or Cloudflare R2 for files and backups, PostgreSQL primary or optional Supabase replica, encrypted secrets |
 | WhatsApp | Lead capture, staff and customer bots, overdue reminders, owner daily report, inbox, automation actions |
 | AI | Jarvis chat plus AI employees, approvals queue, schedules, free-provider presets with fallback |
 
