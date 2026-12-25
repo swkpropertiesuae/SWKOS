@@ -1,12 +1,19 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import readline from 'node:readline'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import zlib from 'node:zlib'
+import Database from 'better-sqlite3'
 import readXlsxFile from 'read-excel-file/node'
+import { dirs, isBackupFile } from '../config'
 import { q, tx } from '../db'
 import { encryptSecret, decryptSecret, getSetting, hmacWithAppSecret } from '../settings'
 import { bad, forbidden, HttpError, notFound, nowIso, safeJson } from '../util'
 import { notify } from '../notify'
+import { logIntegration } from '../integrations/log'
+import { r2Configured, r2Get, r2List, r2Put } from '../integrations/storage'
 import { sendWhatsApp, normalizePhone } from '../integrations/whatsapp'
 import { assertMayCall, assertMayContact } from './telemarketing'
 import { assertSafeExternalUrl, readBoundedText, safeFetch } from '../lib/net-guard'
@@ -177,18 +184,90 @@ function resolveUserIdByAgentName(agentName: string): number | null {
  * clears any that are still stored, also after an old backup is put back. Runs at every start; returns the rows changed.
  */
 export function clearVaultNumbers(): number {
-  const cleared = q.run(
-    `UPDATE crm_vault_properties SET direct_mobile_enc = NULL, direct_mobile_masked = NULL, direct_mobile_hash = NULL, secondary_phone_enc = NULL, secondary_phone_masked = NULL
-      WHERE direct_mobile_enc IS NOT NULL OR direct_mobile_masked IS NOT NULL OR direct_mobile_hash IS NOT NULL OR secondary_phone_enc IS NOT NULL OR secondary_phone_masked IS NOT NULL`,
-  ).changes ?? 0
-  for (const r of q.all<{ id: number; closing_strategy_playbook: string | null; extra_json: string | null }>(`SELECT id, closing_strategy_playbook, extra_json FROM crm_vault_properties`)) {
-    const playbook = withoutNumbers(r.closing_strategy_playbook), extra = withoutNumbers(r.extra_json)
-    if (playbook !== r.closing_strategy_playbook || extra !== r.extra_json) q.run(`UPDATE crm_vault_properties SET closing_strategy_playbook = ?, extra_json = ? WHERE id = ?`, playbook, extra, r.id)
+  const cleared = q.run(CLEAR_NUMBERS).changes ?? 0
+  for (const r of q.all<VaultTexts>(VAULT_TEXTS)) {
+    const t = cleanTexts(r)
+    if (t) q.run(SAVE_TEXTS, t.closing_strategy_playbook, t.extra_json, r.id)
   }
   return Number(cleared)
 }
+const NUMBER_COLUMNS = ['direct_mobile_enc', 'direct_mobile_masked', 'direct_mobile_hash', 'secondary_phone_enc', 'secondary_phone_masked']
+const CLEAR_NUMBERS = `UPDATE crm_vault_properties SET ${NUMBER_COLUMNS.map(c => `${c} = NULL`).join(', ')} WHERE ${NUMBER_COLUMNS.map(c => `${c} IS NOT NULL`).join(' OR ')}`
+const VAULT_TEXTS = `SELECT id, closing_strategy_playbook, extra_json FROM crm_vault_properties`
+const SAVE_TEXTS = `UPDATE crm_vault_properties SET closing_strategy_playbook = ?, extra_json = ? WHERE id = ?`
+type VaultTexts = { id: number; closing_strategy_playbook: string | null; extra_json: string | null }
+/** The texts of one property without phone numbers, or null when there were none. */
+function cleanTexts(r: VaultTexts) {
+  const closing_strategy_playbook = withoutNumbers(r.closing_strategy_playbook), extra_json = withoutNumbers(r.extra_json)
+  return closing_strategy_playbook !== r.closing_strategy_playbook || extra_json !== r.extra_json ? { closing_strategy_playbook, extra_json } : null
+}
 /** UAE phone numbers written inside a text, e.g. "+971 50 123 4567", "0501234567". */
 const withoutNumbers = <T extends string | null>(s: T): T => (s ? s.replace(/(?<!\d)(?:\+|00)?971(?:[\s-]?\d){8,9}(?!\d)|(?<!\d)05\d[\s-]?\d{3}[\s-]?\d{4}(?!\d)/g, '(number removed)') : s) as T
+
+/** Takes the vault numbers out of one backup file (SQLite copy or PostgreSQL snapshot). Everything else in it stays. Returns whether it held any. */
+export async function cleanBackupFile(file: string): Promise<boolean> {
+  const work = `${file}.cleaning`, st = fs.statSync(file)
+  let found = false
+  try {
+    if (file.endsWith('.db')) {
+      fs.copyFileSync(file, work)
+      const d = new Database(work)
+      try {
+        d.pragma('journal_mode = DELETE')
+        const has = new Set((d.pragma('table_info(crm_vault_properties)') as { name: string }[]).map(c => c.name))
+        if (NUMBER_COLUMNS.every(c => has.has(c))) {
+          found = d.prepare(CLEAR_NUMBERS).run().changes > 0
+          for (const r of d.prepare(VAULT_TEXTS).all() as VaultTexts[]) {
+            const t = cleanTexts(r)
+            if (t) { found = true; d.prepare(SAVE_TEXTS).run(t.closing_strategy_playbook, t.extra_json, r.id) }
+          }
+          if (found) d.exec('VACUUM') // cleared values stay readable in the file until its pages are rewritten
+        }
+      } finally { d.close() }
+    } else {
+      const lines = readline.createInterface({ input: fs.createReadStream(file).pipe(zlib.createGunzip()), crlfDelay: Infinity })
+      const cleaned = async function* () {
+        for await (const line of lines) {
+          if (!line.startsWith('{"t":"crm_vault_properties"')) { yield line + '\n'; continue }
+          const row = JSON.parse(line) as { t: string; r: Record<string, any> }, t = cleanTexts(row.r as VaultTexts)
+          if (t || NUMBER_COLUMNS.some(c => row.r[c] != null)) found = true
+          Object.assign(row.r, t, Object.fromEntries(NUMBER_COLUMNS.filter(c => c in row.r).map(c => [c, null])))
+          yield JSON.stringify(row) + '\n'
+        }
+      }
+      await pipeline(Readable.from(cleaned()), zlib.createGzip(), fs.createWriteStream(work))
+    }
+    if (found) { fs.utimesSync(work, st.atime, st.mtime); fs.renameSync(work, file) } // the oldest backup is removed by file time
+    return found
+  } finally { fs.rmSync(work, { force: true }) }
+}
+
+const BACKUPS_CLEAN = 'vault:backups_without_numbers'
+/** Backups made before December 2026 still hold the numbers: takes them out of every backup on the server and in Cloudflare R2, once. A backup that cannot be cleaned is tried again at the next start. */
+export async function cleanVaultNumbersInBackups(): Promise<number> {
+  if (q.get(`SELECT 1 FROM settings WHERE key = ?`, BACKUPS_CLEAN)) return 0
+  let cleaned = 0
+  const failed: string[] = []
+  fs.mkdirSync(dirs.backups, { recursive: true })
+  for (const f of fs.readdirSync(dirs.backups).filter(isBackupFile)) {
+    try { if (await cleanBackupFile(path.join(dirs.backups, f))) cleaned++ } catch (e: any) { failed.push(`${f}: ${e?.message ?? e}`) }
+  }
+  if (r2Configured()) {
+    const work = fs.mkdtempSync(path.join(dirs.backups, 'r2-'))
+    try {
+      for (const key of (await r2List('backups/')).filter(isBackupFile)) {
+        const file = path.join(work, path.basename(key))
+        try {
+          await pipeline(await r2Get(key), fs.createWriteStream(file))
+          if (await cleanBackupFile(file)) { await r2Put(key, fs.readFileSync(file)); cleaned++ }
+        } catch (e: any) { failed.push(`${key}: ${e?.message ?? e}`) } finally { fs.rmSync(file, { force: true }) }
+      }
+    } catch (e: any) { failed.push(`Cloudflare R2: ${e?.message ?? e}`) } finally { fs.rmSync(work, { recursive: true, force: true }) }
+  }
+  if (!failed.length) q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, BACKUPS_CLEAN, JSON.stringify(nowIso()), nowIso())
+  if (cleaned || failed.length) logIntegration('backup', 'vault-numbers', !failed.length, failed.length ? `Vault numbers could not be removed from: ${failed.join('; ').slice(0, 800)}` : `Vault numbers removed from ${cleaned} backups`)
+  return cleaned
+}
 
 /** Upserts a batch of CRM vault properties inside a transaction (encrypts the email at rest; phone numbers are not kept). */
 export function upsertVaultProperties(rows: RawVaultPropertyInput[]): { inserted: number; updated: number; total: number } {

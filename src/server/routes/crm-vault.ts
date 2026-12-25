@@ -107,7 +107,7 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
       .send(img)
   })
   app.delete('/api/handover/docs/:id', async (req) => deleteDoc(req.user!, Number((req.params as any).id)))
-  // Owner/Admin upload. Fields (kind, staff_email, contains_contacts) apply only to file names the system does not recognise.
+  // Owner/Admin upload. Fields (kind, staff_email) apply only to file names the system does not recognise.
   app.post('/api/handover/docs', async (req) => {
     if (!isTopCustodian(req.user)) throw forbidden('Only the Owner or the Admin can upload handover documents.')
     if (!req.isMultipart()) throw bad('Expected a multipart upload')
@@ -141,7 +141,7 @@ export default async function crmVaultRoutes(app: FastifyInstance) {
     const kind = (DOC_KINDS as readonly string[]).includes(fields.kind) ? (fields.kind as (typeof DOC_KINDS)[number]) : undefined
     const results = []
     for (const f of saved) {
-      try { results.push({ ok: true, ...(await addDoc(req.user!, f, { kind, staff_email: fields.staff_email || null, contains_contacts: fields.contains_contacts === 'true', title: fields.title })) }) }
+      try { results.push({ ok: true, ...(await addDoc(req.user!, f, { kind, staff_email: fields.staff_email || null, title: fields.title })) }) }
       catch (e: any) { results.push({ ok: false, name: f.name, error: e?.message ?? String(e) }) }
     }
     return { results }

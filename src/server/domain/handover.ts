@@ -46,15 +46,13 @@ function resolveContainedUpload(relPath: string, mustExist = true): { rootReal: 
  *   2. With Manager    – Owner/Admin release a desk (or everything) to the Operations Manager.
  *   3. Staff           – the Manager dispatches leads with a masking policy (CRM Vault assign) and
  *                        releases each personal document to its named staff member.
- * Documents that carry client phone numbers (calling booklets) never leave management:
- * staff receive those leads only through the masked CRM Vault queue.
+ * Calling booklets carry client phone numbers, so the OS does not keep them (Owner's order, December 2026).
  */
-export const DOC_KINDS = ['Personal Playbook', 'Field Guide', 'Calling Booklet', 'Roster Index', 'Other'] as const
+export const DOC_KINDS = ['Personal Playbook', 'Field Guide', 'Roster Index', 'Other'] as const
 export interface HandoverDocMeta {
   title: string
   kind: (typeof DOC_KINDS)[number]
   staff_email: string | null
-  contains_contacts: boolean
 }
 
 function staffEmail(name: string): string | null {
@@ -62,13 +60,12 @@ function staffEmail(name: string): string | null {
   return SWK_STAFF_ACCOUNTS.find(a => a.email.split('@')[0] === first)?.email ?? null
 }
 
-/** Recognises SWK file names (SWK_Playbook_<Name>_..., SWK_<Name>.pdf, NN_<Name>_..._Calling_Booklet.pdf …). */
+/** Recognises SWK file names (SWK_Playbook_<Name>_..., SWK_<Name>.pdf …). */
 export function guessDocMeta(name: string): HandoverDocMeta | null {
   let m: RegExpMatchArray | null
-  if ((m = name.match(/^SWK_Playbook_(Muhammad_)?([A-Za-z]+)_(.+)\.pdf$/i))) return { title: `Personal Playbook – ${m[2]}: ${m[3].replace(/_/g, ' ')}`, kind: 'Personal Playbook', staff_email: staffEmail(m[2]), contains_contacts: false }
-  if ((m = name.match(/^SWK_([A-Za-z]+)\.pdf$/i))) return { title: `Field Guide – ${m[1]}`, kind: 'Field Guide', staff_email: staffEmail(m[1]), contains_contacts: false }
-  if ((m = name.match(/^\d\d_([A-Za-z]+)(_Shabbir)?_Ejari_30D_60D_Leasing_Calling_Booklet\.pdf$/i))) return { title: `Ejari 0–60D Calling Booklet – ${m[1]}`, kind: 'Calling Booklet', staff_email: staffEmail(m[1]), contains_contacts: true }
-  if (/^00_SWK_7_Desks_.*Master_Roster_Index\.xlsx$/i.test(name)) return { title: '7 Desks Master Roster Index', kind: 'Roster Index', staff_email: null, contains_contacts: false }
+  if ((m = name.match(/^SWK_Playbook_(Muhammad_)?([A-Za-z]+)_(.+)\.pdf$/i))) return { title: `Personal Playbook – ${m[2]}: ${m[3].replace(/_/g, ' ')}`, kind: 'Personal Playbook', staff_email: staffEmail(m[2]) }
+  if ((m = name.match(/^SWK_([A-Za-z]+)\.pdf$/i))) return { title: `Field Guide – ${m[1]}`, kind: 'Field Guide', staff_email: staffEmail(m[1]) }
+  if (/^00_SWK_7_Desks_.*Master_Roster_Index\.xlsx$/i.test(name)) return { title: '7 Desks Master Roster Index', kind: 'Roster Index', staff_email: null }
   return null
 }
 
@@ -179,15 +176,16 @@ export async function addDoc(u: SessionUser, file: { name: string; stored: strin
     if (!pdf && !xlsx) throw bad(`${file.name}: only PDF and Excel (.xlsx) files are supported.`)
     // Dialer workbooks are not stored: their leads are already in the CRM Vault.
     if (/_Dialer_(Workbook|Master)\./i.test(file.name)) throw bad(`${file.name}: dialer workbooks are not stored. Their leads are already in the CRM Vault.`)
+    if (/Calling_Booklet\./i.test(file.name)) throw bad(`${file.name}: calling booklets hold client phone numbers, and the OS no longer keeps them.`)
     const fileBuf = fs.readFileSync(full)
     const head = fileBuf.subarray(0, 4).toString('latin1')
     if (pdf ? head !== '%PDF' : !head.startsWith('PK')) throw bad(`${file.name} is not a valid ${pdf ? 'PDF' : 'Excel'} file.`)
-    const meta = guessDocMeta(file.name) ?? (fallback.kind ? { title: fallback.title || file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' '), kind: fallback.kind, staff_email: fallback.staff_email || null, contains_contacts: !!fallback.contains_contacts || fallback.kind === 'Calling Booklet' } : null)
+    const meta = guessDocMeta(file.name) ?? (fallback.kind ? { title: fallback.title || file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' '), kind: fallback.kind, staff_email: fallback.staff_email || null } : null)
     if (!meta) throw bad(`${file.name}: file name not recognised. Choose the document type and staff member, then upload it again.`)
     const size = fileBuf.length
     const sha256 = crypto.createHash('sha256').update(fileBuf).digest('hex')
     const pageNames: string[] = []
-    if (pdf && !meta.contains_contacts) {
+    if (pdf) {
       // Staff see these page images, exactly as issued; the PDF itself stays with management.
       const rel = path.join(path.dirname(file.stored), crypto.randomBytes(8).toString('hex'))
       const resolvedPages = resolveContainedUpload(rel, false).full
@@ -210,8 +208,8 @@ export async function addDoc(u: SessionUser, file: { name: string; stored: strin
     created[0] = stored
     const old = q.get<any>(`SELECT id, stored_name, page_names FROM custody_documents WHERE name = ?`, file.name)
     const now = nowIso()
-    if (old) q.run(`UPDATE custody_documents SET title = ?, kind = ?, staff_email = ?, contains_contacts = ?, mime = ?, size = ?, sha256 = ?, stored_name = ?, page_names = ?, stage = 'Admin Custody', recipient_user_id = NULL, manager_released_at = NULL, manager_released_by = NULL, staff_released_at = NULL, staff_released_by = NULL, updated_at = ? WHERE id = ?`, meta.title, meta.kind, meta.staff_email, meta.contains_contacts ? 1 : 0, file.mime, size, sha256, stored, JSON.stringify(pageNames), now, old.id)
-    else q.run(`INSERT INTO custody_documents(name, title, kind, staff_email, contains_contacts, mime, size, sha256, bundle_offset, stored_name, page_names, stage, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,0,?,?,'Admin Custody',?,?)`, file.name, meta.title, meta.kind, meta.staff_email, meta.contains_contacts ? 1 : 0, file.mime, size, sha256, stored, JSON.stringify(pageNames), now, now)
+    if (old) q.run(`UPDATE custody_documents SET title = ?, kind = ?, staff_email = ?, mime = ?, size = ?, sha256 = ?, stored_name = ?, page_names = ?, stage = 'Admin Custody', recipient_user_id = NULL, manager_released_at = NULL, manager_released_by = NULL, staff_released_at = NULL, staff_released_by = NULL, updated_at = ? WHERE id = ?`, meta.title, meta.kind, meta.staff_email, file.mime, size, sha256, stored, JSON.stringify(pageNames), now, old.id)
+    else q.run(`INSERT INTO custody_documents(name, title, kind, staff_email, mime, size, sha256, bundle_offset, stored_name, page_names, stage, created_at, updated_at) VALUES (?,?,?,?,?,?,?,0,?,?,'Admin Custody',?,?)`, file.name, meta.title, meta.kind, meta.staff_email, file.mime, size, sha256, stored, JSON.stringify(pageNames), now, now)
     if (old) await removeDocFiles(old)
     audit(u, 'upload', meta.title, { name: file.name, pages: pageNames.length })
     return { name: file.name, title: meta.title, kind: meta.kind, staff_email: meta.staff_email, pages: pageNames.length, replaced: !!old }
@@ -225,6 +223,13 @@ export async function addDoc(u: SessionUser, file: { name: string; stored: strin
 async function removeDocFiles(d: { stored_name?: string | null; page_names?: string | null }) {
   const names = [d.stored_name, ...safeParsePages(d.page_names)].filter(Boolean) as string[]
   await Promise.all(names.map(n => removeStored(n)))
+}
+
+/** Calling booklets hold client phone numbers: any that are still stored go, with their files. Runs at every start, so an old backup cannot bring them back. */
+export async function deleteCallingBooklets(): Promise<number> {
+  const old = q.all<any>(`SELECT id, title, stored_name, page_names FROM custody_documents WHERE contains_contacts = 1 OR kind = 'Calling Booklet'`)
+  for (const d of old) { await removeDocFiles(d); q.run(`DELETE FROM custody_documents WHERE id = ?`, d.id) }
+  return old.length
 }
 
 /** Owner/Admin: delete a document and its stored files. */

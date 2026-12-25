@@ -59,6 +59,7 @@ async function run() {
     listAgentAssignedProperties,
     initiateMaskedBridgeCall,
     clearVaultNumbers,
+    cleanVaultNumbersInBackups,
   } = await import('../src/server/domain/crm-vault')
 
   try {
@@ -110,6 +111,42 @@ async function run() {
   assert.equal(cleared.closing_strategy_playbook, 'Call (number removed) or (number removed) about permit 7119571234')
   assert.deepEqual(JSON.parse(cleared.extra_json), { contact: '(number removed)', doors_held: 3 })
   assert.equal(clearVaultNumbers(), 0)
+
+  // The numbers also go out of the backups on the server, SQLite copies and PostgreSQL snapshots; the rest of a backup stays
+  const { dirs } = await import('../src/server/config')
+  const { default: Database } = await import('better-sqlite3')
+  const zlib = await import('node:zlib')
+  const oldDb = path.join(dirs.backups, 'swk-daily-old.db'), oldGz = path.join(dirs.backups, 'swk-daily-old.json.gz'), before = new Date('2026-11-01T00:00:00Z')
+  fs.mkdirSync(dirs.backups, { recursive: true })
+  const d = new Database(oldDb)
+  d.exec(`CREATE TABLE crm_vault_properties(id INTEGER PRIMARY KEY, owner_name TEXT, direct_mobile_enc TEXT, direct_mobile_masked TEXT, direct_mobile_hash TEXT, secondary_phone_enc TEXT, secondary_phone_masked TEXT, closing_strategy_playbook TEXT, extra_json TEXT);
+    CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT); INSERT INTO users(name) VALUES ('Kept');
+    INSERT INTO crm_vault_properties VALUES (1, 'Owner Kept', 'SECRETNUMBER', 'x', 'y', NULL, NULL, 'Call 0507701001', NULL)`)
+  d.close()
+  fs.writeFileSync(oldGz, zlib.gzipSync(`${JSON.stringify({ t: 'crm_vault_properties', r: { id: 1, owner_name: 'Owner Kept', direct_mobile_enc: 'SECRETNUMBER', closing_strategy_playbook: 'Call 0507701001', extra_json: null } })}\n${JSON.stringify({ t: 'users', r: { id: 1, name: 'Kept', phone: '0507701001' } })}\n`))
+  for (const f of [oldDb, oldGz]) fs.utimesSync(f, before, before)
+  assert.equal(await cleanVaultNumbersInBackups(), 2)
+  assert.equal(await cleanVaultNumbersInBackups(), 0, 'One clean-up is enough: later backups are made without numbers')
+  assert.ok(!/SECRETNUMBER|0507701001/.test(fs.readFileSync(oldDb, 'latin1')), 'Nothing readable is left in the file')
+  const od = new Database(oldDb, { readonly: true })
+  assert.deepEqual(od.prepare('SELECT owner_name, direct_mobile_enc, closing_strategy_playbook FROM crm_vault_properties').get(), { owner_name: 'Owner Kept', direct_mobile_enc: null, closing_strategy_playbook: 'Call (number removed)' })
+  assert.equal((od.prepare('SELECT name FROM users').get() as any).name, 'Kept')
+  od.close()
+  const lines = zlib.gunzipSync(fs.readFileSync(oldGz)).toString().trim().split('\n').map(l => JSON.parse(l))
+  assert.deepEqual(lines[0].r, { id: 1, owner_name: 'Owner Kept', direct_mobile_enc: null, closing_strategy_playbook: 'Call (number removed)', extra_json: null })
+  assert.equal(lines[1].r.phone, '0507701001', 'Only the vault is changed')
+  assert.equal(fs.statSync(oldDb).mtimeMs, before.getTime(), 'The age of a backup stays, so the oldest still goes first')
+
+  // Calling booklets hold client numbers: stored ones go with their files, new ones are refused
+  const { addDoc, deleteCallingBooklets } = await import('../src/server/domain/handover')
+  fs.writeFileSync(path.join(dirs.uploads, 'booklet.pdf'), '%PDF-old')
+  q.run(`INSERT INTO custody_documents(name, title, kind, contains_contacts, mime, size, stored_name, page_names, stage, created_at, updated_at, bundle_offset, sha256) VALUES ('01_Fareed_Ejari_Calling_Booklet.pdf','Calling Booklet – Fareed','Calling Booklet',1,'application/pdf',8,'booklet.pdf','[]','Admin Custody','2026-11-01','2026-11-01',0,'x')`)
+  assert.equal(await deleteCallingBooklets(), 1)
+  assert.ok(!fs.existsSync(path.join(dirs.uploads, 'booklet.pdf')))
+  assert.equal(q.val(`SELECT COUNT(*) FROM custody_documents`), 0)
+  fs.writeFileSync(path.join(dirs.uploads, 'new.pdf'), '%PDF-new')
+  await assert.rejects(addDoc(admin, { name: '01_Fareed_Ejari_60D_Calling_Booklet.pdf', stored: 'new.pdf', mime: 'application/pdf' }, {}), /no longer keeps/)
+  assert.ok(!fs.existsSync(path.join(dirs.uploads, 'new.pdf')))
 
   // 3. Verify Agents (Saifullah, Fareed, Shahid) CANNOT access Leadership Vault endpoints
   for (const agent of [saifullah, fareed, shahid]) {

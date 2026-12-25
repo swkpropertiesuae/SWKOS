@@ -68,7 +68,7 @@ def part10():
     o += chapter(33, 'Data and people controls', 'Client data is the business. Protect it from loss, from leaving staff and from careless sharing.', 10)
     o += checklist('Data & people checklist', [
         'Every delete request had a specific reason; patterns from one person were questioned.',
-        'Staff see client numbers only through the masked bridge; calling booklets never left management.',
+        'Staff see client numbers only through the masked bridge; no calling booklet is kept in the OS.',
         'Leavers: account deactivated, leads unassigned and phone device removed on their last day.',
         'Change history reviewed for unusual edits to price, commission or client name.',
         'Sign-in log: no repeated failed attempts on management accounts.',
