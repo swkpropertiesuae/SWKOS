@@ -73,6 +73,21 @@ const free = rows.find(r => !r.website_hold && r.website_approval_status === 'No
 assert.equal((await submitListingsForWebsite([free.id], owner)).count, 1, 'other listings can still be submitted')
 assert.equal(q.val<number>(`SELECT COUNT(*) FROM website_listings`), websiteBefore)
 
+// The old buy and rent listings of the first website import leave the public feed once; everything else stays.
+const { seedWebsiteContent, unpublishOldBuyRentListings, buildWebsiteExport } = await import('../src/server/website')
+q.run(`UPDATE website_listings SET deleted_at = '2026-12-26T00:00:00.000Z'`) // the import only runs on an empty table
+seedWebsiteContent()
+const clearRental = rows.find(r => !r.website_hold && r.website_approval_status === 'Not Submitted' && r.id !== free.id)!
+const laterSlug = (await ownerApproveWebsiteListing(clearRental.id, owner, { deployNow: false })).websiteListing.slug
+q.run(`UPDATE website_listings SET slug = '2-br-apartment-in-saleh-bin-lahej-building-341-al-barsha-109232-i5tnli' WHERE slug = ?`, laterSlug)
+const staffSlug = (await ownerApproveWebsiteListing(clear.id, owner, { deployNow: false })).websiteListing.slug
+assert.equal(unpublishOldBuyRentListings(), 45, 'the 44 of the import and the approved rental')
+assert.equal(unpublishOldBuyRentListings(), 0, 'runs once')
+const feed = buildWebsiteExport().listings as Record<string, any>[]
+assert.deepEqual(feed.filter(l => l.purpose !== 'off-plan').map(l => l.slug), [staffSlug], 'a rental approved by staff is not touched')
+assert.equal(feed.filter(l => l.purpose === 'off-plan').length, 13, 'off-plan stays')
+assert.equal(q.val(`SELECT website_approval_status FROM portal_listings WHERE id = ?`, clearRental.id), 'Not Submitted')
+
 const files = new Set(fs.readdirSync('public/media/units').map(f => f.replace(/\.webp$/, '')))
 const used = new Set(units.flatMap(u => u.photos))
 assert.deepEqual([...used].filter(p => !files.has(p)), [], 'every photo file is in the repository')

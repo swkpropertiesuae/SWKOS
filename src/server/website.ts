@@ -145,6 +145,24 @@ export function seedWebsiteContent() {
   q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, SEED_KEY, nowIso())
 }
 
+/**
+ * One-time, at the Owner's request (26 Dec 2026): takes the buy and rent listings of the first website import, and one
+ * rental approved from the inventory, off the public feed. They carry no verified DLD permit. They stay in Website Studio as hidden.
+ */
+export function unpublishOldBuyRentListings(): number {
+  const key = 'website:unpublish_buy_rent_v1'
+  if (q.val(`SELECT 1 FROM settings WHERE key = ?`, key)) return 0
+  const slugs = new Set((seedListings as Record<string, any>[]).filter(l => l.purpose !== 'off-plan').map(l => l.slug))
+  slugs.add('2-br-apartment-in-saleh-bin-lahej-building-341-al-barsha-109232-i5tnli')
+  const rows = q.all<{ id: number; slug: string }>(`SELECT id, slug FROM website_listings WHERE deleted_at IS NULL AND published = 1 AND purpose <> 'off-plan'`).filter(r => slugs.has(r.slug))
+  for (const r of rows) {
+    patchRecord(getDef('website_listings'), Number(r.id), { published: false }, SYSTEM_CTX)
+    for (const p of q.all<{ id: number }>(`SELECT id FROM portal_listings WHERE deleted_at IS NULL AND website_listing_id = ?`, r.id)) patchRecord(getDef('portal_listings'), Number(p.id), { website_approval_status: 'Not Submitted' }, SYSTEM_CTX)
+  }
+  q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, key, nowIso())
+  return rows.length
+}
+
 const fmtAed = (n: number) => (n >= 1_000_000 ? `AED ${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 0).replace(/\.?0+$/, '')}M` : `AED ${Math.round(n).toLocaleString('en-US')}`)
 
 /** Convert OS SwkTeamProfile rows into swkpropertiesuae.com's exact src/data/team.json shape. */
