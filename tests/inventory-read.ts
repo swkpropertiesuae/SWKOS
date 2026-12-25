@@ -128,6 +128,22 @@ same('Photo: every value is right or named', bad, [])
 check('Photo: most rows need no check at all', photo.l.not_read.length <= 12, photo.l.not_read.map(p => `${p.at} ${p.column} ${p.value} ${p.why}`))
 check('Photo: the place to check comes as a picture', !!(await photo.l.not_read.find(p => p.show)?.show?.())?.length)
 
+// ---------------------------------------------------------------- "Apartment" and "Available" are header words and also values
+{
+  const head = ['S.No', 'Project', 'Building', 'Unit No', 'Unit Type', 'BR', 'Size (Sq.Ft)', 'Price (AED)', 'View', 'Status']
+  const csv = (h: string[], rows: string[][]) => read(Buffer.from([h, ...rows].map(r => r.join(',')).join('\n')), 'list.csv')
+  for (const type of ['Apartment', 'Villa', 'Plot', 'Flat', 'Apt', 'Unit', 'Townhouse']) {
+    const { l } = await csv(head, [['1', 'Marina Gate', 'Tower A', '5001', type, '2', '1100', '2500000', 'Sea', 'Available'], ['2', 'Marina Gate', 'Tower A', '5002', type, '1', '800', '1500000', 'Sea', 'Sold']])
+    check(`A row with the type "${type}" is a unit, not a header`, l.units.map(u => `${u.unit_no}/${u.sale_price}/${u.area_sqft}/${u.status}`).join() === '5001/2500000/1100/Available,5002/1500000/800/Sold' && !l.not_read.length, l)
+  }
+  const tba = (await csv(['Unit', 'Type', 'Price', 'Status'], [['A-101', 'Apartment', 'TBA', 'Available'], ['A-102', 'Apartment', 'TBA', 'Available']])).l
+  check('Also when the row holds no plain number', tba.units.map(u => u.unit_no).join() === 'A-101,A-102', tba)
+  const two = (await csv(['Unit No', 'Type', 'Price', 'Status'], [['101', 'Apartment', '900000', 'Available'], ['Status', 'Villa', 'Price', 'View'], ['Available', 'V-7', '9000000', 'Park']])).l
+  check('A second table with other columns is still seen', two.units.map(u => `${u.unit_no}/${u.sale_price}`).join() === '101/900000,V-7/9000000', two)
+  const bare = readLooseLines([['1', 'Marina Gate', '101', 'Apartment', '800', '1500000'], ['2', 'Marina Gate', '102', 'Apartment', '900', '1600000'], ['3', 'Marina Gate', '103', 'Apartment', '700', '1400000']].map((r, i) => ({ at: `Row ${i + 1}`, cells: r.map(t => ({ t })) })))
+  check('Row numbers never pass as unit numbers unseen', bare.not_read.some(p => /row numbers/.test(p.why)), bare)
+}
+
 // ---------------------------------------------------------------- files that cannot be read say why
 check('Word 97 says what to do', /Save it as PDF/.test(await refused(Buffer.from('x'.repeat(20)), 'old.doc')))
 check('HEIC says what to do', /HEIC/.test(await refused(Buffer.from('\0\0\0\x18ftypheic' + '0'.repeat(20), 'latin1'), 'IMG_1.jpg')))

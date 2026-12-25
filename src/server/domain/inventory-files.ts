@@ -99,7 +99,7 @@ async function readWorkbook(buf: Buffer, name: string, out: FileRead) {
     }
     if (!rows.size) return
     const label = many ? `Sheet "${sheet}", row` : 'Row'
-    out.tables.push({ name: sheet, lines: [...rows.keys()].sort((a, b) => a - b).map(r => ({ at: `${label} ${r + 1}`, cells: Array.from(rows.get(r)!, c => c ?? { t: '' }) })) })
+    out.tables.push({ name: plain(sheet), lines: [...rows.keys()].sort((a, b) => a - b).map(r => ({ at: `${label} ${r + 1}`, cells: Array.from(rows.get(r)!, c => c ?? { t: '' }) })) })
     const hiddenRows = [...rows.keys()].filter(r => ws['!rows']?.[r]?.hidden).length
     if (hidden) out.notes.push(`${name}: the sheet "${sheet}" is hidden in the file. It was read too.`)
     if (hiddenRows) out.notes.push(`${name}${many ? `, sheet "${sheet}"` : ''}: ${hiddenRows} rows are hidden in the file (often by a filter). They were read too.`)

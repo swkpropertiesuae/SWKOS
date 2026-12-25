@@ -44,7 +44,7 @@ type Kind = Field | 'area_sqm' | 'rent_month'
 
 const ARABIC = '٠١٢٣٤٥٦٧٨٩'
 /** Arabic digits to 0-9, odd spaces to normal ones. */
-export const plain = (s: unknown) => String(s ?? '').replace(/[٠-٩]/g, d => String(ARABIC.indexOf(d))).replace(/[\u00a0\u2000-\u200f\u202f\ufeff]/g, ' ').replace(/[ \t]+/g, ' ').trim()
+export const plain = (s: unknown) => String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/[٠-٩]/g, d => String(ARABIC.indexOf(d))).replace(/[\u00a0\u2000-\u200f\u202f\ufeff]/g, ' ').replace(/[ \t]+/g, ' ').trim()
 const norm = (s: string) => plain(s).toLowerCase().replace(/[_\n\r/()[\]:*]+/g, ' ').replace(/[^a-z0-9#.²%\u0600-\u06ff ]+/g, ' ').replace(/\s+/g, ' ').trim()
 
 /** Header words developers and landlords use, with a weight: a specific name (Total Area, Asking Price) beats a general one (Area, Price). */
@@ -94,6 +94,8 @@ function columnsOf(cells: string[]): { map: Map<number, Kind>; weight: number; t
   const hits = cells.map(headerHit)
   const unitCol = hits.reduce((b, h, i) => (h?.kind === 'unit_no' && (b < 0 || h.weight > hits[b]!.weight) ? i : b), -1)
   if (unitCol < 0) return null
+  // "Apartment | Available" is also what the row of a unit says: a plain number in it (not a year) makes it a unit.
+  if (hits[unitCol]!.weight < 3 && cells.some(t => { const n = exactNumber(t); return n !== null && !(n >= 1990 && n <= 2100) })) return null
   const best = new Map<Kind, number>()
   const twins: [string, string][] = []
   hits.forEach((h, c) => {
@@ -217,14 +219,16 @@ export function readTables(tables: Table[], opts: ReadOptions = {}): ReadList {
     const lines = t.lines.filter(l => l.cells.some(c => c.t.trim()))
     out.lines_total += lines.length
     let cols: { map: Map<number, Kind>; names: string[]; hasStatus: boolean } | null = null
-    let title = ''
+    let title = '', unitCol = -1
     const skip = (l: Line, why: string) => out.left_out.push({ at: l.at, text: textOf(l).slice(0, 300), why })
 
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i]!, texts = l.cells.map(c => c.t)
       // ---- a header row, alone or together with the line under it ("Price" / "(AED)")
-      const own = columnsOf(texts)
-      const next = lines[i + 1]
+      // A number under the unit column is a unit, whatever words stand beside it ("A-101 | Apartment | TBA | Available").
+      const isUnit = unitCol >= 0 && /\d/.test(plain(texts[unitCol])) && !texts.some(t => { const h = headerHit(t); return h?.kind === 'unit_no' && h.weight === 3 })
+      const own = isUnit ? null : columnsOf(texts)
+      const next = isUnit ? undefined : lines[i + 1]
       const under = next && !next.cells.some(c => /\d/.test(c.t.replace(/m2|ft2/gi, ''))) && !columnsOf(next.cells.map(c => c.t)) ? next : null
       const both = under ? Array.from({ length: Math.max(texts.length, under.cells.length) }, (_, c) => [texts[c], under.cells[c]?.t].filter((x, k, a) => x && a.indexOf(x) === k).join(' ')) : null
       const joined = both ? columnsOf(both) : null
@@ -234,6 +238,7 @@ export function readTables(tables: Table[], opts: ReadOptions = {}): ReadList {
         dropWrongColumns(pick.map, lines.slice(i + (pick === joined ? 2 : 1)))
         if (opts.offered === 'Rent' && ![...pick.map.values()].some(k => k === 'rent_annual' || k === 'rent_month')) for (const [c, k] of pick.map) if (k === 'sale_price' && headerHit(names[c]!)!.weight < 3) pick.map.set(c, 'rent_annual')
         cols = { map: pick.map, names, hasStatus: [...pick.map.values()].includes('status') }
+        unitCol = [...pick.map].find(([, k]) => k === 'unit_no')![0]
         for (const [a, b] of pick.twins) note(`Two columns say nearly the same: "${a}" and "${b}". "${[...pick.map.keys()].includes(texts.indexOf(b)) ? b : a}" is used; the other one is kept in the details of each unit.`)
         for (const [c, k] of pick.map) if (k === 'area_sqft' && headerHit(names[c]!)!.weight < 2) note(`The column "${names[c]}" does not say sq ft or sq m. It was read as sq ft.`)
         names.forEach((n, c) => { if (n.trim() && !out.columns.some(x => x.name === n.trim())) out.columns.push({ name: n.trim(), as: pick.map.has(c) ? LABEL[pick.map.get(c)!] : SERIAL.test(norm(n)) ? 'Row number' : 'Kept in the details' }) })
@@ -250,7 +255,6 @@ export function readTables(tables: Table[], opts: ReadOptions = {}): ReadList {
         continue
       }
       // ---- lines without a unit number
-      const unitCol = [...cols.map].find(([, k]) => k === 'unit_no')![0]
       const uc = l.cells[unitCol]
       if (l.bad) { out.not_read.push({ at: l.at, unit: null, unit_no: plain(uc?.t).slice(0, 40), column: 'Row', value: textOf(l).slice(0, 300), why: l.bad }); continue }
       const unitText = plain(uc?.t).slice(0, 60)
@@ -418,5 +422,7 @@ export function readLooseLines(lines: Line[], opts: ReadOptions = {}): ReadList 
     if (title) u.project = title
     out.units.push(u)
   }
+  // "1 Marina Gate 101 ...": 1, 2, 3 in order are nearly always the row numbers of a list without column names.
+  if (out.units.length > 1 && out.units.every((u, i) => u.unit_no === String(i + 1))) out.not_read.unshift({ at: out.units[0]!.at, unit: null, column: 'Unit', value: `1 to ${out.units.length}`, why: 'These look like row numbers, not unit numbers. Add a first line with the column names, for example "Unit No", and upload the list again' })
   return out
 }

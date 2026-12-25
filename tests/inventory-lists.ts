@@ -176,10 +176,42 @@ check('A list in use cannot', (await call(owner, 'POST', `/api/inventory-lists/$
 const file = await app.inject({ url: `/api/inventory-lists/files/${l1.files[0].id}`, headers: owner })
 check('The uploaded file stays available to the managers only', file.statusCode === 200 && file.rawPayload.equals(first) && (await app.inject({ url: `/api/inventory-lists/files/${l1.files[0].id}`, headers: staff })).statusCode === 403 && (await app.inject({ url: `/api/files/${l1.files[0].id}/download`, headers: staff })).statusCode === 403)
 
+// ---------------------------------------------------------------- a file store that does not answer
+{
+  const { setSettings } = await import('../src/server/settings'), before = Number(q.val(`SELECT COUNT(*) FROM inventory_lists`))
+  process.env.R2_ENDPOINT = 'http://127.0.0.1:9'
+  setSettings({ storage_provider: 'r2', r2_account_id: 'a'.repeat(32), r2_access_key_id: 'x', r2_secret_access_key: 'y', r2_bucket: 'z' })
+  const r = await upload(owner, [{ name: 'a.csv', body: 'Unit No,Price\n1,2' }], { source_name: 'Test Dev' })
+  setSettings({ storage_provider: 'local' })
+  check('A file that cannot be stored says so, and leaves nothing behind', r.code === 500 && /Cloudflare R2/.test(r.body.error) && Number(q.val(`SELECT COUNT(*) FROM inventory_lists`)) === before, r)
+}
+
 // ---------------------------------------------------------------- permits that only stand on an advert
 const { insertRow, getDef } = await import('../src/server/engine')
 insertRow(getDef('portal_listings'), { portal: 'Bayut', title: 'Old advert', reference: 'OLD-1', permit_no: '7199 887 766', status: 'Live', purpose: 'Rent' })
 check('A permit number on an advert becomes a permit once', permitsFromAdverts() === 1 && permitsFromAdverts() === 0 && q.val(`SELECT purpose FROM trakheesi_permits WHERE permit_no = '7199 887 766'`) === 'Rent')
+
+// ---------------------------------------------------------------- a long list, with what old Excel systems leave in the cells
+{
+  const { mainDb } = await import('../src/server/db')
+  const csv = (price: number, n = 300) => ['Unit No,Project,Price AED,Size sq ft,Status,Remarks', ...Array.from({ length: n }, (_, i) => `${2000 + i},Long\u0000 Tower,${price + i},700,Available,a\u0000b`)].join('\n')
+  const use = async (price: number, n?: number) => {
+    const up = await upload(owner, [{ name: 'long.csv', body: csv(price, n) }], { source_name: 'Long List Dev' }), l = await ready(up.body.id)
+    const real = mainDb.prepare; let calls = 0
+    mainDb.prepare = function (this: any, sql: string) { calls++; return real.call(this, sql) } as any
+    const r = await apply(up.body.id, { buildings: l.buildings.map((b: any) => ({ name: b.name, property_id: b.property_id, new_title: b.new_title })), checked: [] }).finally(() => { mainDb.prepare = real })
+    return { ...r, calls }
+  }
+  const made = await use(1_000_000), u = unitOf('2000'), history = () => q.all<any>(`SELECT action, changes FROM audit_log WHERE entity = 'units' AND record_id = ? ORDER BY id`, unitOf('2000').id)
+  check('Zero characters inside cells do not stop a list', made.code === 200 && made.body.created === 300, made)
+  check('and are not stored', q.val(`SELECT title FROM properties WHERE id = ?`, u.property_id) === 'Long Tower' && JSON.parse(u.list_details_json).Remarks === 'ab', u)
+  check('300 new units take few trips to the database', made.calls < 150, made.calls)
+  const again = await use(1_000_000)
+  check('The same list again changes nothing', again.body.unchanged === 300 && again.calls < 150 && history().length === 1, again)
+  const dearer = await use(1_100_000, 299)
+  check('New prices are saved with their history, and the missing unit is closed', dearer.body.changed === 299 && dearer.body.closed === 1 && Number(unitOf('2000').sale_price) === 110_000_000 && JSON.stringify(JSON.parse(history()[1].changes).sale_price) === '[1000000,1100000]' && unitOf('2299').status === 'Sold', dearer)
+  check('with about one trip for each changed unit', dearer.calls < 500, dearer.calls)
+}
 
 // ---------------------------------------------------------------- clearing the business data
 const { resetBusinessData } = await import('../src/server/domain/business-data')

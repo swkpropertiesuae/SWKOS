@@ -66,7 +66,8 @@ export class PgDatabase {
   readonly kind = 'pg'
   constructor(readonly schema: string) {}
   private enter(c: PgConn) { if (c.activeSchema !== this.schema) { c.call(`SET search_path TO ${ident(this.schema)}, public`, [], true); c.activeSchema = this.schema } }
-  query(sql: string, params: any[] = []) { const c = conn(); this.enter(c); return c.call(tr(sql), params.map(p => (typeof p === 'number' && Number.isNaN(p) ? null : p))) }
+  /** PostgreSQL refuses a zero character inside a text, which old Excel systems and copied PDFs do contain. */
+  query(sql: string, params: any[] = []) { const c = conn(); this.enter(c); return c.call(tr(sql), params.map(p => (typeof p === 'number' && Number.isNaN(p) ? null : typeof p === 'string' && p.includes('\0') ? p.replaceAll('\0', '') : p))) }
   exec(sql: string) { const c = conn(); this.enter(c); c.call(sql, [], true) }
   pragma() { return [] }
   get inTransaction() { const c = conn(); return c.depth > 0 && c.txSchema === this.schema }

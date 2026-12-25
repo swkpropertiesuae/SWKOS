@@ -7,7 +7,7 @@ import { dirs } from '../config'
 import { emitChange } from '../changefeed'
 import { q } from '../db'
 import { createRecord, getDef, insertRow, patchRecord } from '../engine'
-import { persistUpload, removeStored } from '../integrations/storage'
+import { persistUpload, removeStored, useR2 } from '../integrations/storage'
 import { isAdminSwkUser, isManagerSwkUser, isOwnerSwkUser } from '../staff-access'
 import { bad, forbidden, HttpError, notFound, todayStr } from '../util'
 import { applyList, availableUnits, INVENTORY_ACCEPT, listForCheck, listRows, OPEN, previewList, startReading, type StockQuery } from '../domain/inventory-lists'
@@ -94,7 +94,12 @@ export default async function (app: FastifyInstance) {
         stored.push({ name: x.name, stored: rel, size: x.buf.length, mime })
         stored.at(-1)!.stored = await persistUpload(rel, mime)
       }
-    } catch (e) { await Promise.all(stored.map(s => removeStored(s.stored))); throw e }
+    } catch (e: any) {
+      await Promise.all(stored.map(s => removeStored(s.stored)))
+      if (e instanceof HttpError) throw e
+      console.error('inventory list upload', e)
+      throw new HttpError(500, `The file could not be stored: ${e?.code === 'ENOSPC' ? 'the disk of the server is full' : useR2() ? `Cloudflare R2 did not take it (${e?.name ?? 'no answer'})` : `the server could not write it (${e?.code ?? 'unknown reason'})`}. Nothing was added. Tell the Admin.`)
+    }
     const list = createRecord(getDef('inventory_lists'), { ...f, full_list: f.full_list === 'yes', status: 'Reading', file_names: stored.map(s => s.name).join(', ').slice(0, 400), uploaded_by: u.id }, { ...req.ctx, system: true })
     for (const s of stored) insertRow(getDef('attachments'), { file_name: s.name, stored_name: s.stored, size: s.size, mime: s.mime, category: 'Inventory list', link_entity: 'inventory_lists', link_id: list.id, link_label: f.source_name, doc_version: 1 }, req.ctx)
     emitChange('inventory_lists', 'properties', Number(list.id), 'create', u.id)

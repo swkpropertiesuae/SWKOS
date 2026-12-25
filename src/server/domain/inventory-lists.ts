@@ -5,7 +5,7 @@
  * and closed units with a permit or a live advert raise an alert (see permits.ts).
  */
 import { q, tx } from '../db'
-import { createRecord, getDef, patchRecord, SYSTEM_CTX, type Ctx } from '../engine'
+import { changeRecords, createRecord, createRecords, getDef, patchRecord, recordsSaved, SYSTEM_CTX, type Ctx, type SavedRecord } from '../engine'
 import { emitChange } from '../changefeed'
 import { aiConfigured, chat } from '../ai/llm'
 import { openStored } from '../integrations/storage'
@@ -142,7 +142,7 @@ export function buildingsOf(list: any, units: ReadUnit[]): Building[] {
 const UNIT_FIELDS = ['bedrooms', 'unit_type', 'area_sqft', 'sale_price', 'rent_annual', 'service_charge_annual', 'status', 'floor_no', 'view'] as const
 const MONEY = new Set<string>(['sale_price', 'rent_annual', 'service_charge_annual'])
 interface OsUnit { id: number; unit_no: string; property_id: number; status: string; owner_id: number | null; inventory_list_id: number | null; [k: string]: any }
-const osUnits = (where: string, ...args: any[]): OsUnit[] => q.all<any>(`SELECT id, unit_no, property_id, status, owner_id, inventory_list_id, ${UNIT_FIELDS.filter(f => f !== 'status').join(', ')} FROM units WHERE deleted_at IS NULL AND ${where}`, ...args)
+const osUnits = (where: string, ...args: any[]): OsUnit[] => q.all<any>(`SELECT id, unit_no, property_id, status, owner_id, inventory_list_id, list_details_json, list_private_json, ${UNIT_FIELDS.filter(f => f !== 'status').join(', ')} FROM units WHERE deleted_at IS NULL AND ${where}`, ...args)
   .map(u => ({ ...u, id: Number(u.id), property_id: Number(u.property_id), ...Object.fromEntries([...MONEY].map(f => [f, u[f] == null ? null : fromCents(u[f])])) }))
 
 export interface PlanInput { units: ReadUnit[]; place: Map<string, number | null> }
@@ -287,23 +287,34 @@ export function applyList(ctx: Ctx, id: number, b: ApplyInput) {
     const plan = planList(list, { units, place })
     for (const a of plan.absent) if (!b.absent[String(a.property_id)]) throw bad(`${a.project} was on the last list of ${list.source_name} but is not on this one. Say if its ${a.units} open unit${a.units === 1 ? ' is' : 's are'} gone.`)
 
-    const closed: UnitClosed[] = [], back: number[] = []
-    let created = 0, changed = 0
+    // Units are saved in blocks: one by one, a list of 1,400 units took longer than the 100 seconds Cloudflare waits.
+    const closed: UnitClosed[] = [], back: number[] = [], saved: SavedRecord[] = [], fresh: Record<string, unknown>[] = [], same: number[] = []
+    const changes = new Map(plan.changed.map(c => [c.id, c.changes]))
     units.forEach((u, i) => {
-      const { open: pub, closed: priv } = details(u.more), cur = plan.found.get(i), status = u.status ?? 'Available'
-      const values: Record<string, unknown> = { inventory_list_id: id, list_details_json: Object.keys(pub).length ? pub : null, status }
+      const { open: pub, closed: priv } = details(u.more), cur = plan.found.get(i)
+      const values: Record<string, unknown> = { inventory_list_id: id, list_details_json: Object.keys(pub).length ? pub : null, list_private_json: Object.keys(priv).length ? priv : null, status: u.status ?? 'Available' }
       for (const f of UNIT_FIELDS) if (f !== 'status' && u[f] !== undefined && u[f] !== null && u[f] !== '') values[f] = u[f]
-      let unitId = cur?.id
-      if (cur) { patchRecord(def, cur.id, values, sys); if (plan.changed.some(c => c.id === cur.id)) changed++ }
-      else { unitId = Number(createRecord(def, { unit_no: u.unit_no, property_id: place.get(u.project ?? ''), unit_type: 'Residential', ...values }, sys).id); created++ }
-      q.run(`UPDATE units SET list_private_json = ? WHERE id = ?`, Object.keys(priv).length ? JSON.stringify(priv) : null, unitId)
-      if (status === 'Available') back.push(unitId!)
-      else closed.push({ unit_id: unitId!, reason: `The new list of ${list.received_date} shows it as ${status}` })
+      if (!cur) return void fresh.push({ unit_no: u.unit_no, property_id: place.get(u.project ?? ''), unit_type: 'Residential', ...values })
+      const diff = changes.get(cur.id)
+      if (diff) saved.push({ id: cur.id, label: cur.unit_no, action: 'update', changes: diff })
+      if (diff || ['list_details_json', 'list_private_json'].some(k => (values[k] ? JSON.stringify(values[k]) : null) !== (cur[k] ?? null))) changeRecords(def, [cur.id], values, sys)
+      else same.push(cur.id)
+    })
+    createRecords(def, fresh, sys)
+    changeRecords(def, same, { inventory_list_id: id }, sys)
+    const ids = new Map(q.all<any>(`SELECT id, unit_no, property_id FROM units WHERE deleted_at IS NULL AND inventory_list_id = ?`, id).map(x => [`${x.property_id}|${unitKey(x.unit_no)}`, Number(x.id)]))
+    units.forEach((u, i) => {
+      const unit_id = ids.get(`${place.get(u.project ?? '')}|${unitKey(u.unit_no)}`)!, status = u.status ?? 'Available'
+      if (!plan.found.has(i)) saved.push({ id: unit_id, label: u.unit_no, action: 'create', changes: null })
+      if (status === 'Available') back.push(unit_id)
+      else closed.push({ unit_id, reason: `The new list of ${list.received_date} shows it as ${status}` })
     })
     const keep = new Set(b.keep_units ?? [])
-    const gone = [...plan.gone.filter(g => b.gone !== 'keep' && !keep.has(g.id)).map(g => g.id)]
-    for (const a of plan.absent) if (b.absent[String(a.property_id)] === 'closed') gone.push(...osUnits(`property_id = ? AND status IN (${OPEN.map(s => `'${s}'`).join(',')}) AND inventory_list_id IS NOT NULL`, a.property_id).filter(u => sameSender(list).some(l => Number(l.id) === Number(u.inventory_list_id))).map(u => u.id))
-    for (const g of gone) { patchRecord(def, g, { status: b.gone === 'keep' ? (list.offered === 'Rent' ? 'Rented' : 'Sold') : b.gone }, sys); closed.push({ unit_id: g, reason: `It is not on the new list of ${list.received_date}` }) }
+    const gone: { id: number; unit_no: string; status: string }[] = plan.gone.filter(g => b.gone !== 'keep' && !keep.has(g.id)), mine = new Set(sameSender(list).map(l => Number(l.id)))
+    for (const a of plan.absent) if (b.absent[String(a.property_id)] === 'closed') gone.push(...osUnits(`property_id = ? AND status IN (${OPEN.map(s => `'${s}'`).join(',')}) AND inventory_list_id IS NOT NULL`, a.property_id).filter(u => mine.has(Number(u.inventory_list_id))))
+    const status = b.gone === 'keep' ? (list.offered === 'Rent' ? 'Rented' : 'Sold') : b.gone
+    changeRecords(def, gone.map(g => g.id), { status }, sys)
+    for (const g of gone) { saved.push({ id: g.id, label: g.unit_no, action: 'update', changes: { status: [g.status, status] } }); closed.push({ unit_id: g.id, reason: `It is not on the new list of ${list.received_date}` }) }
 
     for (const pid of new Set([...place.values(), ...plan.absent.map(a => a.property_id)])) {
       if (!pid) continue
@@ -312,9 +323,11 @@ export function applyList(ctx: Ctx, id: number, b: ApplyInput) {
     }
     if (Number(list.full_list)) for (const l of sameSender(list)) if (l.status === 'In use') patchRecord(getDef('inventory_lists'), Number(l.id), { status: 'Replaced' }, sys)
     saveJson(id, 'buildings_json', Object.fromEntries(place))
-    patchRecord(getDef('inventory_lists'), id, { status: 'In use', applied_at: nowIso(), applied_by: ctx.user?.id ?? null, units_new: created, units_changed: changed, units_closed: gone.length }, sys)
-    return { created, changed, closed_units: gone.length, unchanged: units.length - created - changed, closed, back }
+    patchRecord(getDef('inventory_lists'), id, { status: 'In use', applied_at: nowIso(), applied_by: ctx.user?.id ?? null, units_new: fresh.length, units_changed: changes.size, units_closed: gone.length }, sys)
+    recordsSaved(def, saved, sys)
+    return { created: fresh.length, changed: changes.size, closed_units: gone.length, unchanged: units.length - fresh.length - changes.size, closed, back }
   })
+  emitChange('units', 'properties', 0, 'update')
   unitsBack(result.back)
   const alerts = unitsClosed(result.closed, { id, source: list.source_name })
   return { created: result.created, changed: result.changed, closed: result.closed_units, unchanged: result.unchanged, alerts }
