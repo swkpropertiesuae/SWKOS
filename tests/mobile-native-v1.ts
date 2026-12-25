@@ -369,6 +369,16 @@ async function main() {
     const tracked = gpsList.json().visits.find((v: any) => v.id === visitId)
     assert.ok(tracked && Math.abs(tracked.start_lat - 25.1972) < 0.001 && Math.abs(tracked.last_lat - 25.2048) < 0.001, 'field visit must preserve distinct start_lat and last_lat')
 
+    // A visit nobody ends is closed by the server, also one from before the app sent the duty hours.
+    const { q } = await import('../src/server/db')
+    const { autoExpireFieldSessions } = await import('../src/server/routes/field-gps')
+    const visitRow = () => q.get<any>(`SELECT status, scheduled_start, scheduled_end FROM field_sessions WHERE id = ?`, Number(visitId))!
+    assert.ok(visitRow().scheduled_start && visitRow().scheduled_end > visitRow().scheduled_start, 'a visit from the app has its duty hours')
+    q.run(`UPDATE field_sessions SET scheduled_start = NULL, scheduled_end = NULL WHERE id = ?`, Number(visitId))
+    autoExpireFieldSessions(new Date(Date.now() + 13 * 3_600_000))
+    assert.equal(visitRow().status, 'Auto-Expired', 'an old visit without duty hours is closed too')
+    assert.equal(q.get(`SELECT 1 FROM staff_live_locations WHERE field_session_id = ?`, Number(visitId)), undefined, 'and its person is off the live map')
+
     const liveRatesAlias = await app.inject({ method: 'GET', url: '/api/v1/utilities/live-rates', headers: authHeaders })
     assert.equal(liveRatesAlias.statusCode, 200)
     assert.ok(Array.isArray(liveRatesAlias.json().banks))

@@ -93,6 +93,12 @@ function autoStopHourDubai(): number {
   return Number.isFinite(v) && v >= 0 && v <= 24 ? v : 21
 }
 
+/** A duty that starts now is planned until the auto-stop hour, and for at least one hour. */
+export function plannedDutyEnd(now: Date): string {
+  const stopMs = Date.parse(`${dubaiTimeParts(now).date}T${String(autoStopHourDubai()).padStart(2, '0')}:00:00+04:00`)
+  return new Date(Math.max(Number.isFinite(stopMs) ? stopMs : now.getTime() + 4 * 3_600_000, now.getTime() + 3_600_000)).toISOString().slice(0, 16)
+}
+
 function gpsRetentionDays(): number {
   const raw = getSetting('gps_retention_days')
   if (raw === undefined || raw === null || raw === '') return 90
@@ -515,6 +521,9 @@ export function autoExpireFieldSessions(now = new Date()): { expired: number; re
           s.id,
           {
             status: 'Auto-Expired',
+            // Visits from the app had no duty hours until 25/12/2026; without them the record cannot be saved.
+            scheduled_start: s.scheduled_start || String(s.started_at || s.created_at).slice(0, 16),
+            scheduled_end: s.scheduled_end || nowUtcIso.slice(0, 16),
             ended_at: nowUtcIso.slice(0, 16),
             notes: [s.notes, reasonNote].filter(Boolean).join(' | ').slice(0, 4000),
           },
@@ -651,11 +660,6 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
     const nowMs = now.getTime()
     const nowUtc = now.toISOString()
     const dubai = dubaiTimeParts(now)
-    const autoStopHour = autoStopHourDubai()
-    const dubaiStopMs = Date.parse(`${dubai.date}T${String(autoStopHour).padStart(2, '0')}:00:00+04:00`)
-    const scheduledEndIso = new Date(
-      Math.max(Number.isFinite(dubaiStopMs) ? dubaiStopMs : nowMs + 4 * 3_600_000, nowMs + 3_600_000),
-    ).toISOString()
 
     // Anti-spoof & timestamp-skew checks on initial start coordinates
     let startRecordedAtIso = nowUtc
@@ -763,7 +767,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
           agent_id: agentId,
           duty_date: dubai.date,
           scheduled_start: nowUtc.slice(0, 16),
-          scheduled_end: scheduledEndIso.slice(0, 16),
+          scheduled_end: plannedDutyEnd(now),
           started_at: nowUtc.slice(0, 16),
           status: 'Active (On Duty)',
           assigned_location: assignedLocation,
@@ -1346,11 +1350,6 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
           { ...req.ctx, system: true },
         )
       } else {
-        const autoStopHour = autoStopHourDubai()
-        const dubaiStopMs = Date.parse(`${dubai.date}T${String(autoStopHour).padStart(2, '0')}:00:00+04:00`)
-        const scheduledEndIso = new Date(
-          Math.max(Number.isFinite(dubaiStopMs) ? dubaiStopMs : now.getTime() + 4 * 3_600_000, now.getTime() + 3_600_000),
-        ).toISOString()
         s = createRecord(
           getDef('field_sessions'),
           {
@@ -1358,7 +1357,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
             agent_id: agentId,
             duty_date: dubai.date,
             scheduled_start: nowUtc.slice(0, 16),
-            scheduled_end: scheduledEndIso.slice(0, 16),
+            scheduled_end: plannedDutyEnd(now),
             started_at: nowUtc.slice(0, 16),
             status: 'SOS Emergency Active',
             assigned_location: b.community || 'Emergency SOS Location',
