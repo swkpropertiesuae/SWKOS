@@ -80,6 +80,9 @@ export default function AppLayout() {
       <Stack.Screen name="letters" options={{ title: 'Letters' }} />
       <Stack.Screen name="scan" options={{ title: 'Scan a document' }} />
       <Stack.Screen name="field-duty" options={{ title: 'Site visits' }} />
+      <Stack.Screen name="available-inventory" options={{ title: 'Available inventory' }} />
+      <Stack.Screen name="inventory-lists" options={{ title: 'Inventory lists' }} />
+      <Stack.Screen name="permits" options={{ title: 'Trakheesi permits' }} />
       <Stack.Screen name="nocs" options={{ title: 'Building NOCs' }} />
       <Stack.Screen name="noc/[id]" options={{ title: 'NOC' }} />
       <Stack.Screen name="field-report" options={{ title: 'Site visit report' }} />

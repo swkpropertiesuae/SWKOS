@@ -142,6 +142,9 @@ export function mapWebHrefToNativeRoute(
   const noc = /^\/nocs\?(?:.*&)?id=(\d+)/.exec(clean)?.[1];
   if (noc) return `/noc/${noc}`;
   if (clean.startsWith('/nocs')) return '/nocs';
+  if (clean.startsWith('/permits')) return clean;
+  if (clean.startsWith('/available-inventory')) return '/available-inventory';
+  if (clean.startsWith('/inventory-lists')) return '/inventory-lists';
   if (clean.startsWith('/field-duty') || clean.startsWith('/field-gps')) return '/field-duty';
   if (clean.startsWith('/my-warnings') || clean.startsWith('/warnings')) return '/office/warnings';
   if (clean.startsWith('/commissions')) return '/office/commissions';
