@@ -59,6 +59,7 @@ import {
 } from '../../shared/corporate-footer'
 import { qrCodeFrom } from '../../shared/qr-payload'
 import { publishedAndroidBuild } from './app-download'
+import { plannedDutyEnd } from './field-gps'
 import { PIPELINE_12_STAGES, resolveStage12Code } from '../../shared/swk-pipeline'
 import {
   OWNER_EMAILS,
@@ -3856,11 +3857,13 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       const acc = b.accuracyM ?? 15
       const assignedLoc = b.destinationLabel || b.purpose || 'Dubai Property Viewing'
       const id = q.insert(
-        `INSERT INTO field_sessions (session_no, employee_id, duty_date, started_at, status, assigned_location, last_lat, last_lng, gps_accuracy_m, last_location_at, last_location_received_at, created_by, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        `INSERT INTO field_sessions (session_no, employee_id, duty_date, scheduled_start, scheduled_end, started_at, status, assigned_location, last_lat, last_lng, gps_accuracy_m, last_location_at, last_location_received_at, created_by, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         `GPS-${Date.now().toString(36).toUpperCase()}`,
         empId,
         dubaiToday(),
+        now.slice(0, 16),
+        plannedDutyEnd(new Date(now)),
         now,
         'Active (On Duty)',
         assignedLoc,
