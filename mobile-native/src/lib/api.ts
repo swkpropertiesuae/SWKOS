@@ -35,6 +35,8 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** Why the server refused, where the screen must react to it (photo, office_network, …). */
+    readonly reason?: string,
   ) {
     super(message);
   }
@@ -177,10 +179,10 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     throw new ApiError(`No connection to ${hostLabel}. Check your internet and try again.`, 0);
   }
 
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string; details?: { reason?: string } };
   if (!res.ok) {
     if (res.status === 401 && authToken) onUnauthorized?.();
-    throw new ApiError(httpErrorText(res.status, data?.error), res.status);
+    throw new ApiError(httpErrorText(res.status, data?.error), res.status, data?.details?.reason);
   }
   return data;
 }

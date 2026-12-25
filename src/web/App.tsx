@@ -88,6 +88,7 @@ const AgentsPage = lazy(() => import('./pages/swk/AgentsPage'))
 const ReraCentre = lazy(() => import('./pages/swk/ReraCentre'))
 const Owner360 = lazy(() => import('./pages/swk/Owner360'))
 const EnterpriseMasterOsPage = lazy(() => import('./pages/swk/EnterpriseMasterOsPage'))
+const CheckInsPage = lazy(() => import('./pages/swk/CheckInsPage'))
 const ReceptionQrPage = lazy(() => import('./pages/swk/ReceptionQrPage'))
 const RecycleBinPage = lazy(() => import('./pages/swk/RecycleBinPage'))
 const WithdrawalsPage = lazy(() => import('./pages/swk/WithdrawalsPage'))
@@ -445,6 +446,7 @@ export default function App() {
           <Route path="/inventory-lists" element={<StaffGuard><InventoryListsPage /></StaffGuard>} />
           <Route path="/inventory-lists/:id" element={<StaffGuard><InventoryListsPage /></StaffGuard>} />
           <Route path="/inventory-import" element={<Navigate to="/inventory-lists" replace />} />
+          <Route path="/check-ins" element={<StaffGuard><CheckInsPage /></StaffGuard>} />
           <Route path="/permits" element={<StaffGuard><PermitsPage /></StaffGuard>} />
           <Route path="/open-data" element={<StaffGuard><OpenDataPage /></StaffGuard>} />
           <Route path="/toolkit" element={<ToolkitPage />} />

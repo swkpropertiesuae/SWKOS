@@ -8,8 +8,14 @@
  */
 import { q } from '../db'
 import { getSetting } from '../settings'
-import { r2, todayStr } from '../util'
-import { isExemptFromOperationalTracking } from '../staff-access'
+import { forbidden, r2, todayStr } from '../util'
+import { isAdminSwkUser, isExemptFromOperationalTracking, isOwnerSwkUser } from '../staff-access'
+
+/** Nobody writes their own attendance by hand, HR and the Manager included: it comes from the check-in. Only the Owner and the Admin may. */
+export function refuseOwnDay(u: { id: number; email: string; role_name?: string | null } | null | undefined, employeeId: unknown) {
+  if (!u || isOwnerSwkUser(u) || isAdminSwkUser(u)) return
+  if (q.get(`SELECT 1 FROM employees WHERE id = ? AND (user_id = ? OR lower(email) = lower(?))`, Number(employeeId), u.id, u.email)) throw forbidden('Your own attendance comes from the check-in. The Owner or the Admin corrects it for you.')
+}
 
 /** P present, L late, F field visit, R remote, H half day, A absent, V paid leave, U unpaid leave, O weekly off, PH public holiday, '' not counted. */
 export type DayCode = 'P' | 'L' | 'F' | 'R' | 'H' | 'A' | 'V' | 'U' | 'O' | 'PH' | ''

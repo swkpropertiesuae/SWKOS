@@ -55,14 +55,14 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Scan the SWK reception QR code to check in at Al Saqr Business Tower.",
+          "cameraPermission": "Take your check-in photo, scan the SWK reception QR code and photograph site visits.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Confirm you are at the SWK Properties office when you check in, and pin property site visits.",
+          "locationWhenInUsePermission": "Confirm where you are when you check in, at the office or in the field, and pin property site visits.",
           "locationAlwaysAndWhenInUsePermission": "Remind you to check in when you arrive at Al Saqr Business Tower and to submit your daily close when you leave.",
           "isAndroidBackgroundLocationEnabled": true
         }

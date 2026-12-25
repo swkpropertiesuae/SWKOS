@@ -35,6 +35,7 @@ const ROUTE_LOADERS: Array<[RegExp, () => Promise<unknown>]> = [
   [/^\/pipeline/, () => import('../pages/swk/PipelinePage')],
   [/^\/field-duty/, () => import('../pages/swk/FieldDutyPage')],
   [/^\/available-inventory/, () => import('../pages/swk/AvailableInventoryPage')],
+  [/^\/check-ins/, () => import('../pages/swk/CheckInsPage')],
   [/^\/inventory-lists/, () => import('../pages/swk/InventoryListsPage')],
   [/^\/permits/, () => import('../pages/swk/PermitsPage')],
   [/^\/open-data/, () => import('../pages/swk/OpenDataPage')],

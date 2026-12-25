@@ -41,7 +41,7 @@ try {
   assert.ok(online, logs)
 
   const executablePath = process.env.CHROME_PATH || execFileSync('bash', ['-c', 'command -v google-chrome || command -v chromium'], { encoding: 'utf8' }).trim()
-  const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] })
+  const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] })
 
   try {
     // 1. Public release JSON must never expose GitHub URLs
@@ -90,7 +90,7 @@ try {
     await mobCtx.close()
 
     // 3. /reception-display renders 2-sided duplex poster in Fixed mode and prints to exactly 2 A4 pages
-    const adminCtx = await browser.newContext({ viewport: { width: 1280, height: 1000 } })
+    const adminCtx = await browser.newContext({ viewport: { width: 1280, height: 1000 }, permissions: ['camera', 'geolocation'], geolocation: { latitude: 25.2131, longitude: 55.2768 } })
     const api = adminCtx.request
     const H = { 'x-swk-client': 'web' }
     assert.ok((await api.post(`${base}/api/auth/login`, { headers: H, data: { email: 'admin@swk.properties', password: 'Admin@swk.properties' } })).ok())
@@ -104,8 +104,7 @@ try {
     await page.locator('[data-poster-side="back"] img[alt="Scan to Download SWK Properties Mobile App"]').waitFor({ timeout: 15000 })
     const posterText = await page.locator('.swk-poster-root').innerText()
     assert.ok(!/github/i.test(posterText), 'Poster must never mention GitHub')
-    assert.ok(!/Owner \/ Manager approval|Device Approval/i.test(posterText), 'Poster must not mention manager device approval')
-    assert.ok(/No Manager Approval|zero manager approval/i.test(posterText), 'Poster clarifies zero manager approval required')
+    assert.ok(/One Phone, One Person/i.test(posterText) && /new phone needs approval/i.test(posterText) && /hand sign/i.test(posterText), 'Poster says the check-in rules: own phone, photo')
     assert.ok(/HD Voice & Video Calls/i.test(posterText), 'Poster highlights HD Voice & Video Calls')
     assert.ok(/XAVIER BUSINESS/i.test(posterText), 'Poster shows configured office Wi-Fi SSID')
     assert.ok(/os\.swk\.properties\/get-app/i.test(posterText), 'Poster shows clean /get-app link')
@@ -118,7 +117,7 @@ try {
     })
     const doc = await PDFDocument.load(pdfBytes)
     assert.equal(doc.getPageCount(), 2, `Expected exactly 2 pages for A4 duplex poster, got ${doc.getPageCount()}`)
-    console.log('  ✓ /reception-display renders 2-sided A4 duplex poster (zero approval copy) and prints to exactly 2 pages')
+    console.log('  ✓ /reception-display renders 2-sided A4 duplex poster (check-in rules) and prints to exactly 2 pages')
 
     // 4. Web Home (/home) renders the SWK Inside app card + MobileAppHomeCard cleanly with zero GitHub links
     await page.goto(`${base}/home`, { waitUntil: 'networkidle' })
@@ -128,13 +127,16 @@ try {
     assert.ok(!/github\.com/i.test(homeText), 'Web Home must never expose GitHub URLs')
     console.log('  ✓ /home renders the SWK Inside app card & MobileAppHomeCard cleanly')
 
-    // 5. /reception-qr renders 1-Tap Office Wi-Fi Check-In button and completes check-in with zero manager approval
+    // 5. /reception-qr takes the photo, then checks in on the office Wi-Fi
     await page.goto(`${base}/reception-qr`, { waitUntil: 'networkidle' })
     const wifiBtn = page.getByTestId('wifi-checkin-btn')
     await wifiBtn.waitFor({ timeout: 15000 })
+    assert.ok(await wifiBtn.isDisabled(), 'no check-in without the photo')
+    await page.getByTestId('take-photo').click()
+    await page.getByText('Photo ready').waitFor({ timeout: 15000 })
     await wifiBtn.click()
     await page.getByText(/Attendance Confirmed/i).waitFor({ timeout: 15000 })
-    console.log('  ✓ /reception-qr 1-Tap Office Wi-Fi Check-In confirmed with zero manager approval')
+    console.log('  ✓ /reception-qr photo and office Wi-Fi check-in confirmed')
 
     await adminCtx.close()
 

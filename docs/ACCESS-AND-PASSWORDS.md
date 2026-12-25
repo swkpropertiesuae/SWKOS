@@ -9,7 +9,8 @@ The company roster is in `src/server/staff-access.ts` (server only). Owner and A
 | Action | Owner | Admin | Manager | Staff |
 |---|:-:|:-:|:-:|:-:|
 | Change the Owner account | Yes | No | No | No |
-| Lock or change the office Wi-Fi (Settings, Attendance Wi-Fi) | No | **Yes** | No | No |
+| Choose or change the office Wi-Fi (Check-ins page, app, Settings) | Yes | Yes | No | No |
+| Approve field sign-ins and new phones, see the check-in photos | Yes | Yes | Yes, not their own | No |
 | See the reception code screen and print the QR | Yes | Yes | Yes | No |
 | See leads, enquiries, deals and pipeline | All | All | Their departments | Only their own |
 | Create teams (leader and members) | Yes | Yes | No (HR: yes) | No |

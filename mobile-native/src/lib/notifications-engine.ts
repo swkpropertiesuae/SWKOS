@@ -117,6 +117,7 @@ export function mapWebHrefToNativeRoute(
   if (clean.startsWith('/approvals') || clean.startsWith('/os/approvals') || clean.startsWith('/decisions') || clean.startsWith('/expenses')) {
     return opts?.isOwner === false ? '/notifications' : '/approvals';
   }
+  if (clean.startsWith('/check-ins')) return '/notifications'; // for reviewers: an OS page, opened by openAlert
   if (clean.startsWith('/check-in') || clean.startsWith('/os/qr-scanner') || clean.startsWith('/reception-qr')) return '/check-in';
   if (clean.startsWith('/day-close') || clean.startsWith('/daily-report') || clean.startsWith('/e/daily_reports')) return '/daily-report';
   if (clean.startsWith('/social-media')) return '/social-media';

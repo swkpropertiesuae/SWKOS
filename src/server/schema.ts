@@ -1544,6 +1544,25 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
       PRIMARY KEY (path, row_key)
     );
   ` },
+  { id: '036_checkin_proof', sql: `
+    CREATE TABLE IF NOT EXISTS checkin_photos (
+      event_id INTEGER PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      stored_name TEXT NOT NULL,
+      sha256 TEXT NOT NULL,
+      pose TEXT NOT NULL DEFAULT '',
+      taken_at TEXT NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS ux_checkin_photos_sha ON checkin_photos(sha256);
+    CREATE TABLE IF NOT EXISTS office_network_tries (
+      user_id INTEGER NOT NULL,
+      work_date TEXT NOT NULL,
+      network TEXT NOT NULL,
+      distance_m INTEGER,
+      tried_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, work_date, network)
+    );
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */
@@ -1662,6 +1681,8 @@ function ensureOmniSuperappColumns() {
   ensureColumn('staff_devices', 'biometric_enabled', 'INTEGER NOT NULL DEFAULT 1')
   ensureColumn('staff_devices', 'revoked_at', 'TEXT')
   ensureColumn('staff_devices', 'revoked_reason', 'TEXT')
+  ensureColumn('staff_devices', 'checkin_since', 'TEXT') // the phone this person checks in with
+  ensureColumn('staff_devices', 'checkin_asked_at', 'TEXT') // another phone, waiting for approval
   ensureColumn('word_documents', 'include_signature', 'INTEGER NOT NULL DEFAULT 0')
   ensureColumn('ai_conversations', 'confidential', 'INTEGER NOT NULL DEFAULT 0')
   ensureColumn('document_seal_approvals', 'content_hash', 'TEXT')

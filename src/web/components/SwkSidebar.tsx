@@ -78,7 +78,7 @@ const GROUPS: GroupDef[] = [
     paths: ['/owner', '/decisions', '/shabibs-corner?tab=fast-track', '/shabibs-corner?tab=approvals', '/shabibs-corner?tab=legal-forms', '/shabibs-corner?tab=closings', '/shabibs-corner?tab=ledger', '/shabibs-corner?tab=bulk-ai'],
   },
   { key: 'management', label: 'Dashboard & Reports', icon: LayoutDashboard, paths: ['/dashboard', '/reports', '/market', '/open-data'] },
-  { key: 'hr', label: 'HR & Salaries', icon: Contact, paths: ['/team', '/e/employees', '/reception-qr', '/attendance-sheet', '/e/attendance', '/e/leave_requests', '/e/immigration_cases', '/e/payslips', '/warnings', '/agents'] },
+  { key: 'hr', label: 'HR & Salaries', icon: Contact, paths: ['/team', '/e/employees', '/reception-qr', '/check-ins', '/attendance-sheet', '/e/attendance', '/e/leave_requests', '/e/immigration_cases', '/e/payslips', '/warnings', '/agents'] },
   { key: 'accounts', label: 'Accounts', icon: Wallet, paths: ['/expenses', '/invoice-designer', '/e/bills', '/e/payments', '/e/bank_transactions', '/finance/statements'] },
   { key: 'docs', label: 'Documents & RERA', icon: FileCheck2, paths: ['/client-vault', '/documents', '/e/esign_requests', '/rera', '/e/kyc_checks', '/e/aml_reports', '/compliance', '/e/agent_authorisations', '/e/compliance_cases'] },
   { key: 'records', label: 'Company Records', icon: Database, paths: ['/e/properties', '/e/units', '/e/communities', '/e/developers', '/e/payment_plan_templates', '/e/fixed_assets', '/dld-import', '/master-log'] },

@@ -456,7 +456,7 @@ export function Launcher() {
           ? { label: 'My day', value: 'Today', sub: 'Calls, follow-ups and plan', tone: 'emerald', href: '/sales-desk' }
           : { label: 'Academy', value: 'Learn', sub: 'Courses & quizzes', tone: 'emerald', href: '/academy' },
         { label: 'My deals', value: dashQ.data?.role_data?.agent_desk?.assigned_vault_deals ?? '—', sub: 'Clients given to you', tone: 'neutral', href: '/my-deals' },
-        { label: 'Attendance', value: 'Check in', sub: 'Scan the office code', tone: 'emerald', href: '/reception-qr' },
+        { label: 'Attendance', value: 'Check in', sub: 'At the office or in the field', tone: 'emerald', href: '/reception-qr' },
       ]
     : [
         { label: 'Leads in progress', value: Number(kpis.ongoing_leads_count ?? 0), sub: 'Being worked on now', tone: 'emerald', href: '/crm' },

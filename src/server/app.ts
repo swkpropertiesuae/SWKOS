@@ -1,6 +1,5 @@
 import path from 'node:path'
 import fs from 'node:fs'
-import net from 'node:net'
 import Fastify,{ type FastifyInstance,type FastifyRequest } from 'fastify'
 import cookie from '@fastify/cookie'
 import helmet from '@fastify/helmet'
@@ -15,7 +14,7 @@ import { can } from './engine'
 import { getDemoDb } from './demo/workspace'
 import type { Ctx,SessionUser } from './engine'
 import { ZodError } from 'zod'
-import { isPrivateIp } from './lib/net-guard'
+import { clientIp } from './lib/client-ip'
 import { friendlyValidation } from './lib/friendly-errors'
 import { assertRbacAllowsRequest } from './lib/rbac-enforce'
 
@@ -84,53 +83,7 @@ export const redactUrl = (u: string) =>
     .replace(/^(\/api\/public\/(?:bank|voice|sip|pbx|tracking|track|deal|crm-bridge\/twiml|calendar|lead|sign|share|invite|reset|esign)\/)[^/?#]+/, '$1[redacted]')
     .replace(/([?&](?:ticket|token)=)[^&#]*/gi, '$1[redacted]')
 
-const isTrustedProxyPeer = (addr: string | undefined): boolean => {
-  if (!addr) return false
-  const clean = addr.replace(/^::ffff:/i, '')
-  return clean === '127.0.0.1' || clean === '::1' || isPrivateIp(clean)
-}
-
-/** Extract real client IP from Cloudflare, AWS CloudFront, or AWS ALB X-Forwarded-For behind a trusted proxy peer. */
-export function extractProxyClientIp(headers: Record<string, any> | undefined): string | null {
-  if (!headers) return null
-  const cf = headers['cf-connecting-ip']
-  if (typeof cf === 'string' && cf.trim() && (!config.isProd || config.behindCloudflare)) {
-    const clean = cf.trim().replace(/^::ffff:/i, '')
-    if (net.isIP(clean)) return clean
-  }
-  const cfViewer = headers['cloudfront-viewer-address']
-  if (typeof cfViewer === 'string' && cfViewer.trim()) {
-    const raw = cfViewer.trim()
-    const hostPart = raw.startsWith('[')
-      ? raw.slice(1, raw.indexOf(']') > 0 ? raw.indexOf(']') : undefined)
-      : raw.includes(':') && raw.indexOf(':') === raw.lastIndexOf(':')
-        ? raw.slice(0, raw.lastIndexOf(':'))
-        : raw
-    const clean = hostPart.replace(/^::ffff:/i, '')
-    if (net.isIP(clean)) return clean
-  }
-  const xff = headers['x-forwarded-for']
-  if (typeof xff === 'string' && xff.trim()) {
-    const parts = xff.split(',').map(s => s.trim().replace(/^::ffff:/i, '')).filter(s => net.isIP(s) !== 0)
-    if (parts.length) {
-      // Pick rightmost non-private IP appended by AWS ALB / CloudFront (prevents client-spoofed leftmost header), falling back to leftmost valid IP.
-      for (let i = parts.length - 1; i >= 0; i--) {
-        if (!isPrivateIp(parts[i]!)) return parts[i]!
-      }
-      return parts[0]!
-    }
-  }
-  return null
-}
-
-export const rateLimitKey = (req: FastifyRequest): string => {
-  const peer = req.raw.socket?.remoteAddress || req.ip
-  if (config.isProd && config.trustProxy && isTrustedProxyPeer(peer)) {
-    const proxied = extractProxyClientIp(req.headers)
-    if (proxied) return proxied
-  }
-  return peer
-}
+export const rateLimitKey = (req: FastifyRequest): string => (config.isProd ? clientIp(req) : req.raw.socket?.remoteAddress || req.ip)
 
 /**
  * Key for the per-route rate limits. Signed-in requests are counted per account (and workspace), so a whole office

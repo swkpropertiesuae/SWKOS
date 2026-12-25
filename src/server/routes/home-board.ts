@@ -47,6 +47,7 @@ export function buildBoard(viewer: any) {
   const showMoney = isLead(viewer)
   // today's office attendance by user, so the Team section shows who is in
   const att = safeAll<any>('attendance', `SELECT e.user_id, a.status, a.check_in, a.check_out FROM attendance a JOIN employees e ON e.id = a.employee_id WHERE a.deleted_at IS NULL AND a.att_date = ? AND e.user_id IS NOT NULL`, today)
+  const waiting = new Set(safeAll<any>('attendance_events', `SELECT e.user_id FROM attendance_events v JOIN employees e ON e.id = v.employee_id WHERE v.deleted_at IS NULL AND v.work_date = ? AND v.field_review = 'Pending'`, today).map(r => Number(r.user_id)))
   const attOf = (id: number) => att.find(a => Number(a.user_id) === Number(id))
   const dayStatus = (a: any) => !a ? 'Not checked in' : a.check_out ? 'Checked out' : a.status === 'Late' ? 'Late' : a.status === 'On leave' || a.status === 'Public holiday' ? 'On leave' : a.status === 'Field Site Visit' || a.status === 'Remote' ? 'In the field' : a.status === 'Absent' ? 'Absent' : 'In office'
   const staff = users.map(u => {
@@ -65,7 +66,7 @@ export function buildBoard(viewer: any) {
     const closes = ag ? commissions.filter(c => Number(c.agent_id) === Number(ag.id)) : []
     return {
       user_id: u.id, name: u.name, designation: u.designation ?? null, dept, role: lead ? role : null,
-      phone: u.work_phone || null, email: u.email, today_status: dayStatus(attOf(u.id)),
+      phone: u.work_phone || null, email: u.email, today_status: !attOf(u.id) && waiting.has(Number(u.id)) ? 'Waiting for approval' : dayStatus(attOf(u.id)),
       daily_tasks: dueToday + overdue, due_today: dueToday, overdue, open_tasks: open, completed_today: completedToday,
       closings_mtd: closes.length, closing_value_mtd: showMoney ? closes.reduce((s, c) => s + fromCents(c.gross_commission), 0) : null,
     }

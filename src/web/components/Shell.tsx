@@ -1198,7 +1198,7 @@ export function Shell() {
                   <>
                     <Link to="/reception-qr" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
                       <span className="size-9 rounded-xl bg-[#2f5f8f] text-[#e7f5fe] grid place-items-center shrink-0"><QrCode size={17} /></span>
-                      <span className="min-w-0"><b className="block text-xs truncate">Office QR Scan</b><small className="text-[11px] text-[var(--bw-muted)]">Attendance check-in</small></span>
+                      <span className="min-w-0"><b className="block text-xs truncate">Check in</b><small className="text-[11px] text-[var(--bw-muted)]">Attendance check-in</small></span>
                     </Link>
                     <Link to="/field-duty" onClick={() => setOpsSheet(false)} className="rounded-xl border border-[var(--bw-line)] bg-[var(--bw-soft)] p-3 flex items-center gap-2.5 no-underline text-[var(--bw-ink)]">
                       <span className="size-9 rounded-xl bg-[#2f5f8f] text-[#e7f5fe] grid place-items-center shrink-0"><Navigation size={17} /></span>

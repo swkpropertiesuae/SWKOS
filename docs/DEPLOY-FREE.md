@@ -37,7 +37,7 @@ Users -> Cloudflare (DNS, HTTPS, tunnel) -> AWS Lightsail "swk-os" (Stockholm)
 | Variable | Purpose |
 |---|---|
 | `PUBLIC_URL` | `https://os.swk.properties` |
-| `TRUST_PROXY`, `COOKIE_SECURE` | `true`, because the app sits behind the tunnel |
+| `TRUST_PROXY`, `BEHIND_CLOUDFLARE`, `COOKIE_SECURE` | `true`, because the app sits behind the tunnel. The office check-in needs the first two to see the real internet address of each phone |
 | `DATABASE_URL`, `PG_SCHEMA`, `PG_CA_CERT` | Supabase connection, schema (`swk`) and the provider CA (single line, `\n` for line breaks) |
 | `APP_SECRET` | Encrypts stored integration credentials. Back it up separately. |
 | `TUNNEL_TOKEN` | Cloudflare Tunnel connector token |

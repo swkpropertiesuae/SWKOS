@@ -236,7 +236,8 @@ export const SWK_NAV: NavSection[] = [
     items: [
       { label: 'Staff directory', to: '/team', icon: 'Contact', desc: 'Photos, phone numbers and roles' },
       { label: 'Staff files', to: '/e/employees', icon: 'Users', module: 'hr', desc: 'HR file of each person' },
-      { label: 'Office check-in (QR)', to: '/reception-qr', icon: 'QrCode', desc: 'Reception QR code for daily attendance' },
+      { label: 'Check in', to: '/reception-qr', icon: 'QrCode', desc: 'My check-in: at the office or from the field' },
+      { label: 'Check-ins today', to: '/check-ins', icon: 'UserCheck', isNew: true, desc: 'Photos, field sign-ins and new phones to approve, and the office Wi-Fi' },
       { label: 'Attendance log', to: '/e/attendance', icon: 'Clock', module: 'hr', desc: 'Check-in and check-out of each day' },
       { label: 'Monthly attendance', to: '/attendance-sheet', icon: 'CalendarDays', isNew: true, desc: 'Every person, every day, with the salary deduction' },
       { label: 'Leave requests', to: '/e/leave_requests', icon: 'Plane', module: 'hr', desc: 'Annual and sick leave' },
@@ -496,7 +497,8 @@ export const RESTRICTED_STAFF_LAUNCHER_APPS: LauncherApp[] = [
     tone: 'champ',
     landing: '/reception-qr',
     items: [
-      { label: 'Office check-in (QR)', to: '/reception-qr', icon: 'QrCode', desc: 'Scan the reception QR code each morning' },
+      { label: 'Check in', to: '/reception-qr', icon: 'QrCode', desc: 'Each morning: at the office or from the field' },
+      { label: 'Check-ins today', to: '/check-ins', icon: 'UserCheck', isNew: true, desc: 'Photos, field sign-ins and new phones to approve, and the office Wi-Fi' },
       { label: 'Start a site visit', to: '/field-duty', icon: 'Navigation', desc: 'Share location during a viewing; SOS button' },
       { label: 'Building NOCs', to: '/nocs', icon: 'FileCheck', isNew: true, desc: 'Landlord and developer letters to show at the building' },
       { label: 'My attendance', to: '/e/attendance', icon: 'Clock', module: 'hr', desc: 'My check-in history' },
@@ -568,7 +570,7 @@ export type NavAccessUser = {
   access?: AccessFlags | null
 } | null | undefined
 
-/** Inventory lists and permits are kept by the Owner, Admin and Managers. */
+/** Inventory lists, permits and check-ins are looked after by the Owner, Admin and Managers. */
 export const canAddInventory = (user: NavAccessUser) => isOwnerSwkUser(user) || isAdminSwkUser(user) || isManagerSwkUser(user)
 
 export function isAdminOnlyItem(item: Pick<NavItem, 'to' | 'module'>): boolean {
@@ -622,7 +624,7 @@ export function isNavItemVisible(
   if (['/daily-work', '/attendance-sheet', '/sheets', '/expenses-claims', '/my-calls', '/my-team', '/enquiries', '/digital-card'].includes(clean)) return true
   if (clean === '/call-lists') return canAssignCalls(user)
   if (clean === '/available-inventory' || clean === '/permits' || clean === '/open-data') return true
-  if (clean === '/inventory-lists') return canAddInventory(user)
+  if (clean === '/inventory-lists' || clean === '/check-ins') return canAddInventory(user)
   if (clean === '/staff-report') return recordVisibility(user) !== 'own'
   if (clean === '/command-center') return canAccessSwkAdminLogic(user) || canPrintReceptionQr(user)
   if (clean === '/crm-vault' && !canAccessCrmVault(user)) return false
@@ -646,7 +648,7 @@ export function launcherApps(can: (module: string, action?: 'view') => boolean, 
           const clean = i.to.split('?')[0] || ''
           if (clean === '/sales-desk') return canUseSalesDesk(user)
           if (clean === '/get-inside') return true
-          if (clean === '/inventory-lists') return canAddInventory(user)
+          if (clean === '/inventory-lists' || clean === '/check-ins') return canAddInventory(user)
           return (!i.module || can(i.module, 'view')) && isAllowedPathForRestrictedStaff(clean)
         })
         return items.length ? { ...app, items, landing: items[0]!.to } : null

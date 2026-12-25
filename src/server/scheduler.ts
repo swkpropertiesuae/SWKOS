@@ -68,6 +68,7 @@ async function periodic() {
   if (hhmm >= '03:00' && hhmm < '05:00' && once('demo-rebuild', day)) await safe('demo', async () => (await import('./demo/workspace')).rebuildDemoWorkspace())
   if (hhmm >= '02:00' && hhmm < '05:00' && once('voice-retention', day)) await safe('voice-retention', async () => (await import('./integrations/voice')).purgeVoiceData())
   if (hhmm >= '02:00' && hhmm < '05:00' && once('gps-retention', day)) await safe('gps-retention', async () => (await import('./routes/field-gps')).purgeOldGpsBatches())
+  if (hhmm >= '02:00' && hhmm < '05:00' && once('checkin-retention', day)) await safe('checkin-retention', async () => { (await import('./domain/office-network')).purgeOldTries(); await (await import('./domain/check-in')).purgeOldCheckinPhotos() })
   if (process.uptime() >= 60 && hhmm >= '01:00' && hhmm < '06:00' && oncePerDayPersistent('permit-night', day)) await safe('permit-night', async () => (await import('./domain/permit-night')).nightCheck())
   if (hhmm >= '07:00' && hhmm < '12:00') await safe('permit-morning', async () => (await import('./domain/permit-night')).morningNote())
   // Morning messages are only sent in the morning: if the server starts later in the day they are skipped, not sent at night.

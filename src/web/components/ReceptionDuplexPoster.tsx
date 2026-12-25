@@ -39,15 +39,15 @@ export interface ReceptionDuplexPosterProps {
 const DO_ITEMS = [
   {
     bold: 'Check in before 10:05 AM GST',
-    text: 'every working morning via Reception QR or 1-Tap Office Wi-Fi Check-In inside the SWK Mobile App.',
+    text: 'every working morning: take the check-in photo with the hand sign, then use the reception QR or the office Wi-Fi in the SWK app.',
   },
   {
-    bold: 'Stay on locked Office Wi-Fi',
-    text: 'until the green "Attendance Confirmed" screen appears (bypasses indoor GPS drift).',
+    bold: 'Stay on the office Wi-Fi with location on',
+    text: 'until the green "Attendance Confirmed" screen appears.',
   },
   {
-    bold: 'Use Field Duty GPS inside SWK OS',
-    text: 'when going directly to a client viewing, handover, or developer visit.',
+    bold: 'Starting outside? Use "Outside the office"',
+    text: 'on the check-in page: reason, building and live GPS. It counts after approval.',
   },
   {
     bold: 'Stay signed in on SWK Mobile App',
@@ -55,7 +55,7 @@ const DO_ITEMS = [
   },
   {
     bold: 'Use your own personal phone',
-    text: '— new phones register automatically on first check-in with no manager approval required.',
+    text: '— one phone per person. A new phone needs approval once.',
   },
 ]
 
@@ -83,7 +83,7 @@ const DONT_ITEMS = [
 ]
 
 const OS_MODULES = [
-  { icon: QrCode, title: 'Wi-Fi & QR Check-In', desc: '1-tap Office Wi-Fi & reception QR' },
+  { icon: QrCode, title: 'Wi-Fi & QR Check-In', desc: 'Photo, office Wi-Fi & reception QR' },
   { icon: Briefcase, title: 'Leads & Deals', desc: 'Enquiries, viewings & 12-stage board' },
   { icon: MessageSquare, title: 'SWK Inside & Calls', desc: 'Live chat, push alerts, HD voice & video' },
   { icon: FileText, title: 'Client Documents', desc: 'KYC, contracts, vault & e-sign' },
@@ -480,10 +480,10 @@ export function ReceptionDuplexPoster({
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '1.8mm', fontSize: '6.8pt', fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#8A6B3F' }}>
-                    <ShieldCheck size={12} /> Instant Self-Service · No Manager Approval
+                    <ShieldCheck size={12} /> One Phone, One Person
                   </div>
                   <div style={{ fontSize: '7.6pt', color: '#1E293B', marginTop: '0.7mm', lineHeight: 1.38 }}>
-                    <strong>1 Personal Phone = 1 Staff Member.</strong> Your phone registers automatically on first check-in with <strong>zero manager approval needed</strong> — scan here or tap <strong>Wi-Fi Check-In</strong> in the app.
+                    <strong>1 Personal Phone = 1 Staff Member.</strong> Your first phone registers itself. <strong>A new phone needs approval once.</strong> Every check-in takes a photo of you with a hand sign.
                   </div>
                 </div>
 
@@ -527,12 +527,12 @@ export function ReceptionDuplexPoster({
                   {
                     n: '02',
                     title: 'Scan QR or Tap Wi-Fi',
-                    body: 'Point your phone Camera at the QR above, or tap 1-Tap Wi-Fi Check-In inside the SWK Mobile App.',
+                    body: 'Take the check-in photo with the hand sign, then scan the QR above or check in on the office Wi-Fi in the app.',
                   },
                   {
                     n: '03',
                     title: 'Sign In to SWK OS',
-                    body: 'Enter your @swk.properties email & password (+ 6-digit 2FA if active). Signed-in phones check in instantly.',
+                    body: 'Enter your @swk.properties email & password (+ 6-digit 2FA if active). Phones that are already signed in skip this step.',
                   },
                   {
                     n: '04',
@@ -853,7 +853,7 @@ export function ReceptionDuplexPoster({
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.6mm', marginTop: '0.4mm' }}>
-                  {['1-Tap Wi-Fi & QR Check-In', 'HD Voice & Video Calls', 'Home Quick Chat & Push', 'Field Duty GPS & Deals'].map((chip) => (
+                  {['Wi-Fi & QR Check-In', 'HD Voice & Video Calls', 'Home Quick Chat & Push', 'Field Duty GPS & Deals'].map((chip) => (
                     <span
                       key={chip}
                       style={{
@@ -941,7 +941,7 @@ export function ReceptionDuplexPoster({
                   {
                     n: '02',
                     title: 'Morning Wi-Fi / QR Check-In & Field Duty',
-                    body: 'Scan Side 1 QR or tap 1-Tap Office Wi-Fi Check-In inside the SWK Mobile App (no manager approval needed). Going straight to a viewing? Start Field Duty GPS in 1 tap.',
+                    body: 'Take the photo, then scan the QR on side 1 or check in on the office Wi-Fi. Going straight to a viewing? Choose "Outside the office": it counts after approval.',
                   },
                   {
                     n: '03',
