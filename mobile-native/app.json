@@ -11,7 +11,7 @@
     "primaryColor": "#134A6E",
     "android": {
       "package": "ae.swkproperties.os",
-      "versionCode": 59,
+      "versionCode": 60,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
@@ -36,6 +36,7 @@
         "android.permission.MANAGE_OWN_CALLS",
         "android.permission.USE_FULL_SCREEN_INTENT",
         "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
         "android.permission.FOREGROUND_SERVICE_PHONE_CALL",
         "android.permission.FOREGROUND_SERVICE_MICROPHONE",
         "android.permission.FOREGROUND_SERVICE_CAMERA"

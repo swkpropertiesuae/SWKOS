@@ -12,6 +12,7 @@ import { OfficeWifiCard } from '@/components/office-wifi-card';
 import { SirenAttributeStrip, SirenDetailHeader, SirenFilterPills } from '@/components/siren-ui';
 import { Badge, Button, Card, Chip, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
+import { startFieldTracking } from '@/lib/field-tracking';
 import { placeNow, useOfficeDistance } from '@/lib/geofence';
 import { openOsPage } from '@/lib/os-nav';
 import { Brand, radius, space, useTheme } from '@/lib/theme';
@@ -50,6 +51,8 @@ export default function CheckIn() {
       setShot(null);
       setStatus({ kind: 'done', waiting: !!r.waiting, time: r.dubaiTimeStr ?? r.time ?? '', late: r.lateMinutes ?? r.late_minutes ?? 0 });
       office.refreshNetwork();
+      // A field sign-in means the agent is working outside the office: turn live location on for the day.
+      if (path === '/attendance/field-checkin') void beginFieldLiveLocation(at, place.trim() || reason);
     } catch (e) {
       warn();
       if (e instanceof ApiError && e.reason === 'photo') setShot(null);
@@ -69,6 +72,22 @@ export default function CheckIn() {
     } catch (e) {
       warn();
       setStatus({ kind: 'error', message: (e as Error).message });
+    }
+  };
+
+  /** After a field sign-in, open a live GPS visit and turn on background location sharing for the day. */
+  const beginFieldLiveLocation = async (at: Record<string, number | boolean>, label: string) => {
+    const lat = typeof at.gps_lat === 'number' ? at.gps_lat : undefined;
+    const lng = typeof at.gps_lng === 'number' ? at.gps_lng : undefined;
+    if (lat === undefined || lng === undefined) return;
+    try {
+      const r = await api<{ id?: string; visit?: { id?: string } }>('/field-gps', {
+        body: { action: 'start', purpose: 'Field sign-in', destinationLabel: label, lat, lng, accuracyM: typeof at.gps_accuracy_m === 'number' ? at.gps_accuracy_m : undefined },
+      });
+      const visitId = r.id ?? r.visit?.id;
+      if (visitId) await startFieldTracking(visitId);
+    } catch {
+      /* the agent is still checked in; they can also start a visit from Field Duty */
     }
   };
 
@@ -176,7 +195,7 @@ export default function CheckIn() {
                     </Row>
                     <Field label="Building and area" value={place} onChangeText={setPlace} placeholder="Marina Gate 1, Dubai Marina" maxLength={160} />
                     <Button title="Send my field sign-in" icon="pin" disabled={!shot || !reason || place.trim().length < 5} onPress={() => void send('/attendance/field-checkin', { reason, place: place.trim() })} />
-                    <Txt variant="caption" tone="muted">The app sends your photo, the time and your live GPS place. It counts when the Manager, Admin or Owner approves it.</Txt>
+                    <Txt variant="caption" tone="muted">The app sends your photo, the time and your live GPS place, and keeps your live location on for field duty. It counts when the Manager, Admin or Owner approves it.</Txt>
                   </View>
                 </Card>
               )}

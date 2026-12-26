@@ -1,5 +1,5 @@
 import * as Location from 'expo-location';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Linking, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,6 +9,7 @@ import { SiteNocs } from '@/components/noc-parts';
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { startFieldTracking, stopFieldTracking } from '@/lib/field-tracking';
 import { distanceMeters } from '@/lib/geofence';
 import { timeAgo } from '@/lib/format';
 import { space, useTheme } from '@/lib/theme';
@@ -16,7 +17,6 @@ import { useApi } from '@/lib/use-api';
 
 // Dubai real estate field duty purposes (mirrors SWK OS Field GPS).
 const PURPOSES = ['Property Viewing', 'DLD Trustee Transfer', 'Developer NOC / Handover', 'Property Snagging & Valuation', 'VIP Client / Landlord Visit'];
-const WAYPOINT_EVERY_MS = 2 * 60 * 1000;
 
 interface Visit {
   id: string;
@@ -53,17 +53,18 @@ export default function FieldDuty() {
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
 
-  // While a visit is open and this screen is visible, drop a GPS waypoint every 2 minutes.
-  // shortcut: foreground only; upgrade to background location updates if owners need full trails.
+  // Keep live location on for the whole visit (background too, behind a foreground-service notice),
+  // and turn it off once no visit is active. Wait for the first load so we don't stop a tracker the
+  // check-in just started; act only on real transitions, and never stop on unmount (survives leaving).
+  const trackedVisit = useRef<string | null>(null);
   useEffect(() => {
-    if (!mine) return;
-    const timer = setInterval(() => {
-      here()
-        .then((g) => api('/field-gps', { body: { action: 'waypoint', visitId: mine.id, lat: g.lat, lng: g.lng, note: 'Auto waypoint' } }))
-        .catch(() => {});
-    }, WAYPOINT_EVERY_MS);
-    return () => clearInterval(timer);
-  }, [mine]);
+    if (!data && !error) return; // still loading: server state unknown
+    const id = mine?.id ?? null;
+    if (id === trackedVisit.current) return;
+    trackedVisit.current = id;
+    if (id) void startFieldTracking(id);
+    else void stopFieldTracking();
+  }, [data, error, mine?.id]);
 
   const run = async (label: string, fn: () => Promise<unknown>) => {
     setBusy(label);
