@@ -34,6 +34,7 @@ import {
 import { AuthImg } from '../../components/AuthMedia'
 import { DeveloperProjectLaunchModal } from '../../components/DeveloperProjectLaunchModal'
 import { SimpleInventoryWizard } from '../../components/SimpleInventoryWizard'
+import { useDialogs } from '../../ui/kit'
 import { ShareWithClient } from '../../components/ShareWithClient'
 import { WebsiteDirectConnectPanel } from '../../components/WebsiteDirectConnectPanel'
 import { downloadAuthFile, get, patch, post, put } from '../../lib/api'
@@ -163,7 +164,7 @@ function PromoCard({ p, canEdit, onToggle }: { p: Promo; canEdit: boolean; onTog
 }
 
 export default function WebsiteStudioPage() {
-  const qc = useQueryClient(), toast = useToast(), { can } = useMeta()
+  const qc = useQueryClient(), toast = useToast(), dlg = useDialogs(), { can } = useMeta()
   const [tab, setTab] = useState<'inventory' | 'connect' | 'promotions' | 'team' | 'updates' | 'social'>('inventory')
   const [term, setTerm] = useState('')
   const [purpose, setPurpose] = useState<'all' | 'buy' | 'rent' | 'off-plan' | 'hot' | 'hidden'>('all')
@@ -257,13 +258,14 @@ export default function WebsiteStudioPage() {
     }
   }
   const deploy = async () => {
+    if (!(await dlg.confirm({ title: 'Send everything to the website?', message: 'This also replaces the team page, the promotions and the home page text on swkpropertiesuae.com with what is in Website Studio. If somebody changed those on the website itself, use "Pull from Website" first. Properties and units do not need this button: they go by themselves.', ok: 'Send everything' }))) return
     setDeploying(true)
     try {
       const r = await post<Record<string, any>>('/api/website/deploy')
       toast.ok(
         r.status === 'unchanged'
-          ? 'Website already up to date — nothing to deploy'
-          : `Deployed to swkpropertiesuae.com: ${r.listings} listings, ${r.promotions} promotions, ${r.team ?? teamTotal} team profiles.`,
+          ? 'The website already has the latest version'
+          : `Sent to swkpropertiesuae.com: ${r.listings} listings, ${r.promotions} promotions, ${r.team ?? teamTotal} team profiles. The pages change in a few minutes.`,
       )
       refresh()
     } catch (e: any) { toast.error(e.message) } finally { setDeploying(false) }
@@ -316,7 +318,7 @@ export default function WebsiteStudioPage() {
           </div>
           <div className="flex flex-wrap gap-2.5">
             <Link to="/portal-listings?tab=approvals" className="web-btn light no-underline"><BadgeCheck size={14} /> Bayut &amp; Approvals</Link>
-            <button type="button" onClick={() => setQuickInvOpen(true)} className="web-btn light"><Plus size={14} /> Simple Add Inventory</button>
+            <button type="button" onClick={() => setQuickInvOpen(true)} className="web-btn light"><Plus size={14} /> Add property or unit</button>
             {canEdit && <button type="button" onClick={() => setLaunchOpen(true)} className="web-btn light"><Plus size={14} /> Launch Project</button>}
             <a href={WEBSITE_URL} target="_blank" rel="noopener noreferrer" className="web-btn light no-underline"><Globe size={14} /> Open Website</a>
             <button type="button" onClick={() => void downloadAuthFile('/api/website/export.json', 'website-export.json').catch(e => toast.error(e.message))} className="web-btn light"><Download size={14} /> Export JSON</button>
@@ -642,11 +644,7 @@ export default function WebsiteStudioPage() {
       {quickInvOpen && (
         <SimpleInventoryWizard
           onClose={() => setQuickInvOpen(false)}
-          onCreated={() => {
-            setQuickInvOpen(false)
-            toast.ok('Inventory saved and sent to Manager Haseeb → Owner Website Approval Queue.')
-            refresh()
-          }}
+          onCreated={refresh}
         />
       )}
     </div>

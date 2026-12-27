@@ -4,8 +4,9 @@
  * - seedWebsiteContent(): first start only, imports the live website inventory (57 listings) and the
  *   "Trending" spotlight deals that were copied from the website repo into ./seed/website/*.json.
  * - buildWebsiteExport(): turns the OS rows back into the website's own JSON shapes.
- * - deployWebsite(): one Git commit to the website repo (src/data/listings-expanded.json + src/data/promotions.json).
- *   Merging into main is what deploys the website (Cloudflare Workers Builds + Vercel), so a commit = a deploy.
+ * - deployWebsite(): one Git commit to the website repo. Merging into main is what deploys the website (Cloudflare
+ *   Workers Builds + Vercel), so a commit = a deploy. Publishing a listing sends listings, their photos and hot offers
+ *   ('listings'); "Publish & Deploy" in Website Studio also replaces the promotions, site text and team page ('all').
  *   Optional WEBSITE_DEPLOY_HOOK_URL is called afterwards for hosts that deploy from a hook instead.
  *
  * Secrets come from the environment only (never the database): WEBSITE_GITHUB_TOKEN (fine-grained token with
@@ -14,6 +15,8 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import crypto from 'node:crypto'
+import { createCanvas } from '@napi-rs/canvas'
 import { config } from './config'
 import { q, inDemo } from './db'
 import { createRecord, getDef, patchRecord, SYSTEM_CTX } from './engine'
@@ -21,7 +24,8 @@ import { getSetting } from './settings'
 import { HttpError, fromCents, nowIso } from './util'
 import { assertSafeExternalUrl } from './lib/net-guard'
 import { WEBSITE_URL } from '../shared/entities/website'
-import { normalizeMediaList } from '../shared/media'
+import { STOCK_PHOTO, normalizeMediaList } from '../shared/media'
+import { loadSourceImage } from './domain/watermark'
 import { SWK_TEAM_PROFILES, type SwkTeamProfile } from './team-profiles'
 import { assertZeroShabibPublicPayload, findShabibViolations, isRestrictedPublicProfile } from '../shared/zero-shabib-guard'
 import seedListings from './seed/website/listings.json'
@@ -145,6 +149,12 @@ export function seedWebsiteContent() {
   q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, SEED_KEY, nowIso())
 }
 
+/** Takes a listing off the website, and the approval of the advert it came from with it. */
+export function hideWebsiteListing(id: number) {
+  patchRecord(getDef('website_listings'), id, { published: false }, SYSTEM_CTX)
+  for (const p of q.all<{ id: number }>(`SELECT id FROM portal_listings WHERE deleted_at IS NULL AND website_listing_id = ?`, id)) patchRecord(getDef('portal_listings'), Number(p.id), { website_approval_status: 'Not Submitted' }, SYSTEM_CTX)
+}
+
 /**
  * One-time, at the Owner's request (26 Dec 2026): takes the buy and rent listings of the first website import, and one
  * rental approved from the inventory, off the public feed. They carry no verified DLD permit. They stay in Website Studio as hidden.
@@ -155,12 +165,17 @@ export function unpublishOldBuyRentListings(): number {
   const slugs = new Set((seedListings as Record<string, any>[]).filter(l => l.purpose !== 'off-plan').map(l => l.slug))
   slugs.add('2-br-apartment-in-saleh-bin-lahej-building-341-al-barsha-109232-i5tnli')
   const rows = q.all<{ id: number; slug: string }>(`SELECT id, slug FROM website_listings WHERE deleted_at IS NULL AND published = 1 AND purpose <> 'off-plan'`).filter(r => slugs.has(r.slug))
-  for (const r of rows) {
-    patchRecord(getDef('website_listings'), Number(r.id), { published: false }, SYSTEM_CTX)
-    for (const p of q.all<{ id: number }>(`SELECT id FROM portal_listings WHERE deleted_at IS NULL AND website_listing_id = ?`, r.id)) patchRecord(getDef('portal_listings'), Number(p.id), { website_approval_status: 'Not Submitted' }, SYSTEM_CTX)
-  }
+  for (const r of rows) hideWebsiteListing(Number(r.id))
   q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, key, nowIso())
   return rows.length
+}
+
+/** Where the website puts a listing on its map: its own pin, otherwise its community. The map area is the one of the nearest known listing. */
+export function websitePlace(latitude: unknown, longitude: unknown, communitySlug: string) {
+  const known = seedListings as unknown as { lat: number; lng: number; mapZone: string; communitySlug: string }[]
+  const pin = Number(latitude) && Number(longitude) ? { lat: Number(latitude), lng: Number(longitude) } : known.find(l => l.communitySlug === communitySlug) ?? OFFICE_GEO
+  const far = (l: { lat: number; lng: number }) => (l.lat - pin.lat) ** 2 + (l.lng - pin.lng) ** 2
+  return { lat: pin.lat, lng: pin.lng, mapZone: known.reduce((a, b) => (far(b) < far(a) ? b : a)).mapZone }
 }
 
 const fmtAed = (n: number) => (n >= 1_000_000 ? `AED ${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 0).replace(/\.?0+$/, '')}M` : `AED ${Math.round(n).toLocaleString('en-US')}`)
@@ -193,33 +208,69 @@ export function toWebsiteTeamJson(profiles: readonly SwkTeamProfile[]) {
     })
 }
 
-/** Rows -> the website's PropertyListing[], TrendingDeal[], and TeamMember[] shapes. */
-export function buildWebsiteExport() {
+/** The website makes an agent's page address from the name, without what stands in brackets. */
+const agentPage = (p: SwkTeamProfile) => slugify(p.name.replace(/\(.*?\)/g, ''))
+
+const ddmmyyyy = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/')
+
+/** Why a published listing cannot be shown on the website; mustLeave: it also has to come off when it is there now. */
+function blockedReason(l: Record<string, any>, today: string, noBedrooms: boolean, permitStatus?: string): { reason: string; mustLeave: boolean } | null {
+  if (findShabibViolations(l).length) return { reason: 'the text names a person who must not appear on the website', mustLeave: true }
+  if (l.purpose !== 'off-plan') {
+    if (!l.dld?.permitVerified || !l.dld?.permitNumber) return { reason: 'add the Trakheesi permit number and confirm that it was checked', mustLeave: true }
+    if (permitStatus === 'Closed' || permitStatus === 'Cancelled') return { reason: `the Trakheesi permit is ${permitStatus.toLowerCase()}`, mustLeave: true }
+    if (!l.dld.permitExpiry) return { reason: 'add the end date of the Trakheesi permit', mustLeave: true }
+    if (l.dld.permitExpiry < today) return { reason: `the Trakheesi permit ended on ${ddmmyyyy(l.dld.permitExpiry)}`, mustLeave: true }
+  }
+  if (!l.slug) return { reason: 'add a page address', mustLeave: false }
+  if (!l.images.some((u: string) => !STOCK_PHOTO.test(u))) return { reason: 'add a photo of the property', mustLeave: false }
+  if (!(l.priceAed > 0)) return { reason: 'add the price', mustLeave: false }
+  if (noBedrooms) return { reason: 'add the number of bedrooms (0 for a studio)', mustLeave: false }
+  return null
+}
+
+const hotDeal = (out: Record<string, any>) => ({
+  id: `hot-${out.slug}`,
+  tab: out.purpose === 'off-plan' ? 'off-plan' : out.propertyType === 'Office' ? 'commercial' : 'secondary',
+  eyebrow: `HOT OFFER · ${String(out.developer || out.community).toUpperCase()}`,
+  title: out.title, shortTitle: String(out.building || out.community || out.title).split(/\s+/).slice(0, 3).join(' '), developer: out.developer, community: out.community,
+  priceGuide: out.purpose === 'rent' ? `${fmtAed(out.priceAed)} / year` : `From ${fmtAed(out.priceAed)}`,
+  planHighlight: out.paymentPlan || out.handover || out.completion,
+  image: out.images[0] ?? '', href: `/properties/${out.slug}`,
+  benefits: (out.features as string[]).slice(0, 4),
+})
+
+/**
+ * Rows -> the website's PropertyListing[], TrendingDeal[], and TeamMember[] shapes.
+ * osPhotos keeps the addresses of photos stored in SWK OS, for deployWebsite() to copy; everywhere else private files are left out.
+ */
+export function buildWebsiteExport({ osPhotos = false } = {}) {
   const today = nowIso().slice(0, 10)
   const rows = q.all<Record<string, any>>(`SELECT * FROM website_listings WHERE deleted_at IS NULL AND published = 1`)
   rows.sort((a, b) => Number(!!b.hot_offer) - Number(!!a.hot_offer) || (a.sort_order ?? 1e9) - (b.sort_order ?? 1e9) || String(b.listed_at ?? '').localeCompare(String(a.listed_at ?? '')))
   const problems: string[] = []
+  const permits = new Map(q.all<{ permit_no: string; expiry_date: string | null; status: string }>(`SELECT permit_no, expiry_date, status FROM trakheesi_permits WHERE deleted_at IS NULL`).map(p => [p.permit_no, p]))
   const listings = rows.map(r => {
-    const base = asJson(r.payload)
+    // What SWK OS notes about the source of a listing is not part of the public record.
+    const { source_entity, source_id, facts, ecosystem_id, synced_from_os_at, synced_by, approved_flow, published_live_at, bayut_listing_id, bayut_url, department, ...base } = asJson(r.payload)
     const mediaList = normalizeMediaList(r.media)
     const mediaPhotos = mediaList.filter(m => m.kind === 'photo').map(m => m.url)
     const mediaVideos = mediaList.filter(m => m.kind === 'video').map(m => ({ title: m.title || 'Project Video', url: m.url, category: m.category }))
     const mediaTours3d = mediaList.filter(m => m.kind === 'tour3d').map(m => ({ title: m.title || '3D / 360° Tour', url: m.url, category: m.category }))
     const mediaFloorPlans = mediaList.filter(m => m.kind === 'floorplan').map(m => ({ title: m.title || 'Floor Plan', url: m.url, category: m.category }))
     const mediaBrochures = mediaList.filter(m => m.kind === 'brochure').map(m => ({ title: m.title || 'Brochure', url: m.url, category: m.category }))
-    const agent = SWK_TEAM_PROFILES.find(p => p.slug === r.agent_slug) ?? SWK_TEAM_PROFILES.find(p => p.slug === 'mohammad-haseeb')!
+    const agent = SWK_TEAM_PROFILES.find(p => p.slug === r.agent_slug || agentPage(p) === r.agent_slug) ?? SWK_TEAM_PROFILES.find(p => p.slug === 'mohammad-haseeb')!
     const area = Number(r.area_sqft) || 0
     const cleanPublic = (u: unknown): string | undefined => {
       const s = String(u ?? '').trim()
       if (!s || s.startsWith('/api/catalog-kit/') || s.startsWith('/api/files/')) return undefined
       if (/^javascript:|^data:|^vbscript:/i.test(s)) return undefined
-      if (s.startsWith('/media/') && config.baseUrl) return `${config.baseUrl.replace(/\/$/, '')}${s}`
+      if ((s.startsWith('/media/') || s.startsWith('/api/public/')) && config.baseUrl) return `${config.baseUrl.replace(/\/$/, '')}${s}`
       return s
     }
-    const image = cleanPublic(r.image_url || mediaPhotos[0] || base.images?.[0]) || ''
-    if (!image) problems.push(`${r.reference}: add a main image`)
-    if (!r.slug) problems.push(`${r.reference}: add a URL slug`)
-    const images = [...new Set([image, ...mediaPhotos.map(cleanPublic), ...((base.images ?? []) as string[]).map(cleanPublic)].filter(Boolean) as string[])]
+    const photos = [...new Set([r.image_url, ...mediaPhotos, ...(base.images ?? [])].map(u => String(u ?? '').trim()).filter(u => u && !/^(javascript|data|vbscript):/i.test(u)))]
+    const ownPhotos = photos.filter(u => !STOCK_PHOTO.test(u))
+    const images = [...new Set((ownPhotos.length ? ownPhotos : photos).map(u => (osPhotos ? u : cleanPublic(u))).filter(Boolean) as string[])]
     const out: Record<string, any> = {
       views: [], amenities: [], accessibility: [], petPolicy: 'Subject to landlord approval', nearMetro: false, isRender: false,
       agentLanguages: agent.languages, lat: OFFICE_GEO.lat, lng: OFFICE_GEO.lng, mapZone: 'central', parkingSpaces: 1,
@@ -232,11 +283,11 @@ export function buildWebsiteExport() {
       priceAed: Number(fromCents(r.price_aed)) || 0, bedrooms: Number(r.bedrooms) || 0, bathrooms: Number(r.bathrooms) || 0, areaSqFt: area,
       furnished: r.furnished || 'Unfurnished', completion: r.completion || 'Ready', handover: r.handover ?? '',
       serviceChargePerSqFt: Number(r.service_charge_per_sqft) || 0,
-      ...(base.agentSlug === agent.slug // someone who left is never published: the listing goes to the Operations Manager
+      ...(base.agentSlug === agentPage(agent) // someone who left is never published: the listing goes to the Operations Manager
         ? { agentSlug: base.agentSlug, agentName: base.agentName, agentRole: base.agentRole }
-        : { agentSlug: agent.slug, agentName: agent.name, agentRole: agent.title, agentLanguages: agent.languages }),
+        : { agentSlug: agentPage(agent), agentName: agent.name, agentRole: agent.title, agentLanguages: agent.languages }),
       agentPhone: base.agentPhone ?? COMPANY_PHONE,
-      lastChecked: today, listedAt: r.listed_at || today, images, description: lines(r.description), features: lines(r.features),
+      lastChecked: today, listedAt: r.listed_at || String(r.created_at || today).slice(0, 10), images, description: lines(r.description), features: lines(r.features),
     }
     const pubVideo = cleanPublic(r.video_url || mediaVideos[0]?.url)
     const pubTour = cleanPublic(r.virtual_tour_url || mediaTours3d[0]?.url)
@@ -248,27 +299,22 @@ export function buildWebsiteExport() {
     if (pubModel) out.model3dUrl = pubModel
     if (pubFloor) out.floorPlanUrl = pubFloor
     if (pubBrochure) out.brochureUrl = pubBrochure
-    if (mediaVideos.length) out.videos = mediaVideos
-    if (mediaTours3d.length) out.tours3d = mediaTours3d
-    if (mediaFloorPlans.length) out.floorPlans = mediaFloorPlans
-    const pubBrochures = mediaBrochures.filter(b => cleanPublic(b.url))
-    if (pubBrochures.length) out.brochures = pubBrochures
+    for (const [key, list] of Object.entries({ videos: mediaVideos, tours3d: mediaTours3d, floorPlans: mediaFloorPlans, brochures: mediaBrochures })) {
+      const open = list.map(m => ({ ...m, url: cleanPublic(m.url) })).filter(m => m.url)
+      if (open.length) out[key] = open
+    }
     if (r.badge) out.badge = r.badge; else delete out.badge
-    if (r.payment_plan) out.paymentPlan = r.payment_plan; else delete out.payment_plan
-    if (r.down_payment_pct != null && r.down_payment_pct !== '') out.downPaymentPct = Number(r.down_payment_pct); else delete out.down_payment_pct
-    return { out, hot: !!r.hot_offer, row: r }
+    if (r.payment_plan) out.paymentPlan = r.payment_plan; else delete out.paymentPlan
+    if (r.down_payment_pct != null && r.down_payment_pct !== '') out.downPaymentPct = Number(r.down_payment_pct); else delete out.downPaymentPct
+    // The permit list of SWK OS knows when a permit was renewed, closed or cancelled.
+    const permit = permits.get(out.dld.permitNumber)
+    if (permit?.expiry_date && permit.expiry_date > (out.dld.permitExpiry || '')) out.dld = { ...out.dld, permitExpiry: permit.expiry_date }
+    const blocked = blockedReason(out, today, !!source_entity && r.bedrooms == null, permit?.status)
+    if (blocked) problems.push(`${r.reference}: ${blocked.reason}`)
+    return { id: Number(r.id), out, hot: !!r.hot_offer, blocked, imported: base.slug && !source_entity ? base : null }
   })
 
-  const hotDeals = listings.filter(l => l.hot).map(({ out, row }) => ({
-    id: `hot-${out.slug}`,
-    tab: out.purpose === 'off-plan' ? 'off-plan' : out.propertyType === 'Office' ? 'commercial' : 'secondary',
-    eyebrow: `HOT OFFER · ${String(out.developer || out.community).toUpperCase()}`,
-    title: out.title, shortTitle: String(out.building || out.community || out.title).split(/\s+/).slice(0, 3).join(' '), developer: out.developer, community: out.community,
-    priceGuide: out.purpose === 'rent' ? `${fmtAed(out.priceAed)} / year` : `From ${fmtAed(out.priceAed)}`,
-    planHighlight: row.payment_plan || out.handover || out.completion,
-    image: out.images[0] ?? '', href: `/properties/${out.slug}`,
-    benefits: (out.features as string[]).slice(0, 4),
-  }))
+  const hotDeals = listings.filter(l => l.hot && !l.blocked).map(l => hotDeal(l.out))
   const promos = q.all<Record<string, any>>(`SELECT * FROM website_promotions WHERE deleted_at IS NULL AND active = 1 ORDER BY sort_order, id`)
     .filter(p => (!p.starts_on || p.starts_on <= today) && (!p.ends_on || p.ends_on >= today))
     .map(p => ({ id: slugify(p.title), tab: p.tab, eyebrow: p.eyebrow ?? '', title: p.title, shortTitle: p.short_title || String(p.title).split(/\s+/).slice(0, 3).join(' '), developer: p.developer ?? '', community: p.community ?? '', priceGuide: p.price_guide ?? '', planHighlight: p.plan_highlight ?? '', image: p.image ?? '', href: p.href ?? '/off-plan', benefits: lines(p.benefits) }))
@@ -278,7 +324,6 @@ export function buildWebsiteExport() {
   const exportListings = listings.map(l => l.out)
   const exportPromotions = [...hotDeals, ...promos]
   const shabibHits = [
-    ...findShabibViolations(exportListings, 'listings'),
     ...findShabibViolations(exportPromotions, 'promotions'),
     ...findShabibViolations(siteUpdates, 'siteUpdates'),
     ...findShabibViolations(websiteTeam, 'team'),
@@ -286,7 +331,7 @@ export function buildWebsiteExport() {
   for (const hit of shabibHits.slice(0, 5)) {
     problems.push(`HARD LOCK VIOLATION: Remove restricted owner name from ${hit}`)
   }
-  return { listings: exportListings, promotions: exportPromotions, siteUpdates, publicTeam, websiteTeam, problems }
+  return { items: listings, listings: exportListings, promotions: exportPromotions, siteUpdates, publicTeam, websiteTeam, problems }
 }
 
 const WEBSITE_REPO_DEFAULT = 'swkpropertiesuae/swkpropertiesuae.com'
@@ -367,7 +412,7 @@ async function fetchRawWebsiteJson<T>(repo: string, branch: string, relPath: str
 /** Check live swkpropertiesuae.com repository & live CMS endpoint health directly from SWK OS. */
 export async function inspectLiveWebsite() {
   const cfg = websiteDeployConfig()
-  const local = buildWebsiteExport()
+  const local = buildWebsiteExport({ osPhotos: true })
   let sourceReachable = false
   let lastPublishedAt: string | null = null
   let remoteCounts: { listings: number; promotions: number; team: number } | null = null
@@ -442,7 +487,8 @@ export async function pullSyncFromWebsite(by: { name?: string | null; email?: st
     const l = rListings[i]!
     const slug = String(l.slug || '').trim()
     if (!slug) continue
-    const existing = q.get<{ id: number }>(`SELECT id FROM website_listings WHERE slug = ? AND deleted_at IS NULL LIMIT 1`, slug)
+    const existing = q.get<{ id: number; payload: string | null }>(`SELECT id, payload FROM website_listings WHERE slug = ? AND deleted_at IS NULL LIMIT 1`, slug)
+    if (existing && asJson(existing.payload).source_entity) continue // published from SWK OS: the record here is the original
     const patch = {
       reference: l.reference || `SWK-${i + 1}`,
       slug,
@@ -546,67 +592,139 @@ export async function pullSyncFromWebsite(by: { name?: string | null; email?: st
   return summary
 }
 
-/** One atomic commit with listings, promotions, site-updates, team.json & any new staff portraits on the website branch. */
-export async function deployWebsite(by: { name?: string | null; email?: string | null } | null) {
+const empty = (v: unknown) => v == null || v === '' || v === 0 || (Array.isArray(v) && !v.length)
+
+/**
+ * The website's listings after a publish. A listing that only the website has stays. A listing that came from the website
+ * gets only what was changed in SWK OS, so corrections made on the website are not undone by the older copy here.
+ */
+export function mergeWebsiteListings(live: Record<string, any>[], ready: { out: Record<string, any>; imported: Record<string, any> | null }[], leave: Set<string>) {
+  const onSite = new Map(live.map(l => [l.slug, l]))
+  const sent = ready.map(({ out, imported }) => {
+    const now = onSite.get(out.slug)
+    if (!imported || !now) return out
+    const changed = Object.entries(out).filter(([k, v]) => k !== 'lastChecked' && !(empty(v) && empty(imported[k])) && JSON.stringify(v) !== JSON.stringify(imported[k]))
+    return changed.length ? { ...now, ...Object.fromEntries(changed) } : now
+  })
+  const done = new Set([...sent.map(l => l.slug), ...leave])
+  return [...sent, ...live.filter(l => !done.has(l.slug))]
+}
+
+/** What SWK OS wants on the website now: the listings that can go, and the addresses that have to come off. */
+function websitePlan() {
+  const { items } = buildWebsiteExport({ osPhotos: true })
+  const ready = items.filter(i => !i.blocked)
+  const keep = new Set(items.filter(i => !i.blocked?.mustLeave).map(i => i.out.slug))
+  const leave = new Set(q.all<{ slug: string }>(`SELECT slug FROM website_listings`).map(r => r.slug).filter(s => !keep.has(s)))
+  const print = { listings: ready.map(({ out: { lastChecked, ...l }, hot }) => [hot, l]), leave: [...leave].sort() }
+  return { items, ready, leave, fingerprint: crypto.createHash('sha256').update(JSON.stringify(print)).digest('hex') }
+}
+
+/** True when a listing changed since the last publish. */
+export const websiteChanged = () => {
+  const last = q.val<string>(`SELECT value FROM settings WHERE key = ?`, LAST_DEPLOY_KEY)
+  return websitePlan().fingerprint !== asJson(last).fingerprint
+}
+
+/** Why a published listing is not on the website; null when nothing is in the way. */
+export const websiteBlockedReason = (id: number) => buildWebsiteExport({ osPhotos: true }).items.find(i => i.id === id)?.blocked?.reason ?? null
+
+const PHOTO_DIR = 'img/os'
+/** The website shows pictures from its own address only, so a photo from anywhere else is copied into it, at most 1600 px wide or high. */
+async function websitePhoto(source: string): Promise<Buffer | null> {
+  const img = await loadSourceImage(source)
+  if (!img?.width || !img.height) return null
+  const scale = Math.min(1, 1600 / Math.max(img.width, img.height))
+  const canvas = createCanvas(Math.max(1, Math.round(img.width * scale)), Math.max(1, Math.round(img.height * scale)))
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+  return canvas.encode('webp', 82)
+}
+
+let queue: Promise<unknown> = Promise.resolve()
+/** One atomic commit on the website branch. 'listings' sends listings, their photos and hot offers; 'all' also promotions, site text and team. */
+export function deployWebsite(by: { name?: string | null; email?: string | null } | null, scope: 'listings' | 'all' = 'all'): Promise<Record<string, any>> {
+  // One after the other: two people who publish in the same second must not both build on the same version.
+  const run = queue.then(() => pushWebsite(by, scope)).catch(e => {
+    if (!inDemo() && websiteDeployConfig().tokenSet) record({ ...lastWebsiteDeploy(), error: String(e?.message || e), error_at: nowIso() })
+    throw e
+  })
+  queue = run.catch(() => {})
+  return run
+}
+
+async function pushWebsite(by: { name?: string | null; email?: string | null } | null, scope: 'listings' | 'all', again = true): Promise<Record<string, any>> {
   if (inDemo()) throw new HttpError(403, 'Website deploys are disabled in the demo workspace')
   const cfg = websiteDeployConfig()
   if (!cfg.tokenSet) throw new HttpError(400, 'Website publishing is not connected yet. An Admin can save the publishing key in Website Studio.')
-  const { listings, promotions, siteUpdates, publicTeam, websiteTeam, problems } = buildWebsiteExport()
-  enforceZeroShabib({ listings, promotions, siteUpdates, websiteTeam }, 'Website Deploy Export')
-  if (problems.length) throw new HttpError(400, `Fix before deploying: ${problems.slice(0, 5).join('; ')}${problems.length > 5 ? ` (+${problems.length - 5} more)` : ''}`)
-  if (!listings.length) throw new HttpError(400, 'No published listings: the website would be empty.')
+  const plan = websitePlan()
   const ref = await gh(`/repos/${cfg.repo}/git/ref/heads/${encodeURIComponent(cfg.branch)}`)
   const parent = await gh(`/repos/${cfg.repo}/git/commits/${ref.object.sha}`)
-  const textFiles = [
-    { path: 'src/data/listings-expanded.json', content: JSON.stringify(listings, null, 2) + '\n' },
-    { path: 'src/data/promotions.json', content: JSON.stringify(promotions, null, 2) + '\n' },
-    { path: 'src/data/site-updates.json', content: JSON.stringify({ ...siteUpdates, published_team_count: websiteTeam.length }, null, 2) + '\n' },
-    { path: 'src/data/team.json', content: JSON.stringify(websiteTeam, null, 2) + '\n' },
-  ]
-  const treeEntries: Array<{ path: string; mode: '100644'; type: 'blob'; content?: string; sha?: string }> = textFiles.map(f => ({
-    path: f.path,
-    mode: '100644',
-    type: 'blob',
-    content: f.content,
-  }))
-  // Sync local team portrait assets into public/img/team/ on the website repo
-  for (const member of publicTeam) {
-    if (!member.photo || !member.photo.startsWith('/img/team/')) continue
-    const localAbs = path.resolve('public', member.photo.replace(/^\//, ''))
-    if (!fs.existsSync(localAbs)) continue
-    try {
-      const b64 = fs.readFileSync(localAbs).toString('base64')
-      const blob = await gh(`/repos/${cfg.repo}/git/blobs`, {
-        method: 'POST',
-        body: JSON.stringify({ content: b64, encoding: 'base64' }),
-      })
-      if (blob?.sha) {
-        treeEntries.push({
-          path: `public${member.photo}`,
-          mode: '100644',
-          type: 'blob',
-          sha: blob.sha,
-        })
-      }
-    } catch {
-      /* continue deploying JSON even if single image blob upload fails */
-    }
+  const live = await fetchRawWebsiteJson<Record<string, any>[]>(cfg.repo, parent.sha, 'src/data/listings-expanded.json')
+  const files: { path: string; mode: '100644'; type: 'blob'; sha: string }[] = []
+  const addFile = async (file: string, data: Buffer) => {
+    const blob = await gh(`/repos/${cfg.repo}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: data.toString('base64'), encoding: 'base64' }) })
+    files.push({ path: file, mode: '100644', type: 'blob', sha: blob.sha })
   }
+
+  // Photos first: a listing whose photos cannot be read stays as it is on the website.
+  const there = new Set<string>(((await gh(`/repos/${cfg.repo}/git/trees/${parent.tree.sha}?recursive=1`)).tree as { path: string }[]).map(t => t.path))
+  const skipped = plan.items.filter(i => i.blocked).map(i => ({ slug: i.out.slug, title: i.out.title, reason: i.blocked!.reason }))
+  const ready: typeof plan.ready = []
+  for (const item of plan.ready) {
+    const images: string[] = []
+    for (const source of item.out.images as string[]) {
+      if (source.startsWith('/img/')) { images.push(source); continue }
+      const file = `${PHOTO_DIR}/${crypto.createHash('sha256').update(source).digest('hex').slice(0, 24)}.webp`
+      if (!there.has(`public/${file}`)) {
+        const photo = await websitePhoto(source)
+        if (!photo) continue
+        await addFile(`public/${file}`, photo)
+        there.add(`public/${file}`)
+      }
+      images.push(`/${file}`)
+    }
+    if (images.length) ready.push({ ...item, out: { ...item.out, images } })
+    else skipped.push({ slug: item.out.slug, title: item.out.title, reason: 'its photos could not be opened, upload them again' })
+  }
+
+  const listings = mergeWebsiteListings(live, ready, plan.leave)
+  if (!listings.length) throw new HttpError(400, 'No published listings: the website would be empty.')
+  const hot = ready.filter(i => i.hot).map(i => hotDeal(i.out))
+  const content: Record<string, unknown> = { 'listings-expanded.json': listings }
+  let promotions: Record<string, any>[], team = 0
+  if (scope === 'all') {
+    const all = buildWebsiteExport()
+    promotions = [...hot, ...all.promotions.filter(p => !String(p.id).startsWith('hot-'))]
+    team = all.websiteTeam.length
+    content['site-updates.json'] = { ...all.siteUpdates, published_team_count: team }
+    content['team.json'] = all.websiteTeam
+    for (const member of all.publicTeam) {
+      const portrait = member.photo?.startsWith('/img/team/') && path.resolve('public', member.photo.replace(/^\//, ''))
+      if (portrait && fs.existsSync(portrait)) await addFile(`public${member.photo}`, fs.readFileSync(portrait))
+    }
+  } else {
+    promotions = [...hot, ...(await fetchRawWebsiteJson<Record<string, any>[]>(cfg.repo, parent.sha, 'src/data/promotions.json')).filter(p => !String(p.id).startsWith('hot-'))]
+  }
+  content['promotions.json'] = promotions
+  enforceZeroShabib(content, 'Website Deploy Export')
+
+  const result = { scope, listings: listings.length, sent: ready.map(i => i.out.slug), skipped, promotions: promotions.length, team, fingerprint: plan.fingerprint, by: by?.name ?? null }
   const tree = await gh(`/repos/${cfg.repo}/git/trees`, {
     method: 'POST',
-    body: JSON.stringify({ base_tree: parent.tree.sha, tree: treeEntries }),
+    body: JSON.stringify({ base_tree: parent.tree.sha, tree: [...Object.entries(content).map(([name, data]) => ({ path: `src/data/${name}`, mode: '100644', type: 'blob', content: JSON.stringify(data, null, 2) + '\n' })), ...files] }),
   })
-  if (tree.sha === parent.tree.sha) return record({ status: 'unchanged', listings: listings.length, promotions: promotions.length, team: websiteTeam.length, by: by?.name ?? null, at: nowIso() })
+  if (tree.sha === parent.tree.sha) return record({ status: 'unchanged', ...result, at: nowIso() })
   const who = by?.name ? ` by ${by.name}` : ''
   const commit = await gh(`/repos/${cfg.repo}/git/commits`, {
     method: 'POST',
-    body: JSON.stringify({
-      message: `Website sync from SWK OS${who}\n\n${listings.length} listings, ${promotions.length} promotions, ${websiteTeam.length} team profiles.`,
-      tree: tree.sha,
-      parents: [parent.sha],
-    }),
+    body: JSON.stringify({ message: `Website sync from SWK OS${who}\n\n${listings.length} listings, ${promotions.length} promotions.`, tree: tree.sha, parents: [parent.sha] }),
   })
-  await gh(`/repos/${cfg.repo}/git/refs/heads/${encodeURIComponent(cfg.branch)}`, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha, force: false }) })
+  const moved = await gh(`/repos/${cfg.repo}/git/refs/heads/${encodeURIComponent(cfg.branch)}`, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha, force: false }) }).catch(() => null)
+  if (!moved) {
+    // Somebody changed the website in the meantime: build once more on the newest version.
+    if (again) return pushWebsite(by, scope, false)
+    throw new HttpError(502, 'The website did not accept the update. Try again in a minute.')
+  }
   let hook: string | null = null
   if (cfg.hookSet) {
     const hookUrl = websiteHookUrl()
@@ -618,7 +736,7 @@ export async function deployWebsite(by: { name?: string | null; email?: string |
       hook = 'blocked'
     }
   }
-  return record({ status: 'deployed', listings: listings.length, promotions: promotions.length, team: websiteTeam.length, hook, by: by?.name ?? null, at: nowIso() })
+  return record({ status: 'deployed', ...result, hook, at: nowIso() })
 }
 
 function record(r: Record<string, any>) {

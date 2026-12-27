@@ -6,12 +6,13 @@ import { pipeline } from 'node:stream/promises'
 import { z } from 'zod'
 import { q, tx } from '../db'
 import { dirs, config } from '../config'
-import { assertCan, audit, can, createRecord, getDef, getRecord, insertRow, listRecords, patchRecord } from '../engine'
+import { assertCan, audit, can, createRecord, getDef, getRecord, insertRow, listRecords, patchRecord, SYSTEM_CTX } from '../engine'
 import { bad, forbidden, nowIso, parseCsv, toCsv, todayStr } from '../util'
 import { idOf, need } from './helpers'
 import { BLOCKED_UPLOAD_EXTS, verifyFileMagicBytes } from './files'
 import { persistUpload, removeStored } from '../integrations/storage'
 import { assertZeroShabibPublicPayload } from '../../shared/zero-shabib-guard'
+import { assertCanPublishToWebsite, saveWebsiteListing } from '../domain/website-sync'
 import {
   coverPhotoUrl,
   inferMediaKindFromFile,
@@ -654,9 +655,8 @@ export default async function (app: FastifyInstance) {
       })
       .parse(req.body ?? {})
 
-    if (b.publish_to_website || b.create_spotlight) {
-      need(req, 'website', 'edit')
-    }
+    if (b.publish_to_website) assertCanPublishToWebsite(req.user)
+    if (b.create_spotlight) need(req, 'website', 'edit')
 
     // Strictly validate every launch URL & internal attachment ownership before persisting
     const launchDraftAttIds: number[] = []
@@ -767,17 +767,17 @@ export default async function (app: FastifyInstance) {
           community_id: commName || null,
           sub_community: b.sub_community || (!commRef && commName ? commName : null),
           building_name: b.building_name || b.title,
-          furnishing: b.furnishing || 'Fully Furnished',
+          furnishing: b.furnishing || null,
           tenure: b.tenure || 'Freehold',
           bedrooms: b.bedrooms ?? b.units?.[0]?.bedrooms ?? null,
           bathrooms: b.bathrooms ?? b.units?.[0]?.bathrooms ?? null,
           area_sqft: b.area_sqft ?? b.units?.[0]?.area_sqft ?? null,
           price: startingPrice,
           roi_percent: b.roi_percent ?? 5,
-          completion_year: b.completion_year ?? new Date().getFullYear() + 3,
+          completion_year: b.completion_year ?? null,
           handover_quarter: b.handover_label || (b.completion_year ? `Q4 ${b.completion_year}` : null),
-          payment_plan: b.payment_plan || '60/40',
-          payment_plan_summary: b.payment_plan || '60/40 Construction-Linked',
+          payment_plan: b.payment_plan || null,
+          payment_plan_summary: b.payment_plan || null,
           is_off_plan: true,
           is_exclusive: b.is_exclusive,
           rera_permit_no: b.rera_permit_no || null,
@@ -819,7 +819,7 @@ export default async function (app: FastifyInstance) {
             sale_price: u.sale_price ?? startingPrice ?? null,
             floor_no: u.floor_no ?? null,
             view: u.view || null,
-            furnishing: u.furnishing || b.furnishing || 'Fully Furnished',
+            furnishing: u.furnishing || b.furnishing || null,
             floor_plan_url: u.floor_plan_url || b.floor_plan_url || null,
             virtual_tour_url: u.virtual_tour_url || b.virtual_tour_url || null,
             video_url: u.video_url || b.video_url || null,
@@ -834,60 +834,8 @@ export default async function (app: FastifyInstance) {
       let websiteListing: any = null
       let websitePromotion: any = null
       if (b.publish_to_website) {
-        const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-        const baseSlug = slugify(`${b.title}-${devName || commName || 'dubai'}`).slice(0, 80) || `launch-${prop.id}`
-        let slug = baseSlug
-        let n = 1
-        while (q.val(`SELECT 1 FROM website_listings WHERE slug = ? AND deleted_at IS NULL`, slug)) slug = `${baseSlug}-${++n}`
-        const baseRef = `SWK-OP-${new Date().getFullYear()}-${prop.id}`
-        let reference = baseRef
-        let rn = 1
-        while (q.val(`SELECT 1 FROM website_listings WHERE reference = ? AND deleted_at IS NULL`, reference)) reference = `${baseRef}-${++rn}`
-        const cover = coverPhotoUrl(mediaList) || '/media/properties/business-bay-executive-tower-2.webp'
-        const webType = ['Apartment', 'Villa', 'Townhouse', 'Penthouse', 'Duplex', 'Office'].includes(b.property_type)
-          ? b.property_type
-          : 'Apartment'
-
-        const wlPayload = {
-          reference,
-          slug,
-          title: b.title,
-          subtitle: b.subtitle || `${devName ? `${devName} · ` : ''}${commName || 'Dubai'} · ${b.payment_plan || 'Flexible Developer Payment Plan'}`,
-          purpose: 'off-plan',
-          status: 'available',
-          property_type: webType,
-          published: true,
-          hot_offer: b.hot_offer,
-          badge: 'New Launch',
-          sort_order: b.hot_offer ? 1 : 20,
-          community: commName || 'Dubai',
-          community_slug: slugify(commName || 'dubai'),
-          building: b.building_name || b.title,
-          developer: devName || 'Master Developer',
-          developer_slug: slugify(devName || 'developer'),
-          price_aed: startingPrice || 0,
-          bedrooms: b.bedrooms ?? b.units?.[0]?.bedrooms ?? 1,
-          bathrooms: b.bathrooms ?? b.units?.[0]?.bathrooms ?? 2,
-          area_sqft: b.area_sqft ?? b.units?.[0]?.area_sqft ?? 0,
-          furnished: b.furnishing === 'Unfurnished' ? 'Unfurnished' : b.furnishing === 'Semi-Furnished' ? 'Partly furnished' : 'Furnished',
-          completion: 'Off-Plan',
-          handover: b.handover_label || (b.completion_year ? `Q4 ${b.completion_year}` : '2029'),
-          payment_plan: b.payment_plan || null,
-          down_payment_pct: b.down_payment_pct ?? 10,
-          agent_slug: 'mohammad-haseeb',
-          image_url: cover,
-          video_url: b.video_url || null,
-          virtual_tour_url: b.virtual_tour_url || null,
-          model_3d_url: b.model_3d_url || null,
-          floor_plan_url: b.floor_plan_url || null,
-          brochure_url: b.brochure_url || null,
-          description: b.description || `${b.title}${devName ? ` by ${devName}` : ''}`,
-          features: [b.features, b.amenities].filter(Boolean).join('\n'),
-          listed_at: todayStr(),
-          media: mediaList,
-        }
-        assertZeroShabibPublicPayload(wlPayload, 'Developer Project Launch Website Listing')
-        websiteListing = createRecord(getDef('website_listings'), wlPayload, req.ctx)
+        websiteListing = saveWebsiteListing('properties', prop.id, req.ctx, { hotOffer: b.hot_offer }).saved
+        if (b.subtitle || b.down_payment_pct) websiteListing = patchRecord(getDef('website_listings'), websiteListing.id, { ...(b.subtitle ? { subtitle: b.subtitle } : {}), ...(b.down_payment_pct ? { down_payment_pct: b.down_payment_pct } : {}) }, SYSTEM_CTX)
 
         if (b.create_spotlight) {
           const promoPayload = {
@@ -901,8 +849,8 @@ export default async function (app: FastifyInstance) {
             community: commName || 'Dubai',
             price_guide: startingPrice ? `From AED ${Math.round(startingPrice).toLocaleString('en-US')}` : 'Prices On Request',
             plan_highlight: `${b.payment_plan || 'Direct Developer Plan'} · 0% Buyer Fee`,
-            image: cover,
-            href: `/properties/${slug}`,
+            image: coverPhotoUrl(mediaList) || '',
+            href: `/properties/${websiteListing.slug}`,
             benefits: [b.features, b.amenities].filter(Boolean).join('\n').split(/\r?\n|,/).map(s => s.trim()).filter(Boolean).slice(0, 5).join('\n'),
           }
           assertZeroShabibPublicPayload(promoPayload, 'Developer Project Launch Promotion')

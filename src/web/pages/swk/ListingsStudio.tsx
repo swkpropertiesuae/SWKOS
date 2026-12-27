@@ -11,7 +11,7 @@ import { AnimatePresence,motion } from 'motion/react'
 import { Bar as RBar,BarChart,CartesianGrid,Legend,ResponsiveContainer,Tooltip,XAxis,YAxis } from 'recharts'
 import {
 AlertTriangle,ArrowUpRight,BadgeCheck,Bath,BedDouble,Box,Camera,CheckCircle2,Clock,Copy,FileSignature,Film,Globe2,LayoutGrid,
-ListChecks,MapPin,Maximize2,MessageCircle,QrCode,Rocket,Rows3,Send,Share2,ShieldAlert,ShieldCheck,Sparkles,Upload,Wand2,XCircle,
+ListChecks,MapPin,Maximize2,MessageCircle,Plus,QrCode,Rocket,Rows3,Send,Share2,ShieldAlert,ShieldCheck,Sparkles,Upload,Wand2,XCircle,
 } from 'lucide-react'
 import { DUBAI_CENTER, deterministicJitter, parseCoordPair, resolveCommunityCoords } from '@shared/geo'
 import { coverPhotoUrl,normalizeMediaList } from '@shared/media'
@@ -20,6 +20,7 @@ import { useMeta } from '../../lib/meta'
 import { AuthImg } from '../../components/AuthMedia'
 import { LiveMap, type LiveMapMarker } from '../../components/LiveMap'
 import { DeveloperProjectLaunchModal } from '../../components/DeveloperProjectLaunchModal'
+import { SimpleInventoryWizard } from '../../components/SimpleInventoryWizard'
 import { ShareWithClient } from '../../components/ShareWithClient'
 import { BulkInventoryModal } from '../../components/BulkInventoryModal'
 import { CatalogMarketingKit } from '../../components/CatalogMarketingKit'
@@ -172,6 +173,7 @@ export default function ListingsStudio() {
   const [shareItem, setShareItem] = useState<{ id: number; title: string } | null>(null)
   const [bulkOpen, setBulkOpen] = useState(false)
   const [launchOpen, setLaunchOpen] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase()
@@ -229,7 +231,7 @@ export default function ListingsStudio() {
           <button className="swk-btn swk-btn-ghost" disabled={!filtered.length} onClick={() => filtered[0] && setPanel({ id: filtered[0].p.id, tab: 'kit' })}><Sparkles size={16} /> Brochure &amp; Social Kit</button>
           {can('properties', 'create') && <button type="button" className="swk-btn swk-btn-ghost" onClick={() => setBulkOpen(true)}><Upload size={16} /> Bulk Upload</button>}
           {can('properties', 'create') && <button type="button" className="swk-btn swk-btn-primary" onClick={() => setLaunchOpen(true)}><Rocket size={16} /> Launch Developer Project</button>}
-          {can('properties', 'create') && <Link to="/e/properties?new=1" className="swk-btn swk-btn-ghost"><Rows3 size={16} /> New Project</Link>}
+          {can('properties', 'create') && <button type="button" className="swk-btn swk-btn-ghost" onClick={() => setAddOpen(true)}><Plus size={16} /> Add property or unit</button>}
         </>} />
 
       <Reveal className="grid gap-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
@@ -345,6 +347,7 @@ export default function ListingsStudio() {
       </Drawer>
       {shareItem && <ShareWithClient entity="properties" ids={[shareItem.id]} label={shareItem.title} onClose={() => setShareItem(null)} />}
       {bulkOpen && <BulkInventoryModal onClose={() => setBulkOpen(false)} onDone={() => { void qc.invalidateQueries({ queryKey: ['swk-ls'] }) }} />}
+      {addOpen && <SimpleInventoryWizard onClose={() => setAddOpen(false)} onCreated={() => { void qc.invalidateQueries({ queryKey: ['swk-ls'] }) }} />}
       {launchOpen && <DeveloperProjectLaunchModal onClose={() => setLaunchOpen(false)} onCreated={() => { void qc.invalidateQueries({ queryKey: ['swk-ls'] }) }} />}
       {toasts.node}
     </div>

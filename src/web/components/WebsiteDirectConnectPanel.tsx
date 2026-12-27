@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpRight, CheckCircle2, Copy, EyeOff, Globe, KeyRound, Loader2, RefreshCw, Save, ShieldCheck, UserPlus } from 'lucide-react'
 import { get, post, put } from '../lib/api'
 import { useToast } from '../lib/toast'
+import { PublishWithPermit, websiteOutcome } from './WebsiteDirectPublishButton'
 
 type PublisherData = {
   publishers: { user_ids: number[]; role_names: string[]; auto_deploy: boolean; updated_at: string | null; updated_by: string | null }
@@ -25,6 +26,7 @@ type OsInvItem = {
   property_type: string
   status: string
   price_aed: number
+  needs_permit: boolean
   website: { id: number; slug: string; published: boolean; hot_offer: boolean; liveUrl: string } | null
 }
 
@@ -39,6 +41,7 @@ export function WebsiteDirectConnectPanel({
   const qc = useQueryClient()
   const [search, setSearch] = useState('')
   const [busyKey, setBusyKey] = useState<string | null>(null)
+  const [permitFor, setPermitFor] = useState<OsInvItem | null>(null)
 
   const pubQ = useQuery({ queryKey: ['website', 'publishers'], queryFn: () => get<PublisherData>('/api/website/publishers') })
   const invQ = useQuery({ queryKey: ['website', 'os-inventory', search], queryFn: () => get<{ items: OsInvItem[] }>('/api/website/os-inventory', search ? { q: search } : undefined) })
@@ -101,11 +104,12 @@ export function WebsiteDirectConnectPanel({
   }
 
   const publishItem = async (item: OsInvItem) => {
+    if (item.needs_permit && !item.website?.published) { setPermitFor(item); return }
     const k = `${item.entity}:${item.id}`
     setBusyKey(k)
     try {
-      const r = await post<any>('/api/website/publish-record', { entity: item.entity, record_id: item.id })
-      toast.ok(r.deploy?.status === 'deployed' ? `${item.title} published & deployed live!` : `${item.title} synced to Website Studio`)
+      const { ok, text } = websiteOutcome((await post<any>('/api/website/publish-record', { entity: item.entity, record_id: item.id })).deploy)
+      toast[ok ? 'ok' : 'error'](`${item.title}: ${text}`)
       onSynced()
       await qc.invalidateQueries({ queryKey: ['website'] })
     } catch (e: any) {
@@ -138,15 +142,16 @@ export function WebsiteDirectConnectPanel({
 
   return (
     <div className="space-y-6">
+      {permitFor && <PublishWithPermit entity={permitFor.entity} recordId={permitFor.id} title={permitFor.title} onClose={() => setPermitFor(null)} onDone={() => { onSynced(); void qc.invalidateQueries({ queryKey: ['website'] }) }} />}
       {/* 1. Direct OS Inventory -> Main Website Publisher */}
       <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-2 text-base font-semibold text-[#162b3d]">
-              <Globe size={18} className="text-sky-600" /> Direct OS Inventory → Main Website Sync
+              <Globe size={18} className="text-sky-600" /> Properties and units on the website
             </h3>
             <p className="text-xs text-slate-600">
-              Push any Off-Plan project, Unit, or Secondary listing from SWK OS (along with its Project Ecosystem PDF &amp; media) directly to <b>swkpropertiesuae.com</b>.
+              Publish a property or unit to <b>swkpropertiesuae.com</b> with one click. Later changes to its price, status or photos go by themselves within five minutes.
             </p>
           </div>
           <input
@@ -183,7 +188,7 @@ export function WebsiteDirectConnectPanel({
                     <td className="px-3 py-2 text-xs">
                       {live ? (
                         <a href={item.website!.liveUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-emerald-700 underline">
-                          <CheckCircle2 size={13} /> Live <ArrowUpRight size={12} />
+                          <CheckCircle2 size={13} /> Published <ArrowUpRight size={12} />
                         </a>
                       ) : item.website ? (
                         <span className="text-slate-500">Hidden</span>
@@ -200,7 +205,7 @@ export function WebsiteDirectConnectPanel({
                           className="inline-flex items-center gap-1 rounded-lg bg-[#2f5f8f] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#2f5f8f] disabled:opacity-50"
                         >
                           {busyKey === k ? <Loader2 size={12} className="animate-spin" /> : live ? <RefreshCw size={12} /> : <Globe size={12} />}
-                          {live ? 'Update Live' : 'Publish'}
+                          {live ? 'Send again' : 'Publish'}
                         </button>
                         {live && (
                           <button

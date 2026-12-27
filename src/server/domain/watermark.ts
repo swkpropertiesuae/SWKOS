@@ -100,7 +100,7 @@ async function streamToBuffer(stream: NodeJS.ReadableStream, maxBytes = 10 * 102
   return total > 0 ? Buffer.concat(chunks) : null
 }
 
-async function loadSourceImage(
+export async function loadSourceImage(
   source: string,
   opts?: { entity?: string; entityId?: number },
 ): Promise<Image | null> {
@@ -119,7 +119,7 @@ async function loadSourceImage(
       if (!isSafeLocalUploadPath(att.stored_name)) return null
       const stream = await openStored(att.stored_name)
       if (!stream) return null
-      const buf = await streamToBuffer(stream, 10 * 1024 * 1024)
+      const buf = await streamToBuffer(stream, 25 * 1024 * 1024)
       if (!buf) return null
       return await loadImage(buf)
     } catch {
@@ -127,7 +127,7 @@ async function loadSourceImage(
     }
   }
   if (source.startsWith('/')) {
-    const abs = resolvePublicFile(source)
+    const abs = source.startsWith('/api/public/listing-media/') ? resolveContainedFile(path.join(dirs.uploads, 'listing-media'), path.basename(source)) : resolvePublicFile(source)
     if (!abs) return null
     try {
       return await loadImage(fs.readFileSync(abs))

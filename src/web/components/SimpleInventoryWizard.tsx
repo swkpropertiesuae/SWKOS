@@ -1,374 +1,209 @@
-import { useRef, useState } from 'react'
-import { Building2, CalendarClock, CheckCircle2, Globe, Home, ImagePlus, KeyRound, Loader2, Plus, Sparkles, Trash2, Upload, X } from 'lucide-react'
-import { api, post } from '../lib/api'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { CheckCircle2, Globe, Home, KeyRound, Loader2, Plus, Sparkles, Trash2, Upload } from 'lucide-react'
+import { get, post, upload } from '../lib/api'
 import { cls } from '../lib/format'
+import { Modal } from '../ui/kit'
+import { RefSelect } from './RefSelect'
+import { PermitFields, WebsiteDirectPublishButton, permitComplete, type Permit, type WebsiteEntity } from './WebsiteDirectPublishButton'
 
-export interface SimpleInventoryWizardProps {
-  defaultDepartment?: 'Off-Plan' | 'Secondary' | 'Leasing'
-  onClose: () => void
-  onCreated: () => void
-}
+type Department = 'Off-Plan' | 'Secondary' | 'Leasing'
+type Saved = { record: { entity: WebsiteEntity; id: number; title: string }; approval: unknown; website: { error?: string } | null }
 
-const DEPARTMENTS: Array<{ id: 'Off-Plan' | 'Secondary' | 'Leasing'; label: string; sub: string; icon: typeof Building2 }> = [
-  { id: 'Off-Plan', label: 'Off-Plan', sub: 'New launch / developer allocation', icon: Sparkles },
-  { id: 'Secondary', label: 'Secondary', sub: 'Ready resale villa or apartment', icon: Home },
-  { id: 'Leasing', label: 'Leasing', sub: 'Annual or commercial rental', icon: KeyRound },
-]
-
+const DEPARTMENTS = [
+  { id: 'Off-Plan', label: 'Off-plan', sub: 'New project from a developer', icon: Sparkles },
+  { id: 'Secondary', label: 'For sale', sub: 'Ready home', icon: Home },
+  { id: 'Leasing', label: 'For rent', sub: 'Home or office', icon: KeyRound },
+] as const
 const PROPERTY_TYPES = ['Apartment', 'Villa', 'Townhouse', 'Penthouse', 'Studio', 'Duplex', 'Office', 'Retail', 'Warehouse', 'Plot']
-
-const POPULAR_COMMUNITIES = [
+const COMMUNITIES = [
   'Business Bay', 'Downtown Dubai', 'Dubai Marina', 'Palm Jumeirah', 'Dubai Hills Estate',
   'Dubai Creek Harbour', 'Jumeirah Village Circle (JVC)', 'Al Barsha', 'Sheikh Zayed Road',
   'JLT', 'Al Quoz', 'Deira', 'Bur Dubai', 'Mirdif', 'Dubai South',
 ]
+const EMPTY = {
+  unit_no: '', title: '', community: '', developer: '', property_type: 'Apartment', price: '', rent_frequency: 'Year', bedrooms: '', bathrooms: '', size_sqft: '',
+  payment_plan: '', handover: '', building: '', emirate: 'Dubai', portal_ref: '', bayut_listing_id: '', description: '', followup_date: '', followup_notes: '',
+}
+const NO_PERMIT: Permit = { permit_no: '', permit_expiry: '', permit_verified: false }
 
-export function SimpleInventoryWizard({ defaultDepartment = 'Off-Plan', onClose, onCreated }: SimpleInventoryWizardProps) {
-  const [department, setDepartment] = useState<'Off-Plan' | 'Secondary' | 'Leasing'>(defaultDepartment)
-  const [propertyType, setPropertyType] = useState('Apartment')
-  const [title, setTitle] = useState('')
-  const [community, setCommunity] = useState('')
-  const [building, setBuilding] = useState('')
-  const [emirate, setEmirate] = useState('Dubai')
-  const [bedrooms, setBedrooms] = useState('2')
-  const [bathrooms, setBathrooms] = useState('2')
-  const [sizeSqft, setSizeSqft] = useState('')
-  const [price, setPrice] = useState('')
-  const [rentFrequency, setRentFrequency] = useState<'Year' | 'Month' | 'Week' | 'Day'>('Year')
-  const [paymentPlan, setPaymentPlan] = useState('60/40')
-  const [handover, setHandover] = useState('Q4 2027')
-  const [permitNo, setPermitNo] = useState('')
-  const [portalRef, setPortalRef] = useState('')
-  const [bayutId, setBayutId] = useState('')
-  const [description, setDescription] = useState('')
+export function useCanPublish() {
+  return useQuery({ queryKey: ['website', 'access'], queryFn: () => get<{ canPublish: boolean }>('/api/website/access') }).data?.canPublish
+}
+
+/** A property, or a unit in a project SWK OS already has: one short form, then live on the website or on its way to approval. */
+export function SimpleInventoryWizard({ defaultDepartment = 'Off-Plan', onClose, onCreated }: { defaultDepartment?: Department; onClose: () => void; onCreated: () => void }) {
+  const qc = useQueryClient()
+  const canPublish = useCanPublish()
+  const [department, setDepartment] = useState<Department>(defaultDepartment)
+  const [f, setF] = useState(EMPTY)
+  const [project, setProject] = useState<{ id: number; label: string } | null>(null)
+  const [permit, setPermit] = useState(NO_PERMIT)
   const [photos, setPhotos] = useState<string[]>([])
-  const [photoInput, setPhotoInput] = useState('')
-  const [uploadingPhotos, setUploadingPhotos] = useState(false)
-  const [followupDate, setFollowupDate] = useState(() => new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10))
-  const [followupNotes, setFollowupNotes] = useState('')
-  const [submitForWebsite, setSubmitForWebsite] = useState(true)
-  const [saving, setSaving] = useState(false)
+  const [toWebsite, setToWebsite] = useState(true)
+  const [busy, setBusy] = useState<'' | 'photos' | 'save'>('')
   const [err, setErr] = useState('')
-  const fileRef = useRef<HTMLInputElement>(null)
+  const [saved, setSaved] = useState<Saved | null>(null)
+  const files = useRef<HTMLInputElement>(null)
 
-  async function uploadFiles(files: FileList | null) {
-    if (!files?.length) return
-    setUploadingPhotos(true)
+  const set = (k: keyof typeof EMPTY, extra: Record<string, unknown> = {}) => ({ className: 'input', value: f[k], onChange: (e: { target: { value: string } }) => setF(v => ({ ...v, [k]: e.target.value })), ...extra })
+  const offPlan = department === 'Off-Plan'
+  const noBedrooms = !f.bedrooms && !project && !['Studio', 'Office', 'Retail', 'Warehouse', 'Plot'].includes(f.property_type)
+  const missing = !toWebsite || !canPublish ? '' : noBedrooms ? 'Enter the bedrooms' : !photos.length ? 'Add a photo' : !offPlan && !permitComplete(permit) ? 'Enter and check the permit' : ''
+
+  const addPhotos = async (picked: File[]) => {
+    if (!picked.length) return
+    setBusy('photos')
     setErr('')
     try {
-      const fd = new FormData()
-      for (const f of Array.from(files)) fd.append('file', f)
-      const res = await api<{ ok: boolean; urls: string[] }>('POST', '/api/website/upload-listing-photo', fd)
-      if (res.urls?.length) setPhotos(prev => [...new Set([...prev, ...res.urls])])
+      const { urls } = await upload(picked, {}, '/api/website/upload-listing-photo') as { urls: string[] }
+      setPhotos(prev => [...new Set([...prev, ...urls])].slice(0, 20))
     } catch (e: any) {
-      setErr(e?.message || 'Could not upload photos')
+      setErr(e.message)
     } finally {
-      setUploadingPhotos(false)
-      if (fileRef.current) fileRef.current.value = ''
+      setBusy('')
     }
   }
 
-  function addPhotoUrl() {
-    const clean = photoInput.trim()
-    if (!clean) return
-    if (!/^https?:\/\/|^\//i.test(clean)) {
-      setErr('Enter a full image link starting with https://')
-      return
-    }
-    setPhotos(prev => [...new Set([...prev, clean])])
-    setPhotoInput('')
-    setErr('')
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
+  const save = async (e: FormEvent) => {
     e.preventDefault()
-    if (!title.trim() || !community.trim() || !price.trim()) {
-      setErr('Please fill in Title, Community, and Price (AED).')
-      return
-    }
-    setSaving(true)
+    setBusy('save')
     setErr('')
     try {
-      await post('/api/website/quick-inventory', {
+      const text = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v))
+      const res = await post<Saved>('/api/website/quick-inventory', {
+        ...text,
         department,
-        property_type: propertyType,
-        title: title.trim(),
-        community: community.trim(),
-        building: building.trim() || undefined,
-        emirate,
-        bedrooms: Number(bedrooms) || 0,
-        bathrooms: Number(bathrooms) || 0,
-        size_sqft: Number(sizeSqft) || 0,
-        price: Number(price.replace(/[^0-9.]/g, '')) || 0,
-        rent_frequency: department === 'Leasing' ? rentFrequency : 'Year',
-        payment_plan: department === 'Off-Plan' ? paymentPlan.trim() || undefined : undefined,
-        handover: department === 'Off-Plan' ? handover.trim() || undefined : undefined,
-        permit_no: permitNo.trim() || undefined,
-        portal_ref: portalRef.trim() || undefined,
-        bayut_listing_id: bayutId.trim() || undefined,
-        description: description.trim() || undefined,
-        photos: photos.length ? photos : undefined,
-        followup_date: followupDate || undefined,
-        followup_notes: followupNotes.trim() || undefined,
-        submit_for_website: submitForWebsite,
+        ...(project ? { project_id: project.id } : { unit_no: undefined }),
+        ...(offPlan ? {} : { payment_plan: undefined, handover: undefined, developer: undefined, permit_no: permit.permit_no.trim() || undefined, permit_expiry: permit.permit_expiry || undefined, permit_verified: permit.permit_verified }),
+        photos,
+        submit_for_website: toWebsite,
       })
+      for (const queryKey of [['website'], ['swk-op'], ['swk-ls'], ['list', res.record.entity]]) void qc.invalidateQueries({ queryKey })
+      setSaved(res)
       onCreated()
     } catch (e: any) {
-      setErr(e?.message || 'Could not save inventory')
+      setErr(e.message)
     } finally {
-      setSaving(false)
+      setBusy('')
     }
+  }
+  const another = () => { setSaved(null); setF(v => ({ ...EMPTY, community: v.community, developer: v.developer })); setPermit(NO_PERMIT); setPhotos([]); setErr('') }
+
+  if (saved) {
+    const note = saved.website ? saved.website.error : saved.approval ? 'It is with the Manager now, then the Owner. After both approve, it goes on the website.' : 'It is not on the website.'
+    return (
+      <Modal open onClose={onClose} title="Saved" footer={<>
+        <button type="button" className="btn outline" onClick={another}><Plus size={14} /> Add another</button>
+        <Link className="btn outline" to={`/e/${saved.record.entity}/${saved.record.id}`} onClick={onClose}>Open the record</Link>
+        <button type="button" className="btn green" onClick={onClose}>Done</button>
+      </>}>
+        <div className="flex items-start gap-3">
+          <CheckCircle2 size={26} className="shrink-0 text-emerald-700" />
+          <div className="min-w-0">
+            <p className="m-0 font-semibold text-ink">{saved.record.title} is saved in SWK OS.</p>
+            {note && <p className="m-0 mt-1 text-sm text-muted">{note}</p>}
+            <div className="mt-3"><WebsiteDirectPublishButton entity={saved.record.entity} recordId={saved.record.id} detail /></div>
+          </div>
+        </div>
+      </Modal>
+    )
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[#2f5f8f]/60 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-label="Simple Inventory Quick-Add">
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#35658f]/20 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#1c2b38]">
-        {/* Header */}
-        <header className="flex items-center justify-between gap-3 border-b border-slate-200/80 bg-[#2f5f8f] px-5 py-4 text-white dark:border-slate-800">
-          <div>
-            <p className="m-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#e7f5fe]">All-Department Quick Inventory</p>
-            <h2 className="m-0 mt-0.5 text-[17px] font-bold tracking-tight text-white">Add Property in 60 Seconds</h2>
+    <Modal open persistent onClose={onClose} width={760} title="Add property or unit" footer={<>
+      <button type="button" className="btn outline" onClick={onClose}>Cancel</button>
+      <button type="submit" form="quick-add" className="btn green" disabled={!!busy || !!missing}>
+        {busy === 'save' ? <Loader2 size={15} className="animate-spin" /> : toWebsite ? <Globe size={15} /> : <Plus size={15} />}
+        {busy === 'save' ? 'Saving…' : missing || (!toWebsite ? 'Save in SWK OS' : canPublish ? 'Publish to website' : 'Save and send for approval')}
+      </button>
+    </>}>
+      <form id="quick-add" onSubmit={save} className="grid gap-5">
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="What are you adding?">
+          {DEPARTMENTS.map(({ id, label, sub, icon: Icon }) => (
+            <button key={id} type="button" role="radio" aria-checked={department === id} onClick={() => setDepartment(id)} className={cls('flex flex-col items-start gap-1 rounded-xl border p-3 text-left', department === id ? 'border-[#35658f] bg-[#35658f] text-white' : 'border-line bg-soft/60 text-ink')}>
+              <Icon size={18} />
+              <span className="text-sm font-bold">{label}</span>
+              <span className={cls('hidden text-xs sm:block', department === id ? 'text-white/90' : 'text-muted')}>{sub}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className={project ? '' : 'sm:col-span-2'}>
+            <span className="label">Unit in a project SWK OS already has? (optional)</span>
+            <RefSelect entity="properties" value={project?.id} label={project?.label} allowCustom={false} placeholder="Search the project, or leave empty for a new property" onChange={(id, label) => setProject(id ? { id, label: label ?? '' } : null)} />
           </div>
-          <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20" aria-label="Close">
-            <X size={18} />
-          </button>
-        </header>
-
-        <form onSubmit={handleSubmit} className="grid flex-1 gap-5 overflow-y-auto p-5">
-          {err && (
-            <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-[13px] font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
-              {err}
+          {project && <Field label="Unit number *"><input {...set('unit_no', { required: true, placeholder: 'e.g. 1204' })} /></Field>}
+          {!project && <>
+            <Field label={offPlan ? 'Project name *' : 'Title *'} wide><input {...set('title', { required: true, minLength: 3, placeholder: offPlan ? 'e.g. Binghatti Hills' : department === 'Leasing' ? 'e.g. 2 bedroom apartment near the metro' : 'e.g. 3 bedroom villa with a pool' })} /></Field>
+            {offPlan && <Field label="Developer"><input {...set('developer', { placeholder: 'e.g. Danube Properties' })} /></Field>}
+            <Field label="Community *">
+              <input {...set('community', { required: true, minLength: 2, list: 'quick-add-communities', placeholder: 'e.g. Business Bay' })} />
+              <datalist id="quick-add-communities">{COMMUNITIES.map(c => <option key={c} value={c} />)}</datalist>
+            </Field>
+            <Field label="Type"><select {...set('property_type', { className: 'select' })}>{PROPERTY_TYPES.map(t => <option key={t}>{t}</option>)}</select></Field>
+          </>}
+          <Field label={department === 'Leasing' ? 'Rent in AED *' : offPlan && !project ? 'Price from, in AED *' : 'Price in AED *'}>
+            <div className="flex gap-2">
+              <input {...set('price', { className: 'input min-w-0', required: true, type: 'number', min: 1, inputMode: 'numeric' })} />
+              {department === 'Leasing' && <select {...set('rent_frequency', { className: 'select !w-40 shrink-0', 'aria-label': 'Rent paid per' })}>{['Year', 'Month', 'Week', 'Day'].map(p => <option key={p} value={p}>per {p.toLowerCase()}</option>)}</select>}
             </div>
-          )}
+          </Field>
+          {offPlan && !project && <>
+            <Field label="Payment plan"><input {...set('payment_plan', { placeholder: 'e.g. 60/40' })} /></Field>
+            <Field label="Handover"><input {...set('handover', { placeholder: 'e.g. Q4 2029' })} /></Field>
+          </>}
+        </div>
 
-          {/* Step 1: Pick Department */}
-          <section className="grid gap-2">
-            <span className="text-[12px] font-bold uppercase tracking-wider text-[#096ca3] dark:text-[#7dc7f2]">1. Choose Department</span>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              {DEPARTMENTS.map(d => {
-                const Icon = d.icon
-                const active = department === d.id
-                return (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => setDepartment(d.id)}
-                    className={cls(
-                      'flex items-center gap-3 rounded-xl border p-3.5 text-left transition',
-                      active
-                        ? 'border-[#35658f] bg-[#35658f]/10 ring-2 ring-[#108cce]/30 dark:border-[#4ab1ed] dark:bg-[#263b4e]/35'
-                        : 'border-slate-200 bg-slate-50/70 hover:border-[#108cce]/50 dark:border-slate-700 dark:bg-slate-900/40',
-                    )}
-                  >
-                    <span className={cls('grid h-10 w-10 shrink-0 place-items-center rounded-lg', active ? 'bg-[#35658f] text-white' : 'bg-white text-[#096ca3] dark:bg-slate-800 dark:text-[#7dc7f2]')}>
-                      <Icon size={18} />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[13.5px] font-bold text-slate-900 dark:text-white">{d.label}</div>
-                      <div className="truncate text-[11.5px] text-slate-500 dark:text-slate-400">{d.sub}</div>
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          </section>
+        <div className="grid grid-cols-3 gap-3">
+          <Field label="Bedrooms"><input {...set('bedrooms', { type: 'number', min: 0, max: 30, placeholder: '0 = studio' })} /></Field>
+          <Field label="Bathrooms"><input {...set('bathrooms', { type: 'number', min: 0, max: 30 })} /></Field>
+          <Field label="Size in sq ft"><input {...set('size_sqft', { type: 'number', min: 0 })} /></Field>
+        </div>
 
-          {/* Step 2: Essential Property Details */}
-          <section className="grid gap-3">
-            <span className="text-[12px] font-bold uppercase tracking-wider text-[#096ca3] dark:text-[#7dc7f2]">2. Property Details</span>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="grid gap-1 sm:col-span-2">
-                <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Listing Title *</span>
-                <input
-                  className="input"
-                  required
-                  placeholder={department === 'Off-Plan' ? 'e.g. 2 BR Lagoon View Residence — Binghatti Hills' : department === 'Secondary' ? 'e.g. Upgraded 3 BR Villa in Dubai Hills Maple' : 'e.g. Spacious 2 BR Apartment in Zee Zee Tower, Al Barsha'}
-                  value={title}
-                  onChange={e => setTitle(e.target.value)}
-                />
-              </label>
-
-              <label className="grid gap-1">
-                <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Property Type</span>
-                <select className="input" value={propertyType} onChange={e => setPropertyType(e.target.value)}>
-                  {PROPERTY_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                </select>
-              </label>
-
-              <label className="grid gap-1">
-                <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Community / Area *</span>
-                <input
-                  className="input"
-                  list="swk-communities-datalist"
-                  required
-                  placeholder="e.g. Business Bay, Al Barsha, Dubai Marina"
-                  value={community}
-                  onChange={e => setCommunity(e.target.value)}
-                />
-                <datalist id="swk-communities-datalist">
-                  {POPULAR_COMMUNITIES.map(c => <option key={c} value={c} />)}
-                </datalist>
-              </label>
-
-              <label className="grid gap-1">
-                <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Building / Project Name</span>
-                <input className="input" placeholder="Tower or project name" value={building} onChange={e => setBuilding(e.target.value)} />
-              </label>
-
-              <label className="grid gap-1">
-                <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Emirate</span>
-                <select className="input" value={emirate} onChange={e => setEmirate(e.target.value)}>
-                  {['Dubai', 'Abu Dhabi', 'Sharjah', 'Ras Al Khaimah', 'Ajman'].map(em => <option key={em} value={em}>{em}</option>)}
-                </select>
-              </label>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <label className="grid gap-1">
-                <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">{department === 'Leasing' ? 'Rent (AED) *' : 'Price (AED) *'}</span>
-                <input className="input" type="number" min="0" required placeholder="e.g. 1450000" value={price} onChange={e => setPrice(e.target.value)} />
-              </label>
-              <label className="grid gap-1">
-                <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Bedrooms (0=Studio)</span>
-                <input className="input" type="number" min="0" max="20" value={bedrooms} onChange={e => setBedrooms(e.target.value)} />
-              </label>
-              <label className="grid gap-1">
-                <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Bathrooms</span>
-                <input className="input" type="number" min="0" max="20" value={bathrooms} onChange={e => setBathrooms(e.target.value)} />
-              </label>
-              <label className="grid gap-1">
-                <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Size (sq ft)</span>
-                <input className="input" type="number" min="0" placeholder="e.g. 1245" value={sizeSqft} onChange={e => setSizeSqft(e.target.value)} />
-              </label>
-            </div>
-
-            {department === 'Off-Plan' && (
-              <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#108cce]/20 bg-[#eef3f7]/70 p-3 dark:border-slate-700 dark:bg-slate-900/50">
-                <label className="grid gap-1">
-                  <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Payment Plan</span>
-                  <input className="input" placeholder="e.g. 60/40 or 1% Monthly" value={paymentPlan} onChange={e => setPaymentPlan(e.target.value)} />
-                </label>
-                <label className="grid gap-1">
-                  <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Expected Handover</span>
-                  <input className="input" placeholder="e.g. Q4 2027" value={handover} onChange={e => setHandover(e.target.value)} />
-                </label>
+        <div>
+          <span className="label">Photos (the first one is the cover)</span>
+          <input ref={files} type="file" accept="image/*" multiple hidden onChange={e => { const picked = Array.from(e.target.files ?? []); e.target.value = ''; void addPhotos(picked) }} />
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+            {photos.map((url, i) => (
+              <div key={url} className="relative aspect-square overflow-hidden rounded-lg border border-line">
+                <img src={url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
+                <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => setPhotos(p => p.filter(x => x !== url))} className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full bg-black/70 text-white"><Trash2 size={13} /></button>
               </div>
-            )}
+            ))}
+            <button type="button" disabled={!!busy} onClick={() => files.current?.click()} className="grid aspect-square place-items-center content-center gap-1 rounded-lg border-2 border-dashed border-line-strong text-xs font-semibold text-ink hover:bg-hover">
+              {busy === 'photos' ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />} {busy === 'photos' ? 'Uploading…' : 'Add photos'}
+            </button>
+          </div>
+        </div>
 
-            {department === 'Leasing' && (
-              <div className="grid grid-cols-2 gap-3">
-                <label className="grid gap-1">
-                  <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Rent Frequency</span>
-                  <select className="input" value={rentFrequency} onChange={e => setRentFrequency(e.target.value as any)}>
-                    <option value="Year">Per Year</option>
-                    <option value="Month">Per Month</option>
-                    <option value="Week">Per Week</option>
-                    <option value="Day">Per Day</option>
-                  </select>
-                </label>
-                <label className="grid gap-1">
-                  <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Trakheesi Permit No.</span>
-                  <input className="input" placeholder="Optional permit ref" value={permitNo} onChange={e => setPermitNo(e.target.value)} />
-                </label>
-              </div>
-            )}
+        {!offPlan && <PermitFields value={permit} onChange={setPermit} />}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label className="grid gap-1">
-                <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Reference Code</span>
-                <input className="input" placeholder="Auto-generated if blank" value={portalRef} onChange={e => setPortalRef(e.target.value)} />
-              </label>
-              <label className="grid gap-1">
-                <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Bayut Listing ID (optional)</span>
-                <input className="input" placeholder="e.g. 17185173" value={bayutId} onChange={e => setBayutId(e.target.value)} />
-              </label>
-              {department !== 'Leasing' && (
-                <label className="grid gap-1">
-                  <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">DLD / Trakheesi Permit</span>
-                  <input className="input" placeholder="Optional permit no." value={permitNo} onChange={e => setPermitNo(e.target.value)} />
-                </label>
-              )}
-            </div>
+        <details>
+          <summary className="cursor-pointer text-sm font-semibold text-ink">More details (optional)</summary>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <Field label="Description" wide><textarea {...set('description', { className: 'textarea', rows: 3, placeholder: 'View, parking, distance to the metro…' })} /></Field>
+            {!project && <Field label="Building"><input {...set('building')} /></Field>}
+            {!project && <Field label="Emirate"><select {...set('emirate', { className: 'select' })}>{['Dubai', 'Abu Dhabi', 'Sharjah', 'Ras Al Khaimah', 'Ajman'].map(x => <option key={x}>{x}</option>)}</select></Field>}
+            <Field label="Reference"><input {...set('portal_ref', { placeholder: 'Made for you if empty' })} /></Field>
+            <Field label="Bayut listing number"><input {...set('bayut_listing_id')} /></Field>
+            <Field label="Follow up on"><input {...set('followup_date', { type: 'date' })} /></Field>
+            <Field label="Follow-up note"><input {...set('followup_notes')} /></Field>
+          </div>
+        </details>
 
-            <label className="grid gap-1">
-              <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Short Highlights / Description</span>
-              <textarea className="input min-h-[72px]" placeholder="Key selling points, view, chiller-free, metro proximity, cheques..." value={description} onChange={e => setDescription(e.target.value)} />
-            </label>
-          </section>
-
-          {/* Step 3: Photos + Follow-Up + 2-Gate Website Approval */}
-          <section className="grid gap-3">
-            <span className="text-[12px] font-bold uppercase tracking-wider text-[#096ca3] dark:text-[#7dc7f2]">3. Photos &amp; Follow-Up</span>
-            <div className="grid gap-2.5 rounded-xl border border-dashed border-[#108cce]/40 bg-[#eef3f7]/50 p-3.5 dark:border-slate-700 dark:bg-slate-900/40">
-              <div className="flex flex-wrap items-center gap-2">
-                <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={e => uploadFiles(e.target.files)} />
-                <button type="button" onClick={() => fileRef.current?.click()} disabled={uploadingPhotos} className="btn outline sm">
-                  {uploadingPhotos ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                  {uploadingPhotos ? 'Uploading...' : 'Upload Property Photos'}
-                </button>
-                <div className="flex flex-1 items-center gap-1.5 min-w-[200px]">
-                  <input
-                    className="input h-9 text-[12.5px]"
-                    placeholder="Or paste Bayut / photo URL (https://...)"
-                    value={photoInput}
-                    onChange={e => setPhotoInput(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addPhotoUrl() } }}
-                  />
-                  <button type="button" onClick={addPhotoUrl} className="btn outline sm shrink-0"><ImagePlus size={14} /> Add</button>
-                </div>
-              </div>
-              {photos.length > 0 && (
-                <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                  {photos.map((url, idx) => (
-                    <div key={url} className="group relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
-                      <img src={url} alt="" className="h-full w-full object-cover" />
-                      {idx === 0 && <span className="absolute bottom-1 left-1 rounded bg-[#2f5f8f]/85 px-1.5 py-0.5 text-[9px] font-bold text-white">COVER</span>}
-                      <button type="button" onClick={() => setPhotos(p => p.filter(x => x !== url))} className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-black/70 text-white opacity-0 transition group-hover:opacity-100">
-                        <Trash2 size={11} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {photos.length === 0 && (
-                <p className="m-0 text-[12px] text-slate-500 dark:text-slate-400">Upload photos from your phone/PC or paste Bayut image URLs. If left blank, a matching Dubai community gallery is assigned automatically and you can add photos anytime.</p>
-              )}
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="grid gap-1">
-                <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-300"><CalendarClock size={13} /> Follow-Up Date</span>
-                <input className="input" type="date" value={followupDate} onChange={e => setFollowupDate(e.target.value)} />
-              </label>
-              <label className="grid gap-1">
-                <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">Landlord / Developer Follow-Up Note</span>
-                <input className="input" placeholder="e.g. Keys available with security, verify updated rent" value={followupNotes} onChange={e => setFollowupNotes(e.target.value)} />
-              </label>
-            </div>
-
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#35658f]/25 bg-[#35658f]/5 p-3.5 dark:border-[#4ab1ed]/30 dark:bg-[#263b4e]/20">
-              <input type="checkbox" checked={submitForWebsite} onChange={e => setSubmitForWebsite(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#35658f]" />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-[13.5px] font-bold text-[#122535] dark:text-white">
-                  <Globe size={15} className="text-[#2f5f8f]" /> Submit to Website Approval Queue
-                </div>
-                <p className="m-0 mt-0.5 text-[12px] text-slate-600 dark:text-slate-300">
-                  Sends immediately to <b>Manager (Mohammad Haseeb)</b> for Stage 1 review → then <b>Owner (Shabib Siraj)</b> for final sign-off → goes <b>LIVE on swkpropertiesuae.com</b> automatically!
-                </p>
-              </div>
-            </label>
-          </section>
-        </form>
-
-        {/* Footer */}
-        <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200/80 bg-slate-50 px-5 py-3.5 dark:border-slate-800 dark:bg-[#172430]/70">
-          <button type="button" onClick={onClose} className="btn outline">Cancel</button>
-          <button type="button" onClick={handleSubmit as any} disabled={saving} className="btn bg-[#35658f] text-white hover:bg-[#35658f]">
-            {saving ? <Loader2 size={15} className="animate-spin" /> : submitForWebsite ? <CheckCircle2 size={15} /> : <Plus size={15} />}
-            {saving ? 'Saving...' : submitForWebsite ? 'Save & Submit for Website Approval' : 'Save to SWK Inventory'}
-          </button>
-        </footer>
-      </div>
-    </div>
+        <label className="flex items-start gap-2.5 text-sm text-ink">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#35658f]" checked={toWebsite} onChange={e => setToWebsite(e.target.checked)} />
+          <span><b>Show it on swkpropertiesuae.com</b>{canPublish === false && '. The Manager and the Owner approve it first.'}</span>
+        </label>
+        {err && <p role="alert" className="m-0 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-800">{err}</p>}
+      </form>
+    </Modal>
   )
 }
+
+const Field = ({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) => (
+  <label className={cls('block', wide && 'sm:col-span-2')}><span className="label">{label}</span>{children}</label>
+)
