@@ -59,41 +59,38 @@ try {
   await signInDemo(page, base, demo)
   await page.getByRole('heading', { name: /Good (morning|afternoon|evening)/ }).waitFor()
 
-  // 1. Navigate to Off-Plan Launches (/offplan) and launch "Shahrukhz by Danube" via the 4-step wizard
+  // 1. Launch a project from Off-Plan Launches on the one-screen form
+  const name = 'Harbour Test by Danube' // not in the demo data, so finding it below proves the launch
   await page.goto(base + '/offplan')
   await page.getByRole('button', { name: /Launch Developer Project/i }).first().click()
-  await page.getByPlaceholder(/Shahrukhz by Danube/i).fill('Shahrukhz by Danube')
-  await page.getByPlaceholder('e.g. 1250000').fill('1850000')
-  await page.getByRole('button', { name: /^Next$/i }).click()
+  const form = page.getByRole('dialog', { name: 'Launch off-plan project' })
+  const submit = form.locator('button[type=submit]')
+  await form.getByLabel('Project name *').fill(name)
+  await form.getByLabel(/Price from, in AED/).fill('1850000')
+  await form.getByLabel(/Bedrooms from/).fill('1')
+  assert.match(await submit.innerText(), /Add a photo/, 'a project without a photo cannot go to the website')
+  assert.ok(await submit.isDisabled())
+  await form.locator('input[type="file"][accept="image/*"]').first().setInputFiles(sampleImgPath)
+  await form.getByText(/Brochure, floor plans, video and more details/).click()
+  await form.getByLabel('Video link').fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+  await form.getByLabel('360° tour link').fill('https://my.matterport.com/show/?m=SxQL3iGyoDo')
+  await submit.click()
+  const saved = page.getByRole('dialog', { name: 'Project saved' })
+  await saved.getByText(`${name} is in Off-Plan and Listing Studio.`).waitFor({ timeout: 20000 })
+  assert.equal(await saved.getByText(/not uploaded/).count(), 0, 'the photo was uploaded')
 
-  // Step 2: Unit typologies (keep defaults, proceed to Step 3)
-  await page.getByText(/Unit Typologies & Starting Inventory/i).waitFor()
-  await page.getByRole('button', { name: /^Next$/i }).click()
-
-  // Step 3: Upload photo + paste YouTube video + paste Matterport 3D tour
-  const photoInput = page.locator('input[type="file"][accept="image/*"]').first()
-  await photoInput.setInputFiles(sampleImgPath)
-  await page.getByPlaceholder(/YouTube, Vimeo, or MP4 URL/i).fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
-  await page.getByPlaceholder(/Matterport, Kuula, Sketchfab/i).fill('https://my.matterport.com/show/?m=SxQL3iGyoDo')
-  await page.getByRole('button', { name: /^Next$/i }).click()
-
-  // Step 4: Launch Project Now
-  await page.getByRole('button', { name: /Launch Project Now/i }).click()
-  await page.getByText(/Project Launched Successfully/i).waitFor({ timeout: 20000 })
-
-  // 2. Open Project & Media Studio tab on the created Property record
-  await page.getByRole('button', { name: /Open Project & Media Studio/i }).click()
+  // 2. The project page has the cover photo on its Media tab
+  await saved.getByRole('link', { name: 'Open the project' }).click()
   await page.waitForURL('**/e/properties/**')
-  await page.getByRole('tab', { name: /Media, Video & 3D/i }).click()
   await page.getByText(/Upload Pictures, Videos, 3D/i).waitFor()
   await page.getByText(/Cover/i).first().waitFor()
 
-  // 3. Verify Off-Plan Launches (/offplan) renders the new Shahrukhz by Danube card
+  // 3. Off-Plan Launches shows its card
   await page.goto(base + '/offplan')
-  await page.getByText('Shahrukhz by Danube').first().waitFor()
+  await page.getByText(name).first().waitFor()
 
   assert.equal(errors.length, 0, `Unexpected page errors: ${errors.join('; ')}`)
-  console.log('project-launch-ui: PASS (4-step wizard, photo upload, YouTube/Matterport embed, Media Studio tab, Off-Plan Launches card)')
+  console.log('project-launch-ui: PASS (one-screen form, photo upload, video and tour links, Media tab, Off-Plan Launches card)')
 } finally {
   if (browser) await browser.close().catch(() => {})
   server.kill('SIGTERM')
