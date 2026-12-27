@@ -1393,6 +1393,50 @@ export async function omniChat(req: OmniRequest): Promise<OmniResult> {
   throw new Error(errors.join('\n'))
 }
 
+/**
+ * Transcribes an audio recording to text using an OpenAI-compatible `/audio/transcriptions` endpoint
+ * on the first configured Omni-Route whose lanes include `audio` (e.g. Groq whisper-large-v3-turbo).
+ * Throws a clear error when no audio route is configured.
+ */
+export async function omniTranscribe(
+  file: { buf: Buffer; filename: string; mime: string },
+  opts: { user?: SessionUser | null; signal?: AbortSignal } = {},
+): Promise<{ text: string; model: string; provider: string }> {
+  if (inDemo()) throw new Error('Audio transcription is disabled in the demo workspace')
+  const routes = loadPoolRoutes({}).filter(r => r.lanes.includes('audio'))
+  if (!routes.length) {
+    throw new Error(
+      'No audio transcription route is configured. Ask an Owner or Admin to add an Omni-Route with the "audio" lane (for example Groq whisper-large-v3-turbo).',
+    )
+  }
+  const errors: string[] = []
+  for (const route of routes) {
+    try {
+      const endpointUrl = `${route.base_url}/audio/transcriptions`
+      await validateAiEndpointUrl(endpointUrl, route.provider_key)
+      const form = new FormData()
+      form.append('model', route.model_id)
+      form.append('response_format', 'json')
+      form.append('file', new Blob([new Uint8Array(file.buf)], { type: file.mime || 'audio/m4a' }), file.filename || 'audio.m4a')
+      const headers: Record<string, string> = {}
+      if (route.api_key) headers.Authorization = `Bearer ${route.api_key}`
+      const res = await fetch(endpointUrl, { method: 'POST', headers, body: form, redirect: 'manual', signal: opts.signal })
+      if (!res.ok) {
+        const detail = await res.text().catch(() => '')
+        throw new Error(`${route.label} (${route.model_id}): HTTP ${res.status} ${detail.slice(0, 160)}`)
+      }
+      const data = (await res.json().catch(() => ({}))) as { text?: string }
+      const text = String(data?.text ?? '').trim()
+      if (!text) throw new Error(`${route.label}: empty transcription`)
+      if (opts.user) recordUserUsage(opts.user, 0)
+      return { text, model: route.model_id, provider: route.provider_key }
+    } catch (err: any) {
+      errors.push(scrubErrorDetail(String(err?.message ?? err)))
+    }
+  }
+  throw new Error(errors.join('\n') || 'Audio transcription failed')
+}
+
 export async function omniChatStream(req: OmniRequest, onToken: (delta: string) => void): Promise<OmniResult> {
   const { lane, candidates } = preflightOmniRequest(req)
   const reservation = !req.bypassQuota ? reserveUserQuota(req.user) : null

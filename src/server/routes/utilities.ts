@@ -19,7 +19,7 @@ import { ENTITIES } from '../../shared/entities'
 import { looksLikeHtml, markdownToHtml } from '../../shared/studio-html'
 import { canAccessCrmVault, canAccessDocumentTemplates, canUseCompanySealDirectly } from '../staff-access'
 import { assertSealOrSignatureAuthorized, computeSealContentHash } from './seal-approvals'
-import { getUserQuotaStatus, omniChat, omniConfigured, recordUserUsage } from '../ai/omni-router'
+import { getUserQuotaStatus, omniChat, omniConfigured, omniTranscribe, recordUserUsage } from '../ai/omni-router'
 import { scrubSensitivePii } from '../ai/pii-shield'
 import { inDemo, q } from '../db'
 import { getDef, getRecord, type Ctx, type SessionUser } from '../engine'
@@ -41,8 +41,8 @@ const MAX_UNICODE_PNG_LINES = 800
 const MAX_WATERMARK_PDF_PAGES = 250
 const MAX_TRANSLATE_DOC_CHARS = 60_000
 
-const SOURCE_LANGS = ['auto', 'en', 'ar', 'hi', 'ur', 'ru', 'zh', 'fr', 'es', 'fa'] as const
-const TARGET_LANGS = ['en', 'ar', 'hi', 'ur', 'ru', 'zh', 'fr', 'es', 'fa'] as const
+const SOURCE_LANGS = ['auto', 'en', 'ar', 'hi', 'ur', 'ru', 'zh', 'fr', 'es', 'fa', 'tl', 'ml'] as const
+const TARGET_LANGS = ['en', 'ar', 'hi', 'ur', 'ru', 'zh', 'fr', 'es', 'fa', 'tl', 'ml'] as const
 const TONES = ['legal_rera', 'whatsapp_client', 'executive_email', 'property_listing'] as const
 const RTL_LANGS = new Set<string>(['ar', 'ur', 'fa'])
 
@@ -57,6 +57,8 @@ const LANG_NAMES: Record<string, string> = {
   fr: 'French',
   es: 'Spanish',
   fa: 'Persian (Farsi)',
+  tl: 'Tagalog (Filipino)',
+  ml: 'Malayalam',
 }
 
 const TONE_INSTRUCTIONS: Record<(typeof TONES)[number], string> = {
@@ -1318,6 +1320,16 @@ export default async function utilitiesRoutes(app: FastifyInstance) {
       glossary_terms: b.glossary_lock ? UAE_REAL_ESTATE_GLOSSARY.map(g => g.term) : [],
       rtl: RTL_LANGS.has(b.target_lang),
     }
+  })
+
+  app.post('/api/utilities/transcribe', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req) => {
+    const user = requireStaff(req)
+    if (!omniConfigured()) {
+      throw new HttpError(503, 'AI transcription is not configured. Ask an Owner or Admin to configure an Omni-Route with the "audio" lane.')
+    }
+    const { file } = await readSingleMultipartUpload(req)
+    const r = await omniTranscribe({ buf: file.buf, filename: file.name, mime: file.mime }, { user })
+    return { ok: true, text: r.text, model: r.model, provider: r.provider }
   })
 
   app.post('/api/utilities/translate-document', { config: { rateLimit: { max: 12, timeWindow: '1 minute' } } }, async (req, reply) => {

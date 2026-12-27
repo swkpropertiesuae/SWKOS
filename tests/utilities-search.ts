@@ -850,6 +850,15 @@ async function run() {
     assert.ok(trDocJson.docx_base64, 'translate-document must include docx_base64')
     assert.equal(Buffer.from(trDocJson.docx_base64, 'base64').subarray(0, 2).toString('ascii'), 'PK')
 
+    // Voice transcription endpoint is registered and guards its input: a non-multipart body must 400 (not 404/500).
+    const trxRes = await app.inject({
+      method: 'POST',
+      url: '/api/utilities/transcribe',
+      headers: { 'content-type': 'application/json', 'x-swk-client': 'web', cookie: agentACookie },
+      payload: JSON.stringify({ nope: true }),
+    })
+    assert.equal(trxRes.statusCode, 400, `transcribe must reject a non-multipart body with 400, got ${trxRes.statusCode}: ${trxRes.body}`)
+
     // Oversized document (>60,000 chars) must fail cleanly with 400 (not dump an oversized trailing chunk)
     const hugeText = ('RERA Form F tenancy addendum clause for Dubai Marina.\n\n').repeat(1300)
     const hugeTrMp = buildMultipart({ source_lang: 'en', target_lang: 'ar' }, {
