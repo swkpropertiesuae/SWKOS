@@ -142,6 +142,15 @@ assert.equal(q.val(`SELECT 1 FROM website_listings WHERE title = 'No photo yet'`
 const unknown = await createQuickInventory({ ...quick, department: 'Off-Plan', title: 'Bedrooms not known', community: 'JVC', price: 900_000, photos: [small] }, owner)
 assert.match(unknown.website.error, /number of bedrooms/, 'never advertised as a studio by accident')
 
+// The same for a launch published before SWK OS noted what the record said: it waits until somebody enters the number.
+const old = createRecord(getDef('properties'), { title: 'Old Launch', property_type: 'Apartment', department_division: 'Sales of Off-Plan Projects', is_off_plan: true, community_id: 'JVC', price: 700_000, media: [{ kind: 'photo', url: small }] }, SYSTEM_CTX)
+createRecord(getDef('website_listings'), { reference: `SWK-OP-2026-${old.id}`, slug: 'old-launch', title: 'Old Launch', purpose: 'off-plan', property_type: 'Apartment', published: true, community: 'JVC', price_aed: 700_000, bedrooms: 0, image_url: small, payload: {} }, SYSTEM_CTX)
+await syncWebsite()
+assert.equal(onSite('old-launch'), undefined)
+patchRecord(getDef('properties'), Number(old.id), { bedrooms: 2 }, SYSTEM_CTX)
+await publishOsRecordToWebsite({ entity: 'properties', recordId: Number(old.id), ctx: owner })
+assert.equal(onSite('old-launch')!.bedrooms, 2)
+
 const rental = { ...quick, bedrooms: 2, department: 'Leasing' as const, title: 'Two bedroom in Al Barsha', community: 'Al Barsha', price: 8_000, rent_frequency: 'Month' as const, photos: [small] }
 assert.match((await createQuickInventory(rental, owner)).website.error, /permit number/)
 assert.match((await createQuickInventory({ ...rental, permit_no: '7100001', permit_expiry: '2099-01-31' }, owner)).website.error, /confirm that it was checked/)

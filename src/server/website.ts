@@ -309,7 +309,9 @@ export function buildWebsiteExport({ osPhotos = false } = {}) {
     // The permit list of SWK OS knows when a permit was renewed, closed or cancelled.
     const permit = permits.get(out.dld.permitNumber)
     if (permit?.expiry_date && permit.expiry_date > (out.dld.permitExpiry || '')) out.dld = { ...out.dld, permitExpiry: permit.expiry_date }
-    const blocked = blockedReason(out, today, !!source_entity && r.bedrooms == null, permit?.status)
+    // Listings from before `facts` was kept have 0 bedrooms when nobody entered a number.
+    const noBedrooms = out.propertyType !== 'Office' && (facts ? r.bedrooms == null : (source_entity || String(r.reference).startsWith('SWK-OP-')) && !r.bedrooms)
+    const blocked = blockedReason(out, today, noBedrooms, permit?.status)
     if (blocked) problems.push(`${r.reference}: ${blocked.reason}`)
     return { id: Number(r.id), out, hot: !!r.hot_offer, blocked, imported: base.slug && !source_entity ? base : null }
   })
