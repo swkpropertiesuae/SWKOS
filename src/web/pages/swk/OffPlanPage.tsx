@@ -17,6 +17,7 @@ import { AuthImg,MediaTour3DEmbed,MediaVideoPlayer } from '../../components/Auth
 import { LiveMap, type LiveMapMarker } from '../../components/LiveMap'
 import { Property3DViewer } from '../../components/brochure/Property3DViewer'
 import { DeveloperProjectLaunchModal } from '../../components/DeveloperProjectLaunchModal'
+import { SimpleInventoryWizard } from '../../components/SimpleInventoryWizard'
 import { ShareWithClient } from '../../components/ShareWithClient'
 import { CatalogMarketingKit } from '../../components/CatalogMarketingKit'
 import { Bar,Card,EmptyState,Field,ModuleHeader,Pill,ProgressRing,Reveal,Segmented,StatTile,SWK,aed,num } from '../../swk/ui'
@@ -43,7 +44,7 @@ const devLogo = (name: string) => DEVELOPERS.find(d => d.name.toLowerCase() === 
 const communityImg = (name: string) => communityByName(name)?.image
 
 function planFromString(s?: string): Plan {
-  switch (s) {
+  switch (s?.match(/Post-handover \dy|100% on completion|\d{2}\/\d{2}/)?.[0]) {
     case '50/50': return P(10, 40, 50)
     case '60/40': return P(10, 50, 40)
     case '70/30': return P(10, 60, 30)
@@ -55,10 +56,10 @@ function planFromString(s?: string): Plan {
   }
 }
 /** 'Custom' or empty plans: read the split the launch import writes into the description ("Payment plan: Plan 40/60 (10/30/60)"). */
-function planFromRecord(r: { payment_plan?: string; description?: string }): Plan {
+function planFromRecord(r: { payment_plan?: string; payment_plan_summary?: string; description?: string }): Plan {
   if (r.payment_plan && r.payment_plan !== 'Custom') return planFromString(r.payment_plan)
   const m = String(r.description ?? '').match(/Payment plan: Plan ([\d/]+)( post-handover)?(?: \(([\d/]+)\))?/)
-  if (!m) return planFromString(r.payment_plan)
+  if (!m) return planFromString(r.payment_plan_summary)
   const n = (m[3] ?? m[1]).split('/').map(Number)
   if (n.length === 4) return P(n[0], n[1], n[2], n[3])
   if (n.length === 3) return P(n[0], n[1], n[2])
@@ -83,6 +84,7 @@ export default function OffPlanPage() {
   const toasts = useToasts()
   const now = useMemo(() => new Date(), [])
   const [launchOpen, setLaunchOpen] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
   const [shareProject, setShareProject] = useState<Project | null>(null)
 
   const all: Project[] = useMemo(() => {
@@ -217,7 +219,7 @@ export default function OffPlanPage() {
               <Rocket size={15} /> Launch Developer Project
             </button>
           )}
-          <Link to="/e/properties?new=1" className="swk-btn swk-btn-ghost"><Plus size={15} /> Quick Form</Link>
+          {can('properties', 'create') && <button type="button" onClick={() => setAddOpen(true)} className="swk-btn swk-btn-ghost"><Plus size={15} /> Add property or unit</button>}
         </>} />
 
       {featured.length > 0 && <Spotlight items={featured} now={now} onOpen={setOpen} />}
@@ -292,6 +294,7 @@ export default function OffPlanPage() {
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open?.project ?? ''} eyebrow={open ? `${open.developer} · ${open.community}` : ''} width={720}>
         {open && <ProjectDetail p={open} now={now} onToast={toasts.push} onShare={() => setShareProject(open)} />}
       </Drawer>
+      {addOpen && <SimpleInventoryWizard onClose={() => setAddOpen(false)} onCreated={() => { void qc.invalidateQueries({ queryKey: ['swk-op'] }) }} />}
       {launchOpen && <DeveloperProjectLaunchModal onClose={() => setLaunchOpen(false)} onCreated={() => { void qc.invalidateQueries({ queryKey: ['swk-op'] }) }} />}
       {shareProject && <ShareWithClient entity="properties" ids={[shareProject.swkId]} label={shareProject.project} onClose={() => setShareProject(null)} />}
       {toasts.node}

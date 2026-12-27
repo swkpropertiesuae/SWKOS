@@ -63,6 +63,7 @@ async function periodic() {
   await safe('sequences', async () => (await import('./domain/followups')).runSequences())
   await safe('lead-sla', async () => (await import('./domain/growth')).sweepLeadSla())
   await safe('unit-holds', async () => (await import('./domain/commercial')).expireHolds())
+  await safe('website-sync', async () => (await import('./domain/website-sync')).syncWebsite())
   await safe('field-gps-expire', async () => (await import('./routes/field-gps')).autoExpireFieldSessions())
   if (once('ai', now.slice(0, 13))) await safe('agents', async () => (await import('./ai/agents')).runDueAgents())
   if (hhmm >= '03:00' && hhmm < '05:00' && once('demo-rebuild', day)) await safe('demo', async () => (await import('./demo/workspace')).rebuildDemoWorkspace())

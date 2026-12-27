@@ -57,6 +57,8 @@ const siteUpdatesPatchSchema = z.object({
   hero_offer_cta_href: z.string().trim().max(500).optional(),
 }).strict()
 
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the date from the calendar')
+
 const CMS_CACHE_TTL_MS = 30_000
 const cmsCache = new Map<string, { payload: any; expiresAt: number }>()
 
@@ -148,10 +150,8 @@ export default async function (app: FastifyInstance) {
     if (!req.user || req.user.party_id) throw forbidden('Staff only')
     const { entity, id } = req.params as any
     if (entity !== 'properties' && entity !== 'units') throw bad('Only properties and units can be published to the website')
-    return {
-      ...websiteListingStatusForRecord(entity, idOf(id)),
-      canPublish: canPublishToWebsite(req.user),
-    }
+    if (!canPublishToWebsite(req.user)) return { canPublish: false }
+    return { ...(await websiteListingStatusForRecord(entity, idOf(id))), canPublish: true }
   })
 
   app.post('/api/website/publish-record', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {
@@ -162,6 +162,9 @@ export default async function (app: FastifyInstance) {
       hot_offer: z.boolean().optional(),
       badge: z.string().max(60).nullable().optional(),
       deploy_now: z.boolean().optional(),
+      permit_no: z.string().trim().min(4).max(40).optional(),
+      permit_expiry: isoDay.optional(),
+      permit_verified: z.boolean().optional(),
     }).parse(req.body ?? {})
     cmsCache.delete(liveScope())
     return publishOsRecordToWebsite({
@@ -170,6 +173,7 @@ export default async function (app: FastifyInstance) {
       hotOffer: b.hot_offer,
       badge: b.badge,
       deployNow: b.deploy_now,
+      permit: { no: b.permit_no, expiry: b.permit_expiry, verified: b.permit_verified },
       ctx: req.ctx,
     })
   })
@@ -214,7 +218,7 @@ export default async function (app: FastifyInstance) {
   // ── Core Website Studio Status, Live Check, Pull-Sync, Site Updates & Deploy ──
   app.get('/api/website/status', async (req) => {
     requirePublisher(req)
-    const { listings, promotions, siteUpdates, publicTeam, websiteTeam, problems } = buildWebsiteExport()
+    const { listings, promotions, siteUpdates, publicTeam, websiteTeam, problems } = buildWebsiteExport({ osPhotos: true })
     return {
       config: websiteConnection(),
       publishers: getWebsitePublisherConfig(),
@@ -409,8 +413,11 @@ export default async function (app: FastifyInstance) {
     const b = z.object({
       department: z.enum(['Off-Plan', 'Secondary', 'Leasing']),
       property_type: z.string().trim().min(1).max(60),
-      title: z.string().trim().min(3).max(200),
-      community: z.string().trim().min(2).max(120),
+      title: z.string().trim().max(200).default(''),
+      community: z.string().trim().max(120).default(''),
+      developer: z.string().trim().max(140).optional(),
+      project_id: z.coerce.number().int().positive().optional(),
+      unit_no: z.string().trim().max(80).optional(),
       building: z.string().trim().max(120).optional(),
       emirate: z.string().trim().max(60).optional(),
       bedrooms: z.coerce.number().int().min(0).max(30).optional(),
@@ -420,7 +427,9 @@ export default async function (app: FastifyInstance) {
       rent_frequency: z.enum(['Year', 'Month', 'Week', 'Day']).optional(),
       payment_plan: z.string().trim().max(120).optional(),
       handover: z.string().trim().max(80).optional(),
-      permit_no: z.string().trim().max(80).optional(),
+      permit_no: z.string().trim().max(40).optional(),
+      permit_expiry: isoDay.optional(),
+      permit_verified: z.boolean().optional(),
       portal_ref: z.string().trim().max(80).optional(),
       bayut_listing_id: z.string().trim().max(40).optional(),
       listing_url: z.string().trim().max(400).optional(),
@@ -429,7 +438,7 @@ export default async function (app: FastifyInstance) {
       followup_date: z.string().trim().max(20).optional(),
       followup_notes: z.string().trim().max(2000).optional(),
       submit_for_website: z.boolean().optional(),
-    }).parse(req.body ?? {})
+    }).refine(v => v.project_id || (v.title.length >= 3 && v.community.length >= 2), 'Enter a title and the community').parse(req.body ?? {})
     cmsCache.delete(liveScope())
     return createQuickInventory(b, req.ctx)
   })
@@ -460,6 +469,7 @@ export default async function (app: FastifyInstance) {
       badge: z.string().trim().max(60).nullable().optional(),
       note: z.string().trim().max(500).optional(),
       deploy_now: z.boolean().optional(),
+      permit_verified: z.boolean().optional(),
     }).parse(req.body ?? {})
     cmsCache.delete(liveScope())
     return ownerApproveWebsiteListing(id, req.ctx, {
@@ -467,6 +477,7 @@ export default async function (app: FastifyInstance) {
       badge: b.badge,
       note: b.note,
       deployNow: b.deploy_now,
+      permitVerified: b.permit_verified,
     })
   })
 

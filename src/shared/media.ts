@@ -55,6 +55,9 @@ export function inferMediaKindFromFile(fileName: string, mime = '', preferred?: 
   return preferred || 'brochure'
 }
 
+/** Area and sample pictures shown in SWK OS until a property has its own photos. They never go on an advert. */
+export const STOCK_PHOTO = /^\/(media\/(communities|properties)|brand)\/|\/dubai-skyline-default\.webp$/
+
 export function isSafeMediaUrl(raw: unknown): raw is string {
   if (typeof raw !== 'string') return false
   const s = raw.trim()
@@ -64,6 +67,7 @@ export function isSafeMediaUrl(raw: unknown): raw is string {
     return (
       s.startsWith('/api/files/') ||
       s.startsWith('/api/public/share/') ||
+      s.startsWith('/api/public/listing-media/') ||
       s.startsWith('/api/catalog-kit/') ||
       s.startsWith('/media/') ||
       s.startsWith('/img/')
@@ -118,7 +122,7 @@ export function normalizeMediaList(raw: unknown): ProjectMediaItem[] {
         ? rawKind
         : inferMediaKindFromFile(String(obj.title || url), String(obj.mime || ''))
     out.push({
-      id: typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : `m-${idx}-${Date.now().toString(36)}`,
+      id: typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : `m-${idx}-${url.slice(-12).replace(/[^a-z0-9]/gi, '')}`,
       kind,
       url,
       attachment_id: Number.isInteger(Number(obj.attachment_id)) && Number(obj.attachment_id) > 0 ? Number(obj.attachment_id) : undefined,

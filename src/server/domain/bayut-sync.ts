@@ -4,17 +4,18 @@
  * (Staff / Bayut Selection -> Manager Mohammad Haseeb Approval -> Owner Shabib Final Approval -> Live Website).
  */
 import zlib from 'node:zlib'
-import { q, inDemo } from '../db'
+import { q, inDemo, tx } from '../db'
 import { audit, createRecord, getDef, getRecord, patchRecord, SYSTEM_CTX, type Ctx, type SessionUser } from '../engine'
 import { bad, forbidden, fromCents, nowIso, safeJson, toCents } from '../util'
 import { isAdminSwkUser, isManagerSwkUser, isOwnerSwkUser } from '../staff-access'
 import { WEBSITE_TYPES, WEBSITE_URL } from '../../shared/entities/website'
 import { SWK_TEAM_PROFILES } from '../team-profiles'
 import { assertZeroShabibPublicPayload, isRestrictedPublicProfile } from '../../shared/zero-shabib-guard'
-import { deployWebsite, websiteDeployConfig } from '../website'
-import { getWebsitePublisherConfig } from './website-sync'
+import { websiteBlockedReason } from '../website'
+import { canPublishToWebsite, keepPermit, publishOsRecordToWebsite, saveWebsiteListing, sendToWebsite } from './website-sync'
 import { notify, notifyLeadership } from '../notify'
 import { emitChange } from '../changefeed'
+import { STOCK_PHOTO } from '../../shared/media'
 import seedBayutRows from '../seed/bayut-listings-data.json'
 import dubizzleUnits from '../seed/dubizzle-units.json'
 
@@ -332,12 +333,10 @@ const WEBSITE_HOLD = new Map<string, string>([
   ...(dubizzleUnits as DubizzleUnit[]).map(u => [u.bayut_listing_id || `Dubizzle:${u.portal_ref}`, u.check] as [string, string]),
 ])
 const websiteHold = (row: Record<string, any>) => WEBSITE_HOLD.get(String(row.bayut_listing_id || `${row.portal}:${row.portal_ref}`)) || ''
-function assertNoWebsiteHold(row: Record<string, any>) {
+export function assertNoWebsiteHold(row: Record<string, any>) {
   const reason = websiteHold(row)
   if (reason) throw bad(`"${row.title}" is on hold and cannot go to the website: ${reason}.`)
 }
-
-const STOCK_PHOTO = /^\/(media\/(communities|properties)|brand)\//
 
 /**
  * One-time import of SWK's own Dubizzle adverts (read 25 Dec 2026): the real unit photos with the current SWK logo
@@ -779,6 +778,8 @@ export interface QuickInventoryInput {
   payment_plan?: string
   handover?: string
   permit_no?: string
+  permit_expiry?: string
+  permit_verified?: boolean
   portal_ref?: string
   bayut_listing_id?: string
   listing_url?: string
@@ -787,6 +788,38 @@ export interface QuickInventoryInput {
   followup_date?: string
   followup_notes?: string
   submit_for_website?: boolean
+  developer?: string
+  /** The project in SWK OS the unit is in: then a unit is added there instead of a new property. */
+  project_id?: number
+  unit_no?: string
+}
+
+/** The quick-added home itself: a unit in its project, or a property of its own. */
+function createQuickHome(input: QuickInventoryInput, photos: string[], ctx: Ctx): { entity: 'properties' | 'units'; id: number; propertyId: number; title: string; community: string } {
+  const media = photos.map((url, idx) => ({ kind: 'photo', url, title: `Photo ${idx + 1}` }))
+  const size = { bedrooms: input.bedrooms ?? null, bathrooms: input.bathrooms ?? null, area_sqft: input.size_sqft || null }
+  const perYear = input.price * { Year: 1, Month: 12, Week: 52, Day: 365 }[input.rent_frequency ?? 'Year']
+  const agent_id = matchAgentIdByName(ctx.user!.name)
+  if (input.project_id) {
+    const project = getRecord(getDef('properties'), input.project_id, SYSTEM_CTX, { children: false })
+    if (!input.unit_no) throw bad('Enter the unit number')
+    if (q.val(`SELECT 1 FROM units WHERE deleted_at IS NULL AND property_id = ? AND lower(unit_no) = lower(?)`, input.project_id, input.unit_no)) throw bad(`Unit ${input.unit_no} is already in ${project.title}. Open it there to publish it.`)
+    const unit = createRecord(getDef('units'), { unit_no: input.unit_no, property_id: input.project_id, status: 'Available', ...size, ...(input.department === 'Leasing' ? { rent_annual: perYear } : { sale_price: input.price }), agent_id, media }, { ...ctx, system: true })
+    return { entity: 'units', id: Number(unit.id), propertyId: input.project_id, title: `${project.title}, unit ${input.unit_no}`, community: String(project._labels?.community_ref || project.community_id || project.emirate || 'Dubai') }
+  }
+  const known = (table: 'communities' | 'developers', name?: string) => (name ? q.val<number>(`SELECT id FROM ${table} WHERE deleted_at IS NULL AND lower(name) = lower(?) LIMIT 1`, name) : null) ?? null
+  const offPlan = input.department === 'Off-Plan'
+  const prop = createRecord(getDef('properties'), {
+    title: input.title, project_name: input.building || input.title, building_name: input.building || null, emirate: input.emirate || 'Dubai',
+    department_division: offPlan ? 'Sales of Off-Plan Projects' : input.department === 'Leasing' ? 'Leasing' : 'Secondary Projects',
+    ...(offPlan ? { inventory_source_type: 'Direct Developer', seller_finance_status: 'Off-Plan Payment Plan (Oqood)' } : input.department === 'Leasing' ? { inventory_source_type: 'Direct Landlord' } : {}),
+    property_type: mapPropType(input.property_type), status: offPlan ? 'Off-Plan' : 'Available', launch_status: offPlan ? 'New Launch' : 'Ready / Completed', is_off_plan: offPlan,
+    community_ref: known('communities', input.community), community_id: input.community, developer_ref: known('developers', input.developer), developer_id: input.developer || null,
+    ...size, ...(input.department === 'Leasing' ? { rent_annual: perYear } : { price: input.price }),
+    payment_plan_summary: input.payment_plan || null, handover_quarter: input.handover || null, rera_permit_no: input.permit_no || null, permit_expiry: input.permit_expiry || null,
+    description: input.description || null, agent_id, media,
+  }, { ...ctx, system: true })
+  return { entity: 'properties', id: Number(prop.id), propertyId: Number(prop.id), title: input.title, community: input.community }
 }
 
 export async function createQuickInventory(input: QuickInventoryInput, ctx: Ctx) {
@@ -796,85 +829,71 @@ export async function createQuickInventory(input: QuickInventoryInput, ctx: Ctx)
   const purpose = dept === 'Leasing' ? 'Rent' : 'Sale'
   const completion = dept === 'Off-Plan' ? 'Off-plan' : 'Ready'
   const cleanPhotos = (input.photos ?? []).map(sanitizeImageUrl).filter(Boolean) as string[]
-  const gallery = cleanPhotos.length ? cleanPhotos : defaultGalleryFor(`${input.community} ${input.building || ''}`, input.property_type)
-  const ref = (input.portal_ref || `SWK-${dept.slice(0, 3).toUpperCase()}-${Date.now().toString().slice(-5)}`).trim()
+  const def = getDef('portal_listings')
+  const { home, created } = tx(() => {
+    const home = createQuickHome(input, cleanPhotos, ctx)
+    if (input.permit_no) keepPermit(home.entity, home.id, { no: input.permit_no, expiry: input.permit_expiry }, ctx)
+    // Until it has photos of its own, the lists in SWK OS show a picture of the area. The website never does.
+    const gallery = cleanPhotos.length ? cleanPhotos : defaultGalleryFor(`${home.community} ${input.building || ''}`, input.property_type)
+    const ref = (input.portal_ref || `SWK-${dept.slice(0, 3).toUpperCase()}-${Date.now().toString().slice(-5)}`).trim()
 
-  // Also create a linked property record in `properties` for Off-Plan / Secondary / Leasing inventory consistency
-  let propertyId: number | null = null
-  try {
-    const propDef = getDef('properties')
-    const division = dept === 'Off-Plan' ? 'Sales of Off-Plan Projects' : dept === 'Leasing' ? 'Leasing & Rental Management' : 'Secondary Projects'
-    const prop = createRecord(propDef, {
-      title: input.title.trim(),
-      project_name: (input.building || input.title).trim(),
-      emirate: input.emirate || 'Dubai',
-      department_division: division,
+    const agentId = matchAgentIdByName(user.name)
+    const bayutUrl = input.listing_url?.trim() || (input.bayut_listing_id && /^\d+$/.test(input.bayut_listing_id.trim()) ? `https://www.bayut.com/property/details-${input.bayut_listing_id.trim()}.html` : '')
+
+    const created = createRecord(def, {
+      portal: input.bayut_listing_id ? 'Bayut' : 'SWK Direct',
+      portal_ref: ref,
+      bayut_listing_id: input.bayut_listing_id?.trim() || '',
+      title: home.title,
+      listing_url: bayutUrl,
+      image_url: gallery[0],
+      gallery_json: gallery,
+      department: dept,
+      purpose,
+      completion,
       property_type: mapPropType(input.property_type),
-      launch_status: dept === 'Off-Plan' ? 'Off-Plan Launch' : 'Ready',
-      status: 'Available',
+      emirate: input.emirate || 'Dubai',
+      community: home.community,
+      building: (input.building || '').trim(),
+      location_path: `UAE > ${input.emirate || 'Dubai'} > ${home.community}${input.building ? ` > ${input.building.trim()}` : ''}`,
       bedrooms: input.bedrooms ?? 0,
       bathrooms: input.bathrooms ?? 0,
-      area_sqft: input.size_sqft ?? 0,
-      starting_price: input.price,
-      payment_plan: input.payment_plan || undefined,
-      handover_quarter: input.handover || undefined,
-      image_url: gallery[0],
-      description: input.description || `${input.title} in ${input.community}. Submitted by ${user.name}.`,
-      media: gallery.map((url, idx) => ({ kind: 'photo', url, title: `Photo ${idx + 1}` })),
+      size_sqft: input.size_sqft ?? 0,
+      price: input.price,
+      rent_frequency: input.rent_frequency || 'Year',
+      payment_plan: input.payment_plan || '',
+      handover: input.handover || '',
+      permit_no: input.permit_no || '',
+      description: input.description || `${home.title} in ${home.community}.`,
+      agent_id: agentId,
+      agent_name: user.name,
+      property_id: home.propertyId,
+      unit_id: home.entity === 'units' ? home.id : null,
+      status: 'Live',
+      verified: Boolean(input.permit_no && input.permit_verified),
+      published_date: nowIso().slice(0, 10),
+      website_approval_status: 'Not Submitted',
+      submitted_by_id: user.id,
+      submitted_by_name: user.name,
+      followup_date: input.followup_date || null,
+      followup_notes: input.followup_notes || '',
     }, SYSTEM_CTX)
-    propertyId = Number(prop.id)
-  } catch { /* non-blocking if properties schema constraints vary */ }
-
-  const agentId = matchAgentIdByName(user.name)
-  const bayutUrl = input.listing_url?.trim() || (input.bayut_listing_id && /^\d+$/.test(input.bayut_listing_id.trim()) ? `https://www.bayut.com/property/details-${input.bayut_listing_id.trim()}.html` : '')
-
-  const def = getDef('portal_listings')
-  const created = createRecord(def, {
-    portal: input.bayut_listing_id ? 'Bayut' : 'SWK Direct',
-    portal_ref: ref,
-    bayut_listing_id: input.bayut_listing_id?.trim() || '',
-    title: input.title.trim(),
-    listing_url: bayutUrl,
-    image_url: gallery[0],
-    gallery_json: gallery,
-    department: dept,
-    purpose,
-    completion,
-    property_type: mapPropType(input.property_type),
-    emirate: input.emirate || 'Dubai',
-    community: input.community.trim(),
-    building: (input.building || '').trim(),
-    location_path: `UAE > ${input.emirate || 'Dubai'} > ${input.community.trim()}${input.building ? ` > ${input.building.trim()}` : ''}`,
-    bedrooms: input.bedrooms ?? 0,
-    bathrooms: input.bathrooms ?? 0,
-    size_sqft: input.size_sqft ?? 0,
-    price: input.price,
-    rent_frequency: input.rent_frequency || 'Year',
-    payment_plan: input.payment_plan || '',
-    handover: input.handover || '',
-    permit_no: input.permit_no || '',
-    description: input.description || `${input.title.trim()} in ${input.community.trim()}.`,
-    agent_id: agentId,
-    agent_name: user.name,
-    property_id: propertyId,
-    status: 'Live',
-    verified: Boolean(input.permit_no),
-    published_date: nowIso().slice(0, 10),
-    website_approval_status: 'Not Submitted',
-    submitted_by_id: user.id,
-    submitted_by_name: user.name,
-    followup_date: input.followup_date || null,
-    followup_notes: input.followup_notes || '',
-  }, SYSTEM_CTX)
+    return { home, created }
+  })
 
   emitChange('portal_listings', 'properties', Number(created.id), 'create', user.id)
-  if (propertyId) emitChange('properties', 'properties', propertyId, 'create', user.id)
+  emitChange(home.entity, 'properties', home.id, 'create', user.id)
 
-  let approval: any = null
-  if (input.submit_for_website) {
+  let approval: any = null, website: any = null
+  if (input.submit_for_website && canPublishToWebsite(user)) {
+    // The home is saved either way: what is missing for the website is said, and publishing works later from its page.
+    website = await publishOsRecordToWebsite({ entity: home.entity, recordId: home.id, permit: input.permit_no ? { no: input.permit_no, expiry: input.permit_expiry, verified: input.permit_verified } : undefined, ctx })
+      .catch((e: any) => { if (!(Number(e?.status) < 500)) throw e; return { error: String(e.message) } })
+    if (website.listing) patchRecord(def, Number(created.id), { website_approval_status: 'Live on Website', website_listing_id: website.listing.id }, SYSTEM_CTX)
+  } else if (input.submit_for_website) {
     approval = await submitListingsForWebsite([Number(created.id)], ctx)
   }
-  return { ok: true, listing: getRecord(def, Number(created.id), SYSTEM_CTX, { children: false }), propertyId, approval }
+  return { ok: true, listing: getRecord(def, Number(created.id), SYSTEM_CTX, { children: false }), record: { entity: home.entity, id: home.id, title: home.title }, propertyId: home.propertyId, approval, website }
 }
 
 // ── 2-Gate Website Approval Pipeline (Manager Haseeb -> Owner Shabib -> Live Website) ──
@@ -975,7 +994,7 @@ export async function managerApproveWebsiteListing(id: number, ctx: Ctx, note?: 
 }
 
 /** Stage 2 Final Approval — Owner (Shabib Siraj) publishes the listing live onto website_listings & live public feed. */
-export async function ownerApproveWebsiteListing(id: number, ctx: Ctx, opts?: { hotOffer?: boolean; badge?: string | null; note?: string; deployNow?: boolean }) {
+export async function ownerApproveWebsiteListing(id: number, ctx: Ctx, opts?: { hotOffer?: boolean; badge?: string | null; note?: string; deployNow?: boolean; permitVerified?: boolean }) {
   const user = ctx.user
   if (!canOwnerApproveWebsite(user)) {
     throw forbidden('Final Website Publication requires Owner (Shabib Siraj) approval.')
@@ -1061,6 +1080,7 @@ export async function ownerApproveWebsiteListing(id: number, ctx: Ctx, opts?: { 
       bayut_url: row.listing_url || null,
       department: row.department || 'Leasing',
       images: finalGallery,
+      ...(row.permit_no ? { dld: { permitNumber: String(row.permit_no), permitIssued: '', permitExpiry: q.val<string>(`SELECT expiry_date FROM trakheesi_permits WHERE deleted_at IS NULL AND permit_no = ?`, row.permit_no) || '', orn: '51517', brn: '', madmounQrId: '', verificationUrl: 'https://dubailand.gov.ae', permitVerified: Boolean(opts?.permitVerified) } } : {}),
       approved_flow: 'Manager + Owner 2-Gate Approved',
       published_live_at: now,
     },
@@ -1069,9 +1089,14 @@ export async function ownerApproveWebsiteListing(id: number, ctx: Ctx, opts?: { 
   // Hard Zero-Shabib public privacy lock
   assertZeroShabibPublicPayload(wlPayload, 'Portal Listing 2-Gate Website Publish')
 
-  const savedWl = existingWl
-    ? patchRecord(wlDef, existingWl.id, wlPayload, SYSTEM_CTX)
-    : createRecord(wlDef, wlPayload, SYSTEM_CTX)
+  // Quick-added homes have a record of their own: the website follows that record from now on.
+  const own = row.portal !== 'SWK Direct' ? null : row.unit_id ? { entity: 'units' as const, id: Number(row.unit_id) } : row.property_id ? { entity: 'properties' as const, id: Number(row.property_id) } : null
+  const priced = own && q.val(`SELECT 1 FROM ${own.entity} WHERE id = ? AND deleted_at IS NULL AND (${own.entity === 'units' ? 'sale_price' : 'price'} > 0 OR rent_annual > 0)`, own.id)
+  const savedWl = own && priced
+    ? saveWebsiteListing(own.entity, own.id, ctx, { hotOffer: opts?.hotOffer, badge: opts?.badge, agentSlug: safeAgentSlug, permit: { ...(own.entity === 'units' && row.permit_no ? { no: String(row.permit_no) } : {}), verified: opts?.permitVerified } }).saved
+    : existingWl
+      ? patchRecord(wlDef, existingWl.id, wlPayload, SYSTEM_CTX)
+      : createRecord(wlDef, wlPayload, SYSTEM_CTX)
 
   const patch: Record<string, any> = {
     website_approval_status: 'Live on Website',
@@ -1092,24 +1117,16 @@ export async function ownerApproveWebsiteListing(id: number, ctx: Ctx, opts?: { 
   emitChange('portal_listings', 'properties', id, 'update', user!.id)
   audit(ctx, def, id, 'website-owner-approved', { website_listing_id: [existingWl?.id ?? null, savedWl.id], slug: [null, savedWl.slug] }, row.title)
 
-  // Optional auto-deploy to swkpropertiesuae.com GitHub repo / hook
-  const pubCfg = getWebsitePublisherConfig()
-  const deployCfg = websiteDeployConfig()
-  let deploy: Record<string, any> | null = null
-  const shouldDeploy = opts?.deployNow ?? pubCfg.auto_deploy
-  if (shouldDeploy && deployCfg.tokenSet) {
-    try { deploy = await deployWebsite(user ?? null) } catch (e: any) { deploy = { status: 'deploy_error', error: String(e?.message || e) } }
-  } else {
-    deploy = { status: 'cms_live', liveFeedUrl: '/api/public/website/listings' }
-  }
+  const deploy = await sendToWebsite(user ?? null, opts?.deployNow)
+  const missing = websiteBlockedReason(Number(savedWl.id))
 
   // Notify submitter + Manager Haseeb
   if (row.submitted_by_id && Number(row.submitted_by_id) !== user!.id) {
-    notify(Number(row.submitted_by_id), 'Listing Published Live on Website!', `"${row.title}" received final Owner approval and is now LIVE on swkpropertiesuae.com.`, '/portals?tab=approvals', 'success')
+    notify(Number(row.submitted_by_id), missing ? 'Approved, but not on the website yet' : 'Listing approved for the website', missing ? `"${row.title}" is approved. Before it can go on the website: ${missing}.` : `"${row.title}" received final Owner approval and goes to swkpropertiesuae.com.`, '/portals?tab=approvals', 'success')
   }
   for (const uid of findUserIdsByEmails(['haseeb@swk.properties'])) {
     if (uid !== user!.id) {
-      notify(uid, 'Owner Published Website Listing', `"${row.title}" passed Owner approval and is now live on the website.`, '/portals?tab=approvals', 'info')
+      notify(uid, 'Owner approved a website listing', missing ? `"${row.title}" is approved. Before it can go on the website: ${missing}.` : `"${row.title}" goes to the website.`, '/portals?tab=approvals', 'info')
     }
   }
 
@@ -1123,6 +1140,7 @@ export async function ownerApproveWebsiteListing(id: number, ctx: Ctx, opts?: { 
       liveUrl: `${WEBSITE_URL}/properties/${savedWl.slug}`,
       publicFeedUrl: '/api/public/website/listings',
     },
+    missing,
     deploy,
   }
 }

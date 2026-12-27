@@ -13,7 +13,8 @@ import { cls, fmtMoney, safeExternalUrl } from '../../lib/format'
 import { useToast } from '../../lib/toast'
 import { LiveMap, type LiveMapMarker } from '../../components/LiveMap'
 import { SimpleInventoryWizard } from '../../components/SimpleInventoryWizard'
-import { ErrorBox } from '../../ui/kit'
+import { websiteOutcome } from '../../components/WebsiteDirectPublishButton'
+import { ErrorBox, useDialogs } from '../../ui/kit'
 
 interface PortalListing {
   id: number
@@ -110,6 +111,7 @@ const formatPrice = (l: PortalListing) =>
 export default function PortalListingsPage() {
   const qc = useQueryClient()
   const toast = useToast()
+  const dlg = useDialogs()
   const [params, setParams] = useSearchParams()
   const initialTab = (params.get('tab') as 'all' | 'approvals' | 'live' | 'mine') || 'all'
   const [tab, setTab] = useState<'all' | 'approvals' | 'live' | 'mine'>(initialTab)
@@ -242,9 +244,13 @@ export default function PortalListingsPage() {
   }
 
   async function approveOwner(id: number) {
+    const l = rows.find(x => x.id === id)
+    const offPlan = l?.department === 'Off-Plan'
+    if (!offPlan && !(await dlg.confirm({ title: 'Is the permit checked?', message: `${l?.permit_no ? `Permit ${l.permit_no}` : 'The Trakheesi permit'} must be active in Trakheesi and belong to this home. Without that the advert may not be on the website.`, ok: 'Checked, approve' }))) return
     try {
-      const res = await post<{ ok: boolean; websiteListing?: { slug: string } }>(`/api/website/approvals/${id}/owner-approve`, {})
-      toast.ok(`Owner Final Approval complete — Listing is LIVE on swkpropertiesuae.com${res.websiteListing?.slug ? ` (/properties/${res.websiteListing.slug})` : ''}!`)
+      const res = await post<{ missing: string | null; deploy?: { status?: string; error?: string } | null }>(`/api/website/approvals/${id}/owner-approve`, offPlan ? {} : { permit_verified: true })
+      const { ok, text } = res.missing ? { ok: false, text: `Approved, but not on the website yet: ${res.missing}.` } : websiteOutcome(res.deploy)
+      toast[ok ? 'ok' : 'error'](ok ? `Approved. ${text}` : text)
       await refresh()
     } catch (e: any) {
       toast.error(e?.message || 'Owner approval failed')
@@ -294,7 +300,7 @@ export default function PortalListingsPage() {
             <ExternalLink size={14} /> Live Website API
           </a>
           <button type="button" onClick={() => setAddingWizard(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-[13px] font-bold text-[#122535] shadow-sm transition hover:bg-[#eef3f7]">
-            <Plus size={16} /> Simple Add Inventory
+            <Plus size={16} /> Add property or unit
           </button>
         </div>
       </header>
@@ -438,12 +444,12 @@ export default function PortalListingsPage() {
           </h3>
           <p className="m-0 max-w-md text-[13px] text-slate-500 dark:text-slate-400">
             {tab === 'approvals' || tab === 'live'
-              ? 'Select any Bayut listing in "All Bayut & Inventory" or add a new property using Simple Add Inventory to send it through Haseeb → Owner approval.'
+              ? 'Select any Bayut listing in "All Bayut & Inventory" or use Add property or unit to send a new one for approval by the Manager and the Owner.'
               : 'Try adjusting your search or department filter, or add a new property in 60 seconds.'}
           </p>
           <div className="flex gap-2">
             {tab !== 'all' && <button type="button" onClick={() => switchTab('all')} className="btn outline">Browse 182 Bayut Listings</button>}
-            <button type="button" onClick={() => setAddingWizard(true)} className="btn bg-[#35658f] text-white"><Plus size={15} /> Simple Add Inventory</button>
+            <button type="button" onClick={() => setAddingWizard(true)} className="btn bg-[#35658f] text-white"><Plus size={15} /> Add property or unit</button>
           </div>
         </div>
       ) : view === 'map' ? (
@@ -535,11 +541,7 @@ export default function PortalListingsPage() {
       {addingWizard && (
         <SimpleInventoryWizard
           onClose={() => setAddingWizard(false)}
-          onCreated={() => {
-            setAddingWizard(false)
-            toast.ok('Inventory saved! Live in SWK OS and synced to approval queue.')
-            void refresh()
-          }}
+          onCreated={() => void refresh()}
         />
       )}
 
