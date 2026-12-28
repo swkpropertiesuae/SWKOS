@@ -157,6 +157,9 @@ async function latestInsideRelease(): Promise<ReleaseMeta | null> {
   return value
 }
 
+/** Nobody is asked to update an app: no pop-up, banner, block or reminder, unless MOBILE_FORCE_UPDATE=true. */
+export const asksForUpdates = () => process.env.MOBILE_FORCE_UPDATE === 'true'
+
 let publishedBuildsForTests: { os: number | null; inside: number | null } | null = null
 /** Tests set the published builds instead of asking GitHub; pass null to go back to GitHub. */
 export function setPublishedBuildsForTests(v: { os: number | null; inside: number | null } | null): void {

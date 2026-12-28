@@ -1105,7 +1105,7 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
     req.sessionUserForCheckin = req.user
     return handlePublicQrCheckIn(req, reply)
   })
-  // Signed-in phone on the office Wi-Fi: no reception code needed, the phone key and the photo are.
+  // Signed-in phone on the office Wi-Fi: no reception code and no photo needed, the phone key is.
   const signedIn = (req: any) => { if (!req.user || req.user.party_id) throw new HttpError(401, 'Sign in first'); return req.user as SessionUser }
   app.post('/api/attendance/wifi-checkin', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req: any) => officeCheckIn(signedIn(req), req.body ?? {}, webPhone(req, 'WIFI_CHECKIN'), 'office_wifi'))
   // Staff who start the day outside the office. The app has no page key: its session belongs to one phone.

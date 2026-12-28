@@ -58,7 +58,7 @@ import {
   SWK_RERA_ORN,
 } from '../../shared/corporate-footer'
 import { qrCodeFrom } from '../../shared/qr-payload'
-import { publishedAndroidBuild } from './app-download'
+import { asksForUpdates, publishedAndroidBuild } from './app-download'
 import { plannedDutyEnd } from './field-gps'
 import { PIPELINE_12_STAGES, resolveStage12Code } from '../../shared/swk-pipeline'
 import {
@@ -3639,6 +3639,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       branch,
       onOfficeWifiIp: !!here,
       officeWifiSsid: here?.name || branch.wifi_ssid,
+      officePhoto: false, // the app shows the photo step at the office unless the server says it is not needed
       checkIn: myCheckInToday(u),
       fieldReasons: FIELD_REASONS,
       canReview: isFullAccessSwkUser(u),
@@ -4306,13 +4307,12 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const myBuild = Number.isFinite(rawBuild) && rawBuild > 0 ? Math.round(rawBuild) : null
     const baseUrl = (config.baseUrl || 'https://os.swk.properties').replace(/\/$/, '')
     const cleanGetAppUrl = `${baseUrl}/get-app`
-    const needsUpdate = myBuild !== null && latestBuild !== null && myBuild < latestBuild
+    const needsUpdate = asksForUpdates() && myBuild !== null && latestBuild !== null && myBuild < latestBuild
     return {
       latestBuild,
       myBuild,
       needsUpdate,
-      // Updates are required by default; set MOBILE_FORCE_UPDATE=false to let staff choose "Later".
-      forceUpdate: needsUpdate && process.env.MOBILE_FORCE_UPDATE !== 'false',
+      forceUpdate: needsUpdate,
       downloadUrl: cleanGetAppUrl,
       releasePageUrl: cleanGetAppUrl,
     }

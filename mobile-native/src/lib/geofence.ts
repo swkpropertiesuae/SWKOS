@@ -28,6 +28,8 @@ export interface AttendanceToday {
   branch: OfficeBranch | null;
   onOfficeWifiIp?: boolean;
   officeWifiSsid?: string;
+  /** False: the office check-in needs no photo. An older server does not say, and still wants one. */
+  officePhoto?: boolean;
   checkIn: { state: 'waiting' | 'refused' | 'done'; field: boolean; time: string; late_minutes: number; place: string; answer: string } | null;
   fieldReasons: string[];
   canReview: boolean;

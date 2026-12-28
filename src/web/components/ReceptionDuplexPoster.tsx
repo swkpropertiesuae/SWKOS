@@ -39,7 +39,7 @@ export interface ReceptionDuplexPosterProps {
 const DO_ITEMS = [
   {
     bold: 'Check in before 10:05 AM GST',
-    text: 'every working morning: take the check-in photo with the hand sign, then use the reception QR or the office Wi-Fi in the SWK app.',
+    text: 'every working morning: use the reception QR or the office Wi-Fi in the SWK app.',
   },
   {
     bold: 'Stay on the office Wi-Fi with location on',
@@ -83,7 +83,7 @@ const DONT_ITEMS = [
 ]
 
 const OS_MODULES = [
-  { icon: QrCode, title: 'Wi-Fi & QR Check-In', desc: 'Photo, office Wi-Fi & reception QR' },
+  { icon: QrCode, title: 'Wi-Fi & QR Check-In', desc: 'Office Wi-Fi & reception QR' },
   { icon: Briefcase, title: 'Leads & Deals', desc: 'Enquiries, viewings & 12-stage board' },
   { icon: MessageSquare, title: 'SWK Inside & Calls', desc: 'Live chat, push alerts, HD voice & video' },
   { icon: FileText, title: 'Client Documents', desc: 'KYC, contracts, vault & e-sign' },
@@ -483,7 +483,7 @@ export function ReceptionDuplexPoster({
                     <ShieldCheck size={12} /> One Phone, One Person
                   </div>
                   <div style={{ fontSize: '7.6pt', color: '#1E293B', marginTop: '0.7mm', lineHeight: 1.38 }}>
-                    <strong>1 Personal Phone = 1 Staff Member.</strong> Your first phone registers itself. <strong>A new phone needs approval once.</strong> Every check-in takes a photo of you with a hand sign.
+                    <strong>1 Personal Phone = 1 Staff Member.</strong> Your first phone registers itself. <strong>A new phone needs approval once.</strong> A sign-in outside the office takes a photo of you with a hand sign.
                   </div>
                 </div>
 
@@ -527,7 +527,7 @@ export function ReceptionDuplexPoster({
                   {
                     n: '02',
                     title: 'Scan QR or Tap Wi-Fi',
-                    body: 'Take the check-in photo with the hand sign, then scan the QR above or check in on the office Wi-Fi in the app.',
+                    body: 'Scan the QR above or check in on the office Wi-Fi in the app.',
                   },
                   {
                     n: '03',
@@ -941,7 +941,7 @@ export function ReceptionDuplexPoster({
                   {
                     n: '02',
                     title: 'Morning Wi-Fi / QR Check-In & Field Duty',
-                    body: 'Take the photo, then scan the QR on side 1 or check in on the office Wi-Fi. Going straight to a viewing? Choose "Outside the office": it counts after approval.',
+                    body: 'Scan the QR on side 1 or check in on the office Wi-Fi. Going straight to a viewing? Choose "Outside the office" and take the photo: it counts after approval.',
                   },
                   {
                     n: '03',

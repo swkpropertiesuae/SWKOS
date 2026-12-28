@@ -127,16 +127,18 @@ try {
     assert.ok(!/github\.com/i.test(homeText), 'Web Home must never expose GitHub URLs')
     console.log('  ✓ /home renders the SWK Inside app card & MobileAppHomeCard cleanly')
 
-    // 5. /reception-qr takes the photo, then checks in on the office Wi-Fi
+    // 5. /reception-qr checks in on the office Wi-Fi with one tap; only a field sign-in shows the camera
     await page.goto(`${base}/reception-qr`, { waitUntil: 'networkidle' })
     const wifiBtn = page.getByTestId('wifi-checkin-btn')
     await wifiBtn.waitFor({ timeout: 15000 })
-    assert.ok(await wifiBtn.isDisabled(), 'no check-in without the photo')
-    await page.getByTestId('take-photo').click()
-    await page.getByText('Photo ready').waitFor({ timeout: 15000 })
+    assert.equal(await page.getByTestId('take-photo').count(), 0, 'no photo at the office')
+    await page.getByRole('button', { name: 'Outside the office' }).click()
+    await page.getByTestId('take-photo').waitFor({ timeout: 15000 })
+    assert.ok(await page.getByTestId('field-checkin-btn').isDisabled(), 'no field sign-in without the photo')
+    await page.getByRole('button', { name: 'At the office', exact: true }).click()
     await wifiBtn.click()
     await page.getByText(/Attendance Confirmed/i).waitFor({ timeout: 15000 })
-    console.log('  ✓ /reception-qr photo and office Wi-Fi check-in confirmed')
+    console.log('  ✓ /reception-qr office Wi-Fi check-in without a photo confirmed')
 
     await adminCtx.close()
 

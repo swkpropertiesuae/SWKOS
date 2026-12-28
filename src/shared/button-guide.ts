@@ -75,7 +75,7 @@ const RULES: Rule[] = [
     after: 'It works at once and does not change any record.' },
   { re: /check.?in|scan the reception|scan &/i,
     what: 'Marks that you started work, at the office or in the field.',
-    steps: ['Take the photo: your face and the hand sign the screen asks for.', 'At the office: connect to the office Wi-Fi and press "Check in at the office", or scan the reception code.', 'Starting outside: choose "Outside the office", the reason and the building, with location on.', 'Wait for the green tick, or for the approval.'],
+    steps: ['At the office: connect to the office Wi-Fi and press "Check in at the office", or scan the reception code. No photo is needed.', 'Starting outside: choose "Outside the office", take the photo with the hand sign, then give the reason and the building, with location on.', 'Wait for the green tick, or for the approval.'],
     scenarios: [['The camera does not open', 'Allow the camera in the phone settings, then try again.'], ['The office Wi-Fi changed', 'Press "I am in the office, the Wi-Fi changed". The Owner and the Admin accept it, and the time of your first try counts.'], ['You have a new phone', 'Check in with it once. The Manager, Admin or Owner approves the phone, then you check in again.'], ['You forgot to check in', 'Tell HR the same day. Only HR and Admin can correct attendance.']],
     after: 'Your arrival time is saved. HR, your manager and payroll see the same time.' },
   { re: /check.?out|end of day|daily report/i,

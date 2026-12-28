@@ -62,17 +62,16 @@ try {
   const base = { authorization: `Bearer ${token}`, 'x-swk-client': 'native' }
   const inside = (build: number) => ({ ...base, 'x-swk-app': 'inside', 'x-swk-app-platform': 'android', 'x-swk-app-build': String(build) })
 
-  // 2. SWK OS: asks phones on an older build to update once the release has the new build.
+  // 2. SWK OS: nobody is asked to update; MOBILE_FORCE_UPDATE=true makes older builds update.
   setPublishedBuildsForTests({ os: 49, inside: 3 })
   let r = await app.inject({ method: 'GET', url: '/api/v1/mobile/update-status', headers: { ...base, 'x-swk-build': '48' } })
   assert.equal(r.statusCode, 200, r.body)
-  assert.deepEqual([r.json().latestBuild, r.json().myBuild, r.json().needsUpdate], [49, 48, true])
+  assert.deepEqual([r.json().latestBuild, r.json().myBuild, r.json().needsUpdate], [49, 48, false])
   assert.match(r.json().downloadUrl, /\/get-app$/)
-  assert.equal(r.json().forceUpdate, true, 'older builds must update by default')
-  process.env.MOBILE_FORCE_UPDATE = 'false'
+  assert.equal(r.json().forceUpdate, false, 'an older build keeps working')
+  process.env.MOBILE_FORCE_UPDATE = 'true'
   r = await app.inject({ method: 'GET', url: '/api/v1/mobile/update-status', headers: { ...base, 'x-swk-build': '48' } })
-  assert.equal(r.json().forceUpdate, false, 'MOBILE_FORCE_UPDATE=false makes it optional')
-  delete process.env.MOBILE_FORCE_UPDATE
+  assert.deepEqual([r.json().needsUpdate, r.json().forceUpdate], [true, true], 'MOBILE_FORCE_UPDATE=true requires the new build')
   r = await app.inject({ method: 'GET', url: '/api/v1/mobile/update-status', headers: { ...base, 'x-swk-build': '49' } })
   assert.equal(r.json().needsUpdate, false)
   assert.equal(r.json().forceUpdate, false, 'up-to-date build is never blocked')
@@ -92,7 +91,7 @@ try {
   r = await app.inject({ method: 'GET', url: '/api/inside/update-status', headers: inside(1) })
   assert.equal(r.json().needsUpdate, false)
 
-  // 5. Old SWK Inside builds (no prompt of their own) get one reminder notification a day when they open.
+  // 5. Old SWK Inside builds (no prompt of their own): one reminder notification a day with MOBILE_FORCE_UPDATE=true, else none.
   const fcm = 'fcm-token-update-' + 'z'.repeat(40)
   r = await app.inject({ method: 'POST', url: '/api/push/subscribe', headers: { ...base, 'content-type': 'application/json' }, payload: { channel: 'fcm', token: fcm } })
   assert.equal(r.statusCode, 200, r.body)
@@ -101,6 +100,13 @@ try {
   await sleep(150)
   assert.equal(reminders().length, 0, 'no reminder while the new release is not published')
   setPublishedBuildsForTests({ os: 49, inside: 3 })
+  delete process.env.MOBILE_FORCE_UPDATE
+  await app.inject({ method: 'GET', url: '/api/inside/bootstrap', headers: inside(1) })
+  await sleep(150)
+  assert.equal(reminders().length, 0, 'nobody is reminded to update')
+  r = await app.inject({ method: 'GET', url: '/api/inside/update-status', headers: inside(2) })
+  assert.equal(r.json().needsUpdate, false, 'and SWK Inside does not ask')
+  process.env.MOBILE_FORCE_UPDATE = 'true'
   await app.inject({ method: 'GET', url: '/api/inside/bootstrap', headers: inside(1) })
   await sleep(150)
   assert.equal(reminders().length, 1, 'build 1 is reminded')
@@ -108,7 +114,7 @@ try {
   await app.inject({ method: 'GET', url: '/api/inside/bootstrap', headers: inside(1) })
   await sleep(150)
   assert.equal(reminders().length, 1, 'at most one reminder a day')
-  console.log('✅ App update status: build numbers in sync, prompts only for published builds, daily reminder for old SWK Inside')
+  console.log('✅ App update status: build numbers in sync, nobody asked to update unless MOBILE_FORCE_UPDATE=true')
 } finally {
   push.setPushTransportForTests(null)
   setPublishedBuildsForTests(null)

@@ -16,7 +16,8 @@ policy at `/privacy` (`public/privacy.html`), which Google Play requires.
 Current versions: SWK OS 4.4.0 (build 58) and SWK Inside 1.2.6 (build 9), from `mobile-native/app.json` and
 `mobile-inside/app.json`. Every change to an app raises its build number in three places together:
 `src/shared/app-builds.ts`, the app's `app.json` and its workflow; `tests/app-update-status.ts` fails when
-they differ. Older builds must update before they work again (`MOBILE_FORCE_UPDATE`).
+they differ. Nobody is asked to update: staff install a new build from `/get-app` or `/get-inside` when they are told to.
+`MOBILE_FORCE_UPDATE=true` in `.env` makes older SWK OS builds update before they work again and reminds staff in SWK Inside.
 
 The repository is private. `/get-app` and `/get-inside` download through the server, which reads the build with a
 read-only `GITHUB_TOKEN`; nobody sees where the file comes from.

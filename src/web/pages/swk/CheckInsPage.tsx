@@ -40,7 +40,7 @@ export default function CheckInsPage() {
   const d = q.data
   return (
     <div className="cbx-page grid gap-5">
-      <ModuleHeader title="Check-ins" subtitle="Compare the photo with the person, then approve what waits. A field sign-in counts only after that." actions={<label className="flex items-center gap-2 text-[13.5px] font-semibold">Day <input type="date" className="input w-auto" max={todayIso()} value={day} onChange={e => setParams(e.target.value && e.target.value !== todayIso() ? { day: e.target.value } : {})} /></label>} />
+      <ModuleHeader title="Check-ins" subtitle="Compare the photo of a field sign-in with the person, then approve what waits. A check-in on the office Wi-Fi has no photo." actions={<label className="flex items-center gap-2 text-[13.5px] font-semibold">Day <input type="date" className="input w-auto" max={todayIso()} value={day} onChange={e => setParams(e.target.value && e.target.value !== todayIso() ? { day: e.target.value } : {})} /></label>} />
       {q.error ? <ErrorBox error={q.error} /> : !d ? <Loading /> : <>
         <section className="grid gap-3" aria-label="Waiting for approval">
           <h2 className="m-0 text-[17px] font-semibold">Waiting for approval ({d.waiting.length + d.phones.length})</h2>
