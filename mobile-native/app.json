@@ -11,7 +11,7 @@
     "primaryColor": "#134A6E",
     "android": {
       "package": "ae.swkproperties.os",
-      "versionCode": 61,
+      "versionCode": 62,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
