@@ -81,6 +81,8 @@ interface QueuedPing {
 
 interface MySessionResponse {
   session: any | null
+  /** The running session is the field day itself: live location since the field sign-in, no visit yet. */
+  on_duty?: boolean
   latest_today_session: any | null
   live_location: any | null
   target_property?: { id: number; title: string; community: string | null; lat: number | null; lng: number | null } | null
@@ -202,6 +204,7 @@ export default function FieldDutyPage() {
   const lastQueuedRef = useRef<{ lat: number; lng: number; queuedAtMs: number } | null>(null)
 
   const activeSession = data?.session ?? null
+  const onDuty = Boolean(activeSession && data?.on_duty)
   sessionIdRef.current = activeSession?.id ?? null
 
   const loadSession = useCallback(async () => {
@@ -674,6 +677,7 @@ export default function FieldDutyPage() {
         toast.error('Mock GPS detected')
         return
       }
+      if (activeSession) await flushQueue(true)
       const maxAcc = data?.config?.max_accuracy_m || 150
       const includeCoords = initialFix && initialFix.accuracy_m <= maxAcc
       const propIdNum = selectedPropertyId ? Number(selectedPropertyId) : undefined
@@ -697,10 +701,10 @@ export default function FieldDutyPage() {
             }
           : {}),
       })
-      toast.ok(`Field duty started (${purpose} · ${community})`)
+      toast.ok(`Visit started (${purpose} · ${community}). The Owner and the Admin see your live location.`)
       await loadSession()
     } catch (e: any) {
-      toast.error(e?.message || 'Could not start field duty')
+      toast.error(e?.message || 'Could not start the visit')
     } finally {
       setBusy(false)
     }
@@ -715,10 +719,11 @@ export default function FieldDutyPage() {
       const remaining = readQueue(storageKey).filter(p => p.field_session_id !== activeSession?.id)
       writeQueue(storageKey, remaining)
       setQueuedCount(remaining.length)
-      toast.ok('Field duty stopped. GPS tracking is now off.')
-      await loadSession()
+      const after = await get<MySessionResponse>('/api/field-gps/my-session')
+      setData(after)
+      toast.ok(after.session ? 'Visit ended. Live location stays on until you check out.' : 'Visit ended. Live location is off.')
     } catch (e: any) {
-      toast.error(e?.message || 'Could not stop field duty')
+      toast.error(e?.message || 'Could not end the visit')
     } finally {
       setBusy(false)
     }
@@ -753,7 +758,7 @@ export default function FieldDutyPage() {
   }
 
   const isSos = activeSession?.status === 'SOS Emergency Active'
-  const isOnDuty = Boolean(activeSession)
+  const onVisit = Boolean(activeSession) && !(onDuty && !isSos)
   const mapCenter: [number, number] = latestFix
     ? [latestFix.lat, latestFix.lng]
     : activeTarget
@@ -766,7 +771,7 @@ export default function FieldDutyPage() {
     <div className="space-y-6 pb-10">
       <ModuleHeader
         title="Site visit"
-        subtitle="Share your location during a viewing or site visit, see nearby properties & units live on the map. Stops automatically at 21:00."
+        subtitle="Start a visit and the Owner and the Admin see where you are. After a field sign-in live location is on until you check out. It stops by itself at 21:00."
         icon={<MapPinned size={22} />}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -803,19 +808,25 @@ export default function FieldDutyPage() {
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left column: Start / Stop / Live Status + SOS */}
         <div className="lg:col-span-5 space-y-4">
-          <SiteNocs place={isOnDuty ? String(activeSession.assigned_location || '') : communityChoice === 'Other / Custom' ? customCommunity : communityChoice} />
+          <SiteNocs place={onVisit ? String(activeSession.assigned_location || '') : communityChoice === 'Other / Custom' ? customCommunity : communityChoice} />
           <section className="swk-card p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">Duty Status</div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">Live location</div>
                 <div className="text-lg font-bold text-ink mt-0.5">
-                  {isSos ? 'SOS Emergency Active' : isOnDuty ? `Active · ${activeSession.session_no}` : 'Off Duty (GPS Off)'}
+                  {isSos ? 'SOS Emergency Active' : onVisit ? `On a visit · ${activeSession.session_no}` : onDuty ? 'On since your field sign-in' : 'Off'}
                 </div>
               </div>
-              <Pill tone={isSos ? 'dune' : isOnDuty ? 'oasis' : 'grey'}>
-                {isSos ? 'SOS' : isOnDuty ? 'ON DUTY' : 'STANDBY'}
+              <Pill tone={isSos ? 'dune' : activeSession ? 'oasis' : 'grey'}>
+                {isSos ? 'SOS' : onVisit ? 'ON VISIT' : onDuty ? 'LIVE' : 'OFF'}
               </Pill>
             </div>
+
+            {activeSession && !isSos && (
+              <p className="mb-3 mt-0 text-xs text-ink">
+                The Owner and the Admin see you on the live map{onDuty ? ' until you check out' : ''}. Keep this page open: a browser shares your place only while the page is open. The SWK OS app shares it in the background, too.
+              </p>
+            )}
 
             {/* Live telemetry badges */}
             <div className="grid grid-cols-2 gap-2.5 text-xs">
@@ -890,7 +901,7 @@ export default function FieldDutyPage() {
               </div>
             )}
 
-            {!isOnDuty ? (
+            {!onVisit ? (
               <div className="space-y-3 pt-1">
                 <div>
                   <label className="block text-xs font-semibold text-muted mb-1" htmlFor="fd-purpose">Visit Purpose</label>
@@ -993,7 +1004,7 @@ export default function FieldDutyPage() {
                   className="btn green w-full h-11 justify-center gap-2"
                 >
                   {busy ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />}
-                  Start Field Duty
+                  Start visit
                 </button>
               </div>
             ) : (
@@ -1011,7 +1022,7 @@ export default function FieldDutyPage() {
                   className="btn w-full h-11 justify-center gap-2"
                 >
                   {busy ? <Loader2 size={16} className="animate-spin" /> : <Square size={15} />}
-                  Stop Field Duty
+                  End visit
                 </button>
               </div>
             )}
@@ -1090,7 +1101,7 @@ export default function FieldDutyPage() {
             <h3 className="text-sm font-bold text-ink m-0 mb-3">Own Breadcrumbs ({trailPoints.length})</h3>
             {trailPoints.length === 0 ? (
               <div className="text-xs text-muted py-6 text-center">
-                No GPS breadcrumbs recorded yet for this session. Start Field Duty to begin 20-second batched tracking.
+                No GPS breadcrumbs recorded yet for this session. Start a visit to begin.
               </div>
             ) : (
               <div className="max-h-60 overflow-y-auto divide-y divide-line text-xs">

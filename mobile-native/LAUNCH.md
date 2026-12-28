@@ -49,13 +49,14 @@ keep the in-app ringing screen and still get the high-priority call notification
   client data. Target audience 18+, no ads.
 - Data safety: name, email, user IDs, messages, photos/files you send, audio (voice messages), device
   IDs and **precise location** are collected for app functionality and security, encrypted in transit,
-  not shared or sold, deletion on request. Location: only at check-in, during a field visit the person
-  started, and the office-arrival reminder that runs on the phone.
-- `ACCESS_BACKGROUND_LOCATION` is used only for the office-arrival reminder (a geofence around the
-  office that the phone checks itself; nothing is sent to SWK). It needs its own declaration with a
+  not shared or sold, deletion on request. Location: only at check-in, from a field sign-in to the
+  check-out, during a field visit the person started, and the office-arrival reminder that runs on the phone.
+- `ACCESS_BACKGROUND_LOCATION` is used for the office-arrival reminder (a geofence around the office that
+  the phone checks itself; nothing is sent to SWK) and for live location on a field day, with a visible
+  notice while it runs. It needs its own declaration with a
   short video of the reminder. If Google refuses it, remove it from `app.json` (`android.permissions`)
-  and set `isAndroidBackgroundLocationEnabled` to `false`: check-in and field visits keep working, only
-  the arrival reminder stops.
+  and set `isAndroidBackgroundLocationEnabled` to `false`: check-in and field visits keep working, but
+  the arrival reminder stops and live location may pause while the app is closed.
 - Listing graphics: `store/icon-512.png` and `store/feature-graphic-1024x500.png`, plus 2–8 phone
   screenshots taken on a test account (see `mobile-inside/PLAY-STORE.md` for the full checklist).
 

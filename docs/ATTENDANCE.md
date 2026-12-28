@@ -10,6 +10,16 @@ Open **Check in** (`/reception-qr` in the browser, or Check in the SWK OS app).
 
 Always check in the same way, best in the app: the app and the browser on the same phone count as two phones, and a browser whose data was cleared counts as a new one. Each change waits for one approval.
 
+## Live location and field visits
+
+- **From the field sign-in on:** the person is on the live map (**Team on the map**, `/field-live`) at once, before anybody approves the sign-in. The Owner and the Admin get one message. The Manager sees the map, too.
+- **A visit** (**Field visit** in the app, **Site visit** on the website): the Owner and the Admin get a message with the purpose and the place, and see it live. When the visit ends, live location goes on for the field day.
+- **It ends** at the check-out (also a visit left open), when the person checks in at the office, when the sign-in is refused, or by itself at 21:00. Points that a phone still sends after that are not kept.
+- **After an office check-in** live location is on only during a visit.
+- **In the app (build 60 and later):** after a field sign-in the Field visit screen shows "Your live location is on". Tap **End visit** there, then start the visit. The start form stays for 5 minutes; without a new visit the screen goes back to the field day. The phone does not share between that tap and the start, so the map shows the last place and its time.
+- **On the website** a browser shares the place only while the Site visit page is open. After a sign-in on the website, open Field visit once in the app: from then on the phone shares it in the background.
+- **SOS** in the app and on the website reaches the Owner, the Admin and the Manager with the last place.
+
 Times are Dubai time. 10:05 is the limit for "on time". There is no check-out without a check-in.
 
 ## What stops cheating

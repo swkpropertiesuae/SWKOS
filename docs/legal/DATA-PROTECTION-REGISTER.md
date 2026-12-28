@@ -25,7 +25,7 @@ The Executive Regulations of the PDPL were reported as not yet issued in Decembe
 | Marketing calls | Prospects | Number, time, result, recording if enabled | Telemarketing rules | The caller, Owner, Admin | At least 2 years |
 | AI receptionist | Callers | Transcript, summary | Answering the call; the caller is told | Owner, Admin, assigned advisor | Transcript 90 days (automatic), summary with the lead |
 | Attendance | Staff | Time, office network, phone code | Employment contract, labour rules | Owner, Admin, Manager, HR | 5 years |
-| Field visits | Staff | GPS points while a visit is running | Safety, proof of viewing | Owner, Admin, Manager | 90 days (automatic) |
+| Field days and visits | Staff | GPS points from a field sign-in to the check-out, and while a visit is running | Safety, proof of the field sign-in and of viewings | Owner, Admin, Manager | 90 days (automatic) |
 | HR file | Staff | Identity, visa, salary, leave, warnings | Employment law | HR, Owner, Admin | Employment plus 5 years |
 | Team chat and calls | Staff | Messages, files, call times | Team communication | People in the chat; Owner and Admin only for a complaint, an investigation or a legal request | Employment plus 12 months |
 | Security log | All users | Sign-ins, IP address, device, changes | Protection of accounts and evidence | Owner, Admin | 5 years |

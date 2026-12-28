@@ -1,6 +1,6 @@
 # SWK Properties LLC — Staff Privacy and IT Policy
 
-**Version 1.1 · 22/12/2026 · Owner: Shabib Siraj (Owner & Managing Director)**
+**Version 1.2 · 28/12/2026 · Owner: Shabib Siraj (Owner & Managing Director)**
 
 > Draft prepared from how SWK OS actually works. Have a UAE lawyer review it before staff sign it, and add it to each employment contract or the company handbook.
 
@@ -16,14 +16,14 @@ SWK Properties LLC (RERA ORN 51517, DET licence 1511391, 25th Floor, Al Saqr Bus
 | **Attendance**: check-in time, date, the office network used, and a code identifying your phone | When you scan the reception QR code | Working hours under your contract and UAE labour law; one phone can check in only one person per day, so nobody can check in for someone else | Owner, Admin, Operations Manager, HR | 5 years (labour and payroll records) |
 | **Sign-ins**: time, IP address, device, failed attempts | When you sign in | Protecting accounts and company data | Owner, Admin | 5 years |
 | **Your registered phone**: a device code, phone type, app version, first and last seen | When you first sign in on a phone | So only your approved phone can check in and receive company notifications | Owner, Admin | Until the phone is removed, then 1 year |
-| **Location during field visits**: GPS points | **Only** while you have started a field visit in *Start a field visit*; it stops when you end the visit or automatically at 9 pm | Safety (SOS button), proof of viewings for clients and developers | Owner, Admin, Operations Manager (*Team on the map*) | 90 days, then deleted automatically |
+| **Location in the field**: GPS points | **Only** (a) from a field sign-in ("Outside the office") until you check out, also between visits, and (b) while a field visit you started is running. It stops automatically at 9 pm, when you check in at the office, or when the sign-in is refused | Safety (SOS button), proof of the field sign-in and of viewings for clients and developers | Owner, Admin, Operations Manager (*Team on the map*) | 90 days, then deleted automatically |
 | **Work activity**: records you create or change (leads, deals, documents), with time and your name | Whenever you use SWK OS | Accountability; every change and every deletion request is logged | Owner, Admin; managers for their team | 5 years (commercial and AML records) |
 | **Messages in SWK Inside** (company chat) | When you send them | Team communication | The people in that chat; the Owner and Admin may review them if there is a complaint, an investigation or a legal request | While you work here, then as in section 7 |
 | **Calls**: call logs through SWK Phone; calls answered by the AI receptionist are transcribed | When calls are made or received on company lines | Client service and follow-up | Owner, Admin, the assigned advisor | Call logs 5 years; AI receptionist transcripts 90 days, then deleted automatically |
 | **Daily reports, targets and commissions** | When submitted or calculated | Pay, commission and performance | You, Owner, Admin, Operations Manager, Accounts | 7 years (tax and payroll) |
 | **HR records**: Emirates ID, passport, visa, labour card, salary, leave | When HR enters them | Employment, visa, WPS payroll | Owner, Admin, HR | While employed, then 5 years |
 
-We do **not** track your location outside a field visit you started, read your personal phone, or monitor personal accounts.
+We do **not** track your location outside a field day you signed in for or a field visit you started, read your personal phone, or monitor personal accounts.
 
 ## 3. Where the data is stored
 

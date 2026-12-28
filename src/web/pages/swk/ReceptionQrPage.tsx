@@ -599,6 +599,11 @@ export default function ReceptionQrPage() {
                 {result.verification_summary && <Row k="Wi-Fi" v={result.verification_summary.office_wifi_ssid} />}
                 {place && !result.verification_summary && <Row k="Place" v={place} />}
               </div>
+              {field && (
+                <p className="m-0 text-[13px] text-[#1d2932]">
+                  Your live location is on until you check out: the Owner and the Admin see it. Keep <Link to="/field-duty" className="font-semibold text-[#35658f]">Site visit</Link> open in this browser, or open Field visit in the SWK OS app, which shares it in the background, too.
+                </p>
+              )}
               <a
                 href="/home"
                 className="mt-2 flex h-11 w-full items-center justify-center rounded-[9px] bg-[#35658f] text-[12.5px] font-semibold text-white no-underline hover:bg-[#2f5f8f] transition"

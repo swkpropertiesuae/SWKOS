@@ -59,7 +59,7 @@ import {
 } from '../../shared/corporate-footer'
 import { qrCodeFrom } from '../../shared/qr-payload'
 import { asksForUpdates, publishedAndroidBuild } from './app-download'
-import { plannedDutyEnd } from './field-gps'
+import { alertSos, choosesNextVisit, endVisit, isFieldDuty, isRunning, recordFix, runningSession, startVisit, visitMeta } from './field-gps'
 import { PIPELINE_12_STAGES, resolveStage12Code } from '../../shared/swk-pipeline'
 import {
   OWNER_EMAILS,
@@ -3756,33 +3756,33 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       q.all<any>(`SELECT id, user_id, name FROM employees WHERE deleted_at IS NULL`).map(e => [Number(e.id), { user_id: Number(e.user_id || 0), name: String(e.name || 'Staff') }]),
     )
     const myEmpId = q.val<number>(`SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL LIMIT 1`, u.id)
+    // Who is on the road now comes first: the app shows the first ones on its map.
+    const order = `ORDER BY CASE WHEN status IN ('Active (On Duty)', 'SOS Emergency Active') THEN 0 ELSE 1 END, created_at DESC`
     const rows = full
-      ? q.all<any>(`SELECT * FROM field_sessions WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 60`)
-      : q.all<any>(`SELECT * FROM field_sessions WHERE deleted_at IS NULL AND (employee_id = ? OR created_by = ?) ORDER BY created_at DESC LIMIT 40`, myEmpId ?? -1, u.id)
-    const startCoords = readJsonStore<Record<string, { lat: number; lng: number }>>('mobile_gps_start_coords', {})
+      ? q.all<any>(`SELECT * FROM field_sessions WHERE deleted_at IS NULL ${order} LIMIT 60`)
+      : q.all<any>(`SELECT * FROM field_sessions WHERE deleted_at IS NULL AND (employee_id = ? OR created_by = ?) ${order} LIMIT 40`, myEmpId ?? -1, u.id)
     return {
-      visits: rows.map(r => {
-        const emp = empById.get(Number(r.employee_id))
-        const stRaw = String(r.status || '').toUpperCase()
-        const normStatus = r.sos_triggered || stRaw.includes('SOS')
-          ? 'SOS'
-          : stRaw.startsWith('ACTIVE')
-            ? 'ACTIVE'
-            : 'COMPLETED'
-        const sc = startCoords[String(r.id)]
+      // The duty of a field day is not a visit: it is listed only while it runs.
+      visits: rows.filter(r => isRunning(r) || !isFieldDuty(r)).map(r => {
+        const emp = empById.get(Number(r.employee_id)), userId = Number(emp?.user_id || r.created_by || u.id), mine = userId === u.id
+        const { purpose, community } = visitMeta(r), duty = isFieldDuty(r)
+        const first = q.get<any>(`SELECT last_lat, last_lng FROM duty_location_batches WHERE field_session_id = ? ORDER BY received_at, id LIMIT 1`, r.id)
+        // Without a place the app centres its own map on the office; other people get no invented pin.
+        const [noLat, noLng] = mine ? [25.2131, 55.2816] : [0, 0]
         return {
           id: String(r.id),
-          user_id: String(emp?.user_id || r.created_by || u.id),
+          user_id: String(userId),
           user_name: emp?.name || 'SWK Advisor',
-          purpose: String(r.assigned_location || 'Property Viewing'),
-          destination_label: String(r.assigned_location || 'Dubai, UAE'),
-          status: normStatus,
-          start_lat: Number(sc?.lat ?? r.last_lat ?? 25.2131),
-          start_lng: Number(sc?.lng ?? r.last_lng ?? 55.2816),
-          last_lat: Number(r.last_lat || 25.2131),
-          last_lng: Number(r.last_lng || 55.2816),
-          outcome_notes: String(r.notes || ''),
-          started_at: String(r.started_at || r.created_at || nowIso()),
+          purpose: duty && mine ? (choosesNextVisit(r) ? 'Field duty' : 'Your live location is on. To start a visit, tap End visit first.') : purpose || String(r.assigned_location || 'Property Viewing'),
+          destination_label: community || String(r.assigned_location || 'Dubai, UAE'),
+          status: !isRunning(r) ? 'COMPLETED' : r.status.startsWith('SOS') ? 'SOS' : duty && mine && choosesNextVisit(r) ? 'ON DUTY' : 'ACTIVE',
+          start_lat: Number(first?.last_lat || r.last_lat || noLat),
+          start_lng: Number(first?.last_lng || r.last_lng || noLng),
+          last_lat: Number(r.last_lat || noLat),
+          last_lng: Number(r.last_lng || noLng),
+          outcome_notes: String(r.notes || '').replace(/^Purpose:[^\n]*\n?/, ''),
+          // Sessions from the website carry UTC without a zone.
+          started_at: String(r.started_at || r.created_at || nowIso()).replace(/^(\d{4}-\d\d-\d\dT\d\d:\d\d)$/, '$1:00Z'),
           ended_at: r.ended_at || null,
         }
       }),
@@ -3794,164 +3794,43 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const b = z.object({
       action: z.enum(['start', 'waypoint', 'end', 'sos']).optional().default('start'),
       visitId: z.string().max(40).optional(),
-      purpose: z.string().max(160).optional(),
-      destinationLabel: z.string().max(240).optional(),
-      lat: z.coerce.number().optional(),
-      lng: z.coerce.number().optional(),
-      accuracyM: z.coerce.number().optional(),
-      outcomeNotes: z.string().max(2000).optional(),
-      reason: z.string().max(1000).optional(),
+      purpose: z.string().trim().max(160).optional(),
+      destinationLabel: z.string().trim().max(240).optional(),
+      lat: z.coerce.number().min(-90).max(90).optional(),
+      lng: z.coerce.number().min(-180).max(180).optional(),
+      accuracyM: z.coerce.number().min(0).optional(),
+      outcomeNotes: z.string().trim().max(2000).optional(),
+      reason: z.string().trim().max(1000).optional(),
     }).parse(req.body || {})
-    const now = nowIso()
-    const empId = q.val<number>(`SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL LIMIT 1`, u.id) ?? 0
-    const emitMobileGps = (ev: Record<string, unknown>) => {
-      liveBus.emit(`field-gps:live:${liveScope()}`, ev)
-    }
-    const upsertMobileLivePin = (sessionId: number, lat: number, lng: number, accuracyM: number, purpose: string, community: string, flagged = false, flagReason: string | null = null) => {
-      q.run(
-        `INSERT INTO staff_live_locations (
-          user_id, employee_id, field_session_id, lat, lng, accuracy_m, purpose, community, is_flagged, flag_reason, updated_at
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?)
-        ON CONFLICT(user_id) DO UPDATE SET
-          employee_id = excluded.employee_id,
-          field_session_id = excluded.field_session_id,
-          lat = excluded.lat,
-          lng = excluded.lng,
-          accuracy_m = excluded.accuracy_m,
-          purpose = COALESCE(excluded.purpose, staff_live_locations.purpose),
-          community = COALESCE(excluded.community, staff_live_locations.community),
-          is_flagged = CASE WHEN excluded.is_flagged = 1 THEN 1 ELSE staff_live_locations.is_flagged END,
-          flag_reason = COALESCE(excluded.flag_reason, staff_live_locations.flag_reason),
-          updated_at = excluded.updated_at`,
-        u.id,
-        empId || null,
-        sessionId,
-        lat,
-        lng,
-        accuracyM,
-        purpose || null,
-        community || null,
-        flagged ? 1 : 0,
-        flagReason,
-        now,
-      )
-      q.run(
-        `INSERT INTO duty_location_batches (
-          field_session_id, employee_id, user_id, points_json, points_count, last_lat, last_lng, accuracy_m, recorded_at, received_at
-        ) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-        sessionId,
-        empId || null,
-        u.id,
-        JSON.stringify([{ lat, lng, accuracy_m: accuracyM, speed_mps: null, heading: null, battery_pct: null, recorded_at: now }]),
-        1,
-        String(lat),
-        String(lng),
-        accuracyM,
-        now,
-        now,
-      )
-    }
+    const accuracy = b.accuracyM ?? 15
 
     if (b.action === 'start') {
       const { lat, lng } = b
       if (lat === undefined || lng === undefined) throw new HttpError(400, 'Turn on location for SWK OS. A field visit starts with your live GPS place.')
-      const acc = b.accuracyM ?? 15
-      const assignedLoc = b.destinationLabel || b.purpose || 'Dubai Property Viewing'
-      const id = q.insert(
-        `INSERT INTO field_sessions (session_no, employee_id, duty_date, scheduled_start, scheduled_end, started_at, status, assigned_location, last_lat, last_lng, gps_accuracy_m, last_location_at, last_location_received_at, created_by, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        `GPS-${Date.now().toString(36).toUpperCase()}`,
-        empId,
-        dubaiToday(),
-        now.slice(0, 16),
-        plannedDutyEnd(new Date(now)),
-        now,
-        'Active (On Duty)',
-        assignedLoc,
-        String(lat),
-        String(lng),
-        acc,
-        now.slice(0, 16),
-        now.slice(0, 16),
-        u.id,
-        now,
-        now,
-      )
-      upsertMobileLivePin(id, lat, lng, acc, b.purpose || 'Property Viewing', assignedLoc)
-      emitMobileGps({
-        type: 'ping',
-        user_id: u.id,
-        employee_id: empId || null,
-        field_session_id: id,
-        name: u.name,
-        lat,
-        lng,
-        accuracy_m: acc,
-        purpose: b.purpose || 'Property Viewing',
-        community: assignedLoc,
-        session_status: 'Active (On Duty)',
-        updated_at: now,
-      })
-      const startCoords = readJsonStore<Record<string, { lat: number; lng: number }>>('mobile_gps_start_coords', {})
-      startCoords[String(id)] = { lat, lng }
-      // Keep last 200 entries bounded
-      const keys = Object.keys(startCoords)
-      if (keys.length > 200) {
-        for (const oldKey of keys.slice(0, keys.length - 200)) delete startCoords[oldKey]
-      }
-      writeJsonStore('mobile_gps_start_coords', startCoords)
-      return { ok: true, id: String(id), visit: { id: String(id), status: 'ACTIVE', start_lat: lat, start_lng: lng, last_lat: lat, last_lng: lng } }
+      const purpose = b.purpose || 'Property Viewing'
+      const id = String(startVisit(u, purpose, b.destinationLabel || purpose, { lat, lng, accuracy }).id)
+      return { ok: true, id, visit: { id, status: 'ACTIVE', start_lat: lat, start_lng: lng, last_lat: lat, last_lng: lng } }
     }
     const vid = Number(b.visitId)
     if (!Number.isFinite(vid)) throw bad('visitId required')
-    const sessionRow = q.get<any>(`SELECT id, employee_id, created_by, assigned_location, last_lat, last_lng FROM field_sessions WHERE id = ? AND deleted_at IS NULL`, vid)
-    if (!sessionRow) throw notFound('Field visit not found')
-    const isMine = (empId > 0 && Number(sessionRow.employee_id) === empId) || Number(sessionRow.created_by) === Number(u.id)
-    if (!isMine && !isFullAccessSwkUser(u)) {
-      throw new HttpError(403, 'You can only update your own field duty session')
-    }
+    const visit = q.get<any>(`SELECT * FROM field_sessions WHERE id = ? AND deleted_at IS NULL`, vid)
+    if (!visit) throw notFound('Field visit not found')
+    const running = runningSession(u)
+    const mine = Number(visit.created_by) === u.id || Number(visit.employee_id) === q.val<number>(`SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL LIMIT 1`, u.id)
+    // The Owner, Admin and Manager can end a visit somebody forgot; a place comes only from the person's own phone.
+    if (!mine && !(b.action === 'end' && isFullAccessSwkUser(u))) throw new HttpError(403, 'You can only update your own field duty session')
+    const now = running ?? visit
+    const fix = { lat: b.lat ?? Number(now.last_lat || 25.2131), lng: b.lng ?? Number(now.last_lng || 55.2816), accuracy }
     if (b.action === 'waypoint') {
-      const lat = b.lat ?? Number(sessionRow.last_lat || 25.2131)
-      const lng = b.lng ?? Number(sessionRow.last_lng || 55.2816)
-      const acc = b.accuracyM ?? 15
-      q.run(`UPDATE field_sessions SET last_lat = ?, last_lng = ?, gps_accuracy_m = ?, last_location_at = ?, last_location_received_at = ?, updated_at = ? WHERE id = ?`, String(lat), String(lng), acc, now.slice(0, 16), now.slice(0, 16), now, vid)
-      upsertMobileLivePin(vid, lat, lng, acc, b.purpose || 'Field Visit', String(sessionRow.assigned_location || 'Dubai'))
-      emitMobileGps({
-        type: 'ping',
-        user_id: u.id,
-        employee_id: empId || null,
-        field_session_id: vid,
-        name: u.name,
-        lat,
-        lng,
-        accuracy_m: acc,
-        community: sessionRow.assigned_location || 'Dubai',
-        updated_at: now,
-      })
+      // A phone keeps sending for the visit it knows. The place belongs to what runs now; after the day nothing is kept.
+      if (running) recordFix(u, running, fix)
     } else if (b.action === 'end') {
-      q.run(`UPDATE field_sessions SET status = 'Completed (Off Duty)', ended_at = ?, notes = ?, updated_at = ? WHERE id = ?`, now, b.outcomeNotes || 'Completed', now, vid)
-      q.run(`DELETE FROM staff_live_locations WHERE field_session_id = ? OR user_id = ?`, vid, u.id)
-      emitMobileGps({ type: 'session_stopped', user_id: u.id, field_session_id: vid, updated_at: now })
-    } else if (b.action === 'sos') {
-      const lat = b.lat ?? Number(sessionRow.last_lat || 25.2131)
-      const lng = b.lng ?? Number(sessionRow.last_lng || 55.2816)
-      const acc = b.accuracyM ?? 15
-      q.run(`UPDATE field_sessions SET status = 'SOS Emergency Active', sos_triggered = 1, sos_reason = ?, last_lat = ?, last_lng = ?, updated_at = ? WHERE id = ?`, b.reason || 'Field emergency SOS', String(lat), String(lng), now, vid)
-      upsertMobileLivePin(vid, lat, lng, acc, 'SOS Emergency', String(sessionRow.assigned_location || 'Dubai'), true, b.reason || 'SOS Emergency')
-      emitMobileGps({
-        type: 'sos',
-        user_id: u.id,
-        employee_id: empId || null,
-        field_session_id: vid,
-        name: u.name,
-        lat,
-        lng,
-        accuracy_m: acc,
-        is_flagged: true,
-        flag_reason: b.reason || 'SOS Emergency',
-        session_status: 'SOS Emergency Active',
-        updated_at: now,
-      })
+      if (isRunning(visit)) endVisit(visit, b.outcomeNotes)
+    } else {
+      const reason = b.reason || 'Field emergency SOS'
+      q.run(`UPDATE field_sessions SET status = 'SOS Emergency Active', sos_triggered = 1, sos_reason = ?, ended_at = NULL, updated_at = ? WHERE id = ?`, reason, nowIso(), now.id)
+      recordFix(u, { ...now, status: 'SOS Emergency Active', sos_reason: reason }, fix, 'sos')
+      await alertSos(u, now, reason, fix.lat, fix.lng)
     }
     return { ok: true }
   })

@@ -1,6 +1,7 @@
 // Daily report + next-day plan accountability: instant leadership alerts, staff reminders, overdue escalation, live attendance roster.
 import { q } from '../db'
 import { notify } from '../notify'
+import { isFieldDuty } from '../routes/field-gps'
 import { nowLocal, todayStr } from '../util'
 import { config } from '../config'
 import { CANONICAL_ELEVATED_EMAILS, canAccessFieldLiveMap, isExemptFromOperationalTracking, isIndependentExecutiveUser } from '../staff-access'
@@ -90,7 +91,7 @@ export function liveRoster(
   const rep = new Map(q.all<any>(`SELECT employee_id, status FROM daily_reports WHERE report_date = ? AND deleted_at IS NULL ORDER BY id`, day).map(r => [r.employee_id, r.status]))
   return emps.map(e => {
     const a = att.get(e.id), f = field.get(e.id)
-    const state = leave.has(e.id) ? 'On leave' : f ? (f.status.startsWith('SOS') ? 'SOS' : 'In field') : a?.check_in_at && a.field_review === 'Pending' ? 'Waiting for approval' : a?.check_in_at && !a.check_out_at ? (a.checkin_method === 'Field GPS' ? 'In field' : 'In office') : a?.check_out_at ? 'Checked out' : 'Not checked in'
+    const state = leave.has(e.id) ? 'On leave' : f?.status.startsWith('SOS') ? 'SOS' : f && !isFieldDuty(f) ? 'In field' : a?.check_in_at && a.field_review === 'Pending' ? 'Waiting for approval' : f ? 'In field' : a?.check_in_at && !a.check_out_at ? (a.checkin_method === 'Field GPS' ? 'In field' : 'In office') : a?.check_out_at ? 'Checked out' : 'Not checked in'
     const isSos = !!f && String(f.status || '').startsWith('SOS')
     const inScheduledHours = !!f && (!f.scheduled_start || nowMin >= String(f.scheduled_start).slice(0, 16)) && (!f.scheduled_end || nowMin <= String(f.scheduled_end).slice(0, 16))
     const exposeCoords = canSeeGps && (isSos || inScheduledHours)
