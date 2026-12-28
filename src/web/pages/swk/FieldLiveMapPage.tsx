@@ -34,6 +34,8 @@ import { useToast } from '../../lib/toast'
 import { ModuleHeader, Pill } from '../../swk/ui'
 import { ErrorBox, Loading, useDialogs } from '../../ui/kit'
 import { LiveMap, type LiveMapCircle, type LiveMapMarker, type LiveMapPolyline } from '../../components/LiveMap'
+import { fmtIsoStamp } from '../../lib/format'
+import { momentOf } from '@shared/dates'
 
 interface LiveAgentPin {
   user_id: number
@@ -115,8 +117,7 @@ function initialsOf(name: string): string {
 
 function fmtDubaiTime(iso: string | null | undefined): string {
   if (!iso) return '—'
-  const norm = iso.length === 16 ? `${iso}:00Z` : iso
-  const d = new Date(norm)
+  const d = momentOf(iso)
   if (Number.isNaN(d.getTime())) return String(iso)
   return new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Dubai',
@@ -534,7 +535,7 @@ export default function FieldLiveMapPage() {
           kind: 'viewing',
           badge: 'VW',
           label: `${v.viewing_no} · ${v.property_title}`,
-          sublabel: `${v.status} · ${v.scheduled_at || ''} · ${v.agent_name || ''}`,
+          sublabel: `${v.status} · ${fmtIsoStamp(v.scheduled_at)} · ${v.agent_name || ''}`,
           onClick: () => {
             setSelectedUserId(null)
             setSelectedItem({
@@ -547,10 +548,10 @@ export default function FieldLiveMapPage() {
               lng: v.lng,
               href: `/e/viewings/${v.id}`,
               meta: [
-                { label: 'Scheduled', value: v.scheduled_at || '—' },
+                { label: 'Scheduled', value: fmtIsoStamp(v.scheduled_at) || '—' },
                 { label: 'Agent', value: v.agent_name || '—' },
                 { label: 'Client / Lead', value: v.lead_name || '—' },
-                { label: 'GPS Check-In', value: v.checked_in_at || 'Pending' },
+                { label: 'GPS Check-In', value: fmtIsoStamp(v.checked_in_at) || 'Pending' },
               ],
             })
           },
@@ -579,7 +580,7 @@ export default function FieldLiveMapPage() {
               href: `/e/property_visits/${pv.id}`,
               meta: [
                 { label: 'Purpose', value: pv.purpose },
-                { label: 'Scheduled', value: pv.scheduled_at || '—' },
+                { label: 'Scheduled', value: fmtIsoStamp(pv.scheduled_at) || '—' },
                 { label: 'Staff', value: pv.conducted_by || '—' },
                 { label: 'Unit', value: pv.unit_no || 'Whole property' },
               ],
@@ -610,7 +611,7 @@ export default function FieldLiveMapPage() {
               href: `/e/handovers/${h.id}`,
               meta: [
                 { label: 'Type', value: h.handover_type },
-                { label: 'Scheduled', value: h.scheduled_at || '—' },
+                { label: 'Scheduled', value: fmtIsoStamp(h.scheduled_at) || '—' },
                 { label: 'Inspector', value: h.inspector_name || '—' },
                 { label: 'Open Snags', value: String(h.open_snags || 0) },
               ],
@@ -641,7 +642,7 @@ export default function FieldLiveMapPage() {
               href: `/inspect/${ins.id}`,
               meta: [
                 { label: 'Type', value: ins.inspection_type },
-                { label: 'Scheduled', value: ins.scheduled_at || '—' },
+                { label: 'Scheduled', value: fmtIsoStamp(ins.scheduled_at) || '—' },
                 { label: 'Inspector', value: ins.inspector_name || '—' },
                 { label: 'Status', value: ins.status },
               ],

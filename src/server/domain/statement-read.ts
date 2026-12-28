@@ -8,7 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { extractText } from '../ocr'
-import { bad } from '../util'
+import { bad, todayStr } from '../util'
 import { readBulkRows } from './bulk-rows'
 
 const require = createRequire(import.meta.url)
@@ -226,7 +226,7 @@ export function monthlyFigures(moves: Move[], opening: number | null, period: { 
 }
 
 export async function readStatement(buf: Buffer, name: string, mime: string, now = new Date()) {
-  const ext = path.extname(name).toLowerCase(), today = now.toISOString().slice(0, 10)
+  const ext = path.extname(name).toLowerCase(), today = todayStr(now)
   let lines: Line[] = [], scanned = false
   if (['.xlsx', '.xlsm', '.xls', '.csv', '.tsv'].includes(ext)) lines = await sheetLines(buf)
   else {

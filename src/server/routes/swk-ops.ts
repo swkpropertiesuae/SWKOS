@@ -20,6 +20,7 @@ import { UAE_COMMUNITIES } from '../../shared/uae-catalog/communities'
 import type { EmirateName } from '../../shared/uae-catalog/types'
 import { OWNER_WITHDRAWAL_STATUS, ownerDecisionCounts } from '../domain/owner-approvals'
 import { retireSampleDldRows } from '../domain/dld-import'
+import { dubaiTime } from '../../shared/dates'
 
 export interface AreaIntelligence {
   code: string
@@ -742,7 +743,7 @@ export default async function swkOpsRoutes(app: FastifyInstance) {
     }))
     const newsRows = q.all(`SELECT * FROM real_estate_news WHERE deleted_at IS NULL ORDER BY published_at DESC, id DESC LIMIT 30`).map((n: any) => ({
       ...n,
-      published_date: String(n.published_at || '').slice(0, 10),
+      published_date: n.published_at ? dubaiTime(String(n.published_at)).slice(0, 10) : '',
       client_pitch_talking_point: n.client_pitch_takeaway,
     }))
     return {

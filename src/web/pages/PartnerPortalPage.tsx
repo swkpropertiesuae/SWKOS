@@ -21,6 +21,7 @@ import { BRAND } from '@/lib/brand'
 import { MessageThread } from '../components/MessageThread'
 import { SwkLogo } from '../components/SwkBrand'
 import { SWK_COMPANY_ADDRESS, SWK_COMPANY_NAME, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '@shared/corporate-footer'
+import { fmtDate } from '../lib/format'
 
 /**
  * SWK Partner Hub (public, outside staff sign-in) — redesigned to match Betterway Hub's
@@ -476,7 +477,7 @@ function PartnerHubWorkspace({ data }: { data: any }) {
                             <td className="px-4 py-3 font-mono">
                               {r.payout_status}{r.payout_amount_aed ? ` · ${aed(r.payout_amount_aed)}` : ''}
                             </td>
-                            <td className="px-4 py-3 text-[#445461] font-mono">{String(r.created_at).slice(0, 10)}</td>
+                            <td className="px-4 py-3 text-[#445461] font-mono">{fmtDate(r.created_at)}</td>
                           </tr>
                         ))}
                         {!refs.isLoading && !(refs.data?.referrals?.length) && (

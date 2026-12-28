@@ -5,7 +5,7 @@ import { motion } from 'motion/react'
 import { Lock, Plus, Printer, Search, TriangleAlert } from 'lucide-react'
 import { get } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
-import { cls } from '../../lib/format'
+import { cls, fmtIsoStamp } from '../../lib/format'
 import { EntityFormModal } from '../../components/EntityForm'
 import { ErrorBox, Modal } from '../../ui/kit'
 import { WARNING_LEVELS } from '@shared/entities/swk-extras'
@@ -140,7 +140,7 @@ function WarningLetter({ w, onClose }: { w: Warning; onClose: () => void }) {
         <p className="m-0 text-[12px] opacity-75">This letter is issued under the UAE Labour Law (Federal Decree-Law No. 33 of 2021) and the company's disciplinary rules. You may reply in writing within 5 working days.</p>
         <footer className="mt-4 grid grid-cols-2 gap-6 text-[12.5px]">
           <div className="border-t border-black/30 pt-1.5">Issued by: <b>{w.issued_by_name ?? 'Owner'}</b><br />Owner &amp; Managing Director</div>
-          <div className="border-t border-black/30 pt-1.5">Received by employee: <b>{w.employee_name}</b><br />{w.acknowledged_at ? `Acknowledged ${w.acknowledged_at.replace('T', ' ')}` : 'Signature & date'}</div>
+          <div className="border-t border-black/30 pt-1.5">Received by employee: <b>{w.employee_name}</b><br />{w.acknowledged_at ? `Acknowledged ${fmtIsoStamp(w.acknowledged_at)}` : 'Signature & date'}</div>
         </footer>
         {w.employee_response && <section className="rounded-[12px] bg-black/[0.04] p-3"><b>Employee response</b><p className="m-0 whitespace-pre-wrap">{w.employee_response}</p></section>}
       <CorporateFooter /></article></div>

@@ -21,6 +21,7 @@ import { COLD_CALL_STATUSES } from '@shared/entities/crm'
 import { del, get, post, put } from '../../lib/api'
 import { useToast } from '../../lib/toast'
 import { MetricTile, PageHeader, StatusPill } from '../../components/os/UiKit'
+import { dubaiDay } from '@shared/dates'
 
 /**
  * Cold Calling Sheet + Dedicated Follow-Ups Queue (100% BETTERWAYOS parity for SWK Properties Dubai).
@@ -57,7 +58,7 @@ type LeadRow = {
 
 const DEPTS = ['Sales of Off-Plan Projects', 'Secondary Projects', 'Leasing'] as const
 const CLOSED = new Set(['Interested - Lead Generated', 'Not Interested / DNC', 'Cancelled'])
-const todayDubai = () => new Date(Date.now() + 4 * 3600_000).toISOString().slice(0, 10)
+const todayDubai = () => dubaiDay()
 
 const inputCls =
   'h-9 w-full rounded-[10px] border border-[var(--bw-line-strong)] bg-[var(--bw-card)] px-2.5 text-[12px] font-medium text-[var(--bw-ink)] outline-none placeholder:text-[var(--bw-muted)] focus:border-[var(--bw-primary)]'

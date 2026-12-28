@@ -5,7 +5,7 @@ import { can, createRecord, getDef, getRecord, patchRecord } from '../engine'
 import { scopedDb } from '../domain/deal-scope'
 import { getSetting } from '../settings'
 import { canAccessFieldLiveMap } from '../staff-access'
-import { forbidden, nowIso, safeJson } from '../util'
+import { forbidden, nowIso, safeJson, nowLocal } from '../util'
 import { coverPhotoUrl } from '../../shared/media'
 import { UAE_COMMUNITIES } from '../../shared/uae-catalog/communities'
 import { deterministicJitter, parseCoordPair, resolveCommunityCoords, SWK_HQ_DEFAULT } from '../../shared/geo'
@@ -673,7 +673,7 @@ export default async function mapsRoutes(app: FastifyInstance) {
         ? {
             checkin_lat: latStr,
             checkin_lng: lngStr,
-            checked_in_at: nowIso().slice(0, 16),
+            checked_in_at: nowLocal(),
           }
         : {
             latitude: latStr,

@@ -8,10 +8,11 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { q, tx } from '../db'
 import { dirs } from '../config'
 import { openStored, persistUpload, removeStored, uploadCloud } from '../integrations/storage'
-import { bad, forbidden, notFound, nowIso } from '../util'
+import { bad, forbidden, notFound, nowIso, nowLocal } from '../util'
 import { notify } from '../notify'
 import { canAccessCrmVault, canOpenEmployeeRecords, hardcodedAccountFor, SWK_STAFF_ACCOUNTS } from '../staff-access'
 import type { SessionUser } from '../engine'
+import { ddmmyyyy, showDates } from '../../shared/dates'
 
 const execFileAsync = promisify(execFile)
 
@@ -270,7 +271,7 @@ function viewable(u: SessionUser, docId: number) {
 export function readDoc(u: SessionUser, docId: number) {
   const { d, pages } = viewable(u, docId)
   audit(u, 'read', d.title, { docId })
-  return { title: d.title, kind: d.kind, pages: pages.length, watermark: `${u.name} · ${u.email} · ${nowIso().slice(0, 10)} · Confidential – SWK Properties` }
+  return { title: d.title, kind: d.kind, pages: pages.length, watermark: `${u.name} · ${u.email} · ${ddmmyyyy(new Date())} · Confidential – SWK Properties` }
 }
 
 async function renderWatermarkedPage(rawBuf: Buffer, watermarkText: string): Promise<Buffer> {
@@ -328,7 +329,7 @@ export async function docPage(u: SessionUser, docId: number, page: number): Prom
     chunks.push(b)
   }
   const rawBuf = Buffer.concat(chunks, total)
-  const wm = `${u.name} · ${u.email} · ${nowIso().slice(0, 16).replace('T', ' ')} UTC · CONFIDENTIAL – SWK PROPERTIES`
+  const wm = `${u.name} · ${u.email} · ${showDates(nowLocal())} Dubai time · CONFIDENTIAL – SWK PROPERTIES`
   try {
     const marked = await renderWatermarkedPage(rawBuf, wm)
     return Readable.from(marked)

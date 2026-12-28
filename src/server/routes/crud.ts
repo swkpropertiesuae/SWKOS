@@ -4,7 +4,7 @@ import crypto from 'node:crypto'
 import { q,qi,tx } from '../db'
 import { ENTITIES } from '../../shared/entities'
 import { optValue,type EntityDef,type FieldDef } from '../../shared/types'
-import { createRecord,requestDeleteOrExecute,getDef,getRecord,labelsFor,listRecords,updateRecord,can,assertCan,maskRecs,maskedFieldsFor,MASK,titleCols,type Ctx } from '../engine'
+import { createRecord,requestDeleteOrExecute,getDef,getRecord,labelsFor,listRecords,updateRecord,can,assertCan,maskRecs,dubaiClocks,maskedFieldsFor,MASK,titleCols,type Ctx } from '../engine'
 import { canAccessDocumentTemplates, canViewEmployeeRecords, isAdminSwkUser, isOfficeAdminMeenakshi, isOwnerSwkUser, isRestrictedStaffUser, RESTRICTED_HR_PII_ENTITIES, RESTRICTED_STAFF_ALLOWED_ENTITIES } from '../staff-access'
 import { legacyStageFor12, OFFICE_ADMIN_GATED_MASTER_ENTITIES, OWNER_ONLY_MASTER_ENTITIES, resolveStage12Code } from '../../shared/swk-pipeline'
 import { bad,HttpError,forbidden,notFound,parseCsv,toCsv,nowLocal,nowIso,todayStr } from '../util'
@@ -12,6 +12,7 @@ import { body,idOf,parseListParams } from './helpers'
 import { checkBulkExportDlp } from '../domain/enterprise'
 import { hydrateTasksWithFollowUps } from './task-followups'
 import { sanitizeCrudRowsForVault } from '../domain/lead-vault'
+import { dubaiTime, showDates } from '../../shared/dates'
 
 const AI_ADMIN_ENTITIES = new Set(['ai_agents', 'ai_runs', 'ai_actions', 'voice_calls'])
 const DLP_TRACKED_ENTITIES = new Set(['parties', 'contacts', 'leads', 'opportunities', 'employees', 'investors', 'transactions'])
@@ -238,7 +239,7 @@ export default async function (app: FastifyInstance) {
       const vol = trackDlpVolume(req.user.id, def.key, 'list', res.rows.length)
       if (vol > 200) checkBulkExportDlp(def.key, vol, req.ctx)
     }
-    maskRecs(def, res.rows, req.ctx)
+    dubaiClocks(def, maskRecs(def, res.rows, req.ctx))
     res.rows = sanitizeCrudRowsForVault(def.key, res.rows, req.user)
     if (def.key === 'tasks') {
       res.rows = hydrateTasksWithFollowUps(res.rows)
@@ -255,7 +256,7 @@ export default async function (app: FastifyInstance) {
     const res = listRecords(def, { ...p, page: 1, pageSize: 2000 }, req.ctx)
     const cumRows = req.user ? trackDlpVolume(req.user.id, def.key, 'csv', res.rows.length) : res.rows.length
     checkBulkExportDlp(def.key, Math.max(res.rows.length, cumRows), req.ctx)
-    maskRecs(def, res.rows, req.ctx)
+    dubaiClocks(def, maskRecs(def, res.rows, req.ctx))
     res.rows = sanitizeCrudRowsForVault(def.key, res.rows, req.user)
     const fields = def.fields.filter(f => !f.secret && !f.virtual && f.type !== 'json' && !f.hidden || f.list)
     const csv = toCsv(['ID', ...fields.map(f => f.label)], res.rows.map(r => [r.id, ...fields.map(f => cell(f, r))]))
@@ -281,7 +282,7 @@ export default async function (app: FastifyInstance) {
     const fileHash = crypto.createHash('sha256').update(String(b.csv ?? '')).digest('hex')
     // Same file into the same record type twice would post every row twice; refuse unless the caller says so.
     const prior = !b.dryRun && !b.force ? q.get(`SELECT id, imported_at FROM import_batches WHERE entity = ? AND file_hash = ?`, def.key, fileHash) : null
-    if (prior) throw new HttpError(409, `This exact file was already imported as batch #${prior.id} on ${String(prior.imported_at).slice(0, 10)}. Send force=true only if you really want the rows again.`)
+    if (prior) throw new HttpError(409, `This exact file was already imported as batch #${prior.id} on ${showDates(dubaiTime(String(prior.imported_at)).slice(0, 10))}. Send force=true only if you really want the rows again.`)
     const rows = parseCsv(String(b.csv ?? ''))
     if (rows.length < 2) throw bad('The file has no data rows')
     if (rows.length > 5001) throw bad('Import is limited to 5,000 rows at a time')
@@ -357,7 +358,7 @@ export default async function (app: FastifyInstance) {
     const p = req.params as any
     const def = guard(getDef(p.entity))
     assertHrPiiRouteAccess(def, req.ctx)
-    const masked = maskRecs(def, [getRecord(def, idOf(p.id), req.ctx)], req.ctx)
+    const masked = dubaiClocks(def, maskRecs(def, [getRecord(def, idOf(p.id), req.ctx)], req.ctx))
     const sanitized = sanitizeCrudRowsForVault(def.key, masked, req.user)
     if (!sanitized.length) throw forbidden('This record is protected in Leads Vault')
     const rec = sanitized[0]
@@ -423,7 +424,7 @@ export default async function (app: FastifyInstance) {
     assertMasterLogMutationGate(def, req.ctx)
     const rec = createRecord(def, syncJobPipelinePayload(def, body(req)), req.ctx)
     reply.status(201)
-    return rec
+    return dubaiClocks(def, [rec])[0]
   })
   app.put('/api/e/:entity/:id', async (req) => {
     const p = req.params as any
@@ -433,7 +434,7 @@ export default async function (app: FastifyInstance) {
     // A masked field comes back as the placeholder; sending it back must not overwrite the real value.
     const b = syncJobPipelinePayload(def, body<Record<string, any>>(req))
     for (const f of maskedFieldsFor(def, req.ctx)) if (b[f] === MASK) delete b[f]
-    return maskRecs(def, [updateRecord(def, idOf(p.id), b, req.ctx)], req.ctx)[0]
+    return dubaiClocks(def, maskRecs(def, [updateRecord(def, idOf(p.id), b, req.ctx)], req.ctx))[0]
   })
   app.delete('/api/e/:entity/:id', async (req) => {
     const p = req.params as any

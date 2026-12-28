@@ -155,20 +155,20 @@ export default async function (app: FastifyInstance) {
         req.ip ?? null,
         String(req.headers['user-agent'] ?? '').slice(0, 200),
       )
-    const nowMin = nowIso().slice(0, 16)
-    if (row?.locked_until && row.locked_until > nowMin) {
+    const now = nowIso()
+    if (row?.locked_until && row.locked_until > now) {
       logVerify(false, 'verify_locked')
       throw new HttpError(423, 'Account temporarily locked after repeated failures. Try again in 15 minutes.')
     }
     const recordFailure = (uid: number) => {
-      const lockUntil = new Date(Date.now() + 15 * 60_000).toISOString().slice(0, 16)
+      const lockUntil = new Date(Date.now() + 15 * 60_000).toISOString()
       q.run(
         `UPDATE users
          SET failed_logins = CASE WHEN locked_until IS NOT NULL AND locked_until <= ? THEN 1 ELSE COALESCE(failed_logins, 0) + 1 END,
              locked_until = CASE WHEN (CASE WHEN locked_until IS NOT NULL AND locked_until <= ? THEN 1 ELSE COALESCE(failed_logins, 0) + 1 END) >= 5 THEN ? ELSE NULL END
          WHERE id = ?`,
-        nowMin,
-        nowMin,
+        now,
+        now,
         lockUntil,
         uid,
       )

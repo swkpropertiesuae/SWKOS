@@ -9,6 +9,7 @@ import { PageHeader,Loading,ErrorBox,Empty } from '../ui/kit'
 import { RefSelect } from '../components/RefSelect'
 import { cls } from '../lib/format'
 import { isSafeMediaUrl } from '@shared/media'
+import { dubaiDay, dubaiTime } from '@shared/dates'
 
 type Item = { name: string; state: 'ok' | 'issue' | 'na' | ''; note: string; photos: string[] }
 
@@ -43,7 +44,7 @@ export function InspectList() {
     try {
       const tm = tpl.data?.rows.find(x => x.id === tid) ?? await get<any>(`/api/e/inspection_templates/${tid}`)
       if (!tm) return toast.error('Template not found')
-      const r = await post<any>('/api/e/inspections', { unit_id: unit, template_id: tm.id, inspection_type: tm.kind === 'Snagging' ? 'Snagging' : tm.kind === 'Move-out' ? 'Move-Out' : tm.kind === 'Periodic' ? 'Periodic' : 'Move-In', scheduled_at: new Date().toISOString().slice(0, 16), status: 'In Progress' })
+      const r = await post<any>('/api/e/inspections', { unit_id: unit, template_id: tm.id, inspection_type: tm.kind === 'Snagging' ? 'Snagging' : tm.kind === 'Move-out' ? 'Move-Out' : tm.kind === 'Periodic' ? 'Periodic' : 'Move-In', scheduled_at: dubaiTime(), status: 'In Progress' })
       nav('/inspect/' + r.id)
     } catch (e: any) { toast.error(e.message) }
   }
@@ -87,7 +88,7 @@ export function InspectPage() {
     setBusy(true)
     const issues = items.filter(x => x.state === 'issue')
     const payload: Record<string, any> = { results: JSON.stringify(items), status: done ? (issues.length ? 'Requires Action' : 'Completed') : 'In Progress', findings: issues.map(x => `${x.name}: ${x.note}`).join('\n') || undefined, version: rec.data.version }
-    if (done) { payload.signature = pad.current!.toDataURL('image/png'); payload.signed_name = name.trim(); payload.completed_date = new Date().toISOString().slice(0, 10) }
+    if (done) { payload.signature = pad.current!.toDataURL('image/png'); payload.signed_name = name.trim(); payload.completed_date = dubaiDay() }
     try {
       if (!navigator.onLine) { enqueue({ op: 'update', entity: 'inspections', id: Number(id), payload }); toast.ok('Saved on this phone. It will sync when you are online.') }
       else { await put(`/api/e/inspections/${id}`, payload); toast.ok(done ? 'Inspection completed' : 'Saved'); void rec.refetch() }

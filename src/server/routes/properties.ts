@@ -1233,7 +1233,7 @@ export default async function (app: FastifyInstance) {
           ? parseBoolValue(mapped.is_off_plan)
           : String(mapped.status || '').toLowerCase().includes('off-plan') ||
             String(mapped.department_division || '').toLowerCase().includes('off-plan') ||
-            (completionYear !== null && completionYear > new Date().getFullYear())
+            (completionYear !== null && completionYear > Number(todayStr().slice(0, 4)))
 
       const dept = normalizeDepartment(mapped.department_division || b.defaultDepartment, isOffPlan, Boolean(price), Boolean(rentAnnual))
       const status =

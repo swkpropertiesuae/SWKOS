@@ -21,6 +21,7 @@
  */
 import { fetchAuthBlob } from './api'
 import { getApiBaseUrl, getMobileLockSnapshot, getNativePlatform, isNativeMobile } from './mobileBridge'
+import { dubaiTime } from '@shared/dates'
 
 type Listener = { remove?: () => Promise<void> | void }
 
@@ -83,7 +84,7 @@ const MIME_EXT: Record<string, string> = {
 
 function defaultFileName(mime: string): string {
   const ext = MIME_EXT[(mime || '').split(';')[0]!.trim().toLowerCase()] || 'bin'
-  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
+  const stamp = dubaiTime().replace(/[-:T]/g, '')
   return `SWK-${stamp}.${ext}`
 }
 

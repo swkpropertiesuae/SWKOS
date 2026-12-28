@@ -35,6 +35,7 @@ import type {
   PbxExtensionInfo,
 } from '../../lib/pbxLive'
 import type { PbxWebRtcStatus } from './PbxWebRtcBridge'
+import { momentOf } from '@shared/dates'
 
 const KEYPAD = [
   { d: '1', sub: '' },
@@ -61,8 +62,7 @@ function fmtDur(sec: number): string {
 function fmtWhen(raw: string): string {
   if (!raw) return ''
   try {
-    const iso = raw.includes('T') ? raw : raw.replace(' ', 'T') + (raw.endsWith('Z') ? '' : 'Z')
-    const d = new Date(iso)
+    const d = momentOf(raw)
     if (Number.isNaN(d.getTime())) return raw.slice(0, 16)
     return new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Asia/Dubai',

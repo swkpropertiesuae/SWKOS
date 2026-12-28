@@ -21,7 +21,7 @@ import { config } from './config'
 import { q, inDemo } from './db'
 import { createRecord, getDef, patchRecord, SYSTEM_CTX } from './engine'
 import { getSetting } from './settings'
-import { HttpError, fromCents, nowIso } from './util'
+import { HttpError, fromCents, nowIso, todayStr } from './util'
 import { assertSafeExternalUrl } from './lib/net-guard'
 import { WEBSITE_URL } from '../shared/entities/website'
 import { STOCK_PHOTO, normalizeMediaList } from '../shared/media'
@@ -31,6 +31,7 @@ import { assertZeroShabibPublicPayload, findShabibViolations, isRestrictedPublic
 import seedListings from './seed/website/listings.json'
 import seedPromotions from './seed/website/promotions.json'
 import { SWK_COMPANY_PHONE } from '../shared/corporate-footer'
+import { dubaiTime } from '../shared/dates'
 
 const SEED_KEY = 'seed:website_content_v1'
 const LAST_DEPLOY_KEY = 'website:last_deploy'
@@ -245,7 +246,7 @@ const hotDeal = (out: Record<string, any>) => ({
  * osPhotos keeps the addresses of photos stored in SWK OS, for deployWebsite() to copy; everywhere else private files are left out.
  */
 export function buildWebsiteExport({ osPhotos = false } = {}) {
-  const today = nowIso().slice(0, 10)
+  const today = todayStr()
   const rows = q.all<Record<string, any>>(`SELECT * FROM website_listings WHERE deleted_at IS NULL AND published = 1`)
   rows.sort((a, b) => Number(!!b.hot_offer) - Number(!!a.hot_offer) || (a.sort_order ?? 1e9) - (b.sort_order ?? 1e9) || String(b.listed_at ?? '').localeCompare(String(a.listed_at ?? '')))
   const problems: string[] = []
@@ -287,7 +288,7 @@ export function buildWebsiteExport({ osPhotos = false } = {}) {
         ? { agentSlug: base.agentSlug, agentName: base.agentName, agentRole: base.agentRole }
         : { agentSlug: agentPage(agent), agentName: agent.name, agentRole: agent.title, agentLanguages: agent.languages }),
       agentPhone: base.agentPhone ?? COMPANY_PHONE,
-      lastChecked: today, listedAt: r.listed_at || String(r.created_at || today).slice(0, 10), images, description: lines(r.description), features: lines(r.features),
+      lastChecked: today, listedAt: r.listed_at || (r.created_at ? dubaiTime(r.created_at) : today).slice(0, 10), images, description: lines(r.description), features: lines(r.features),
     }
     const pubVideo = cleanPublic(r.video_url || mediaVideos[0]?.url)
     const pubTour = cleanPublic(r.virtual_tour_url || mediaTours3d[0]?.url)
@@ -521,7 +522,7 @@ export async function pullSyncFromWebsite(by: { name?: string | null; email?: st
       image_url: l.images?.[0] ?? '',
       description: Array.isArray(l.description) ? l.description.join('\n') : String(l.description ?? ''),
       features: Array.isArray(l.features) ? l.features.join('\n') : String(l.features ?? ''),
-      listed_at: l.listedAt || nowIso().slice(0, 10),
+      listed_at: l.listedAt || todayStr(),
       payload: l,
     }
     if (existing) {

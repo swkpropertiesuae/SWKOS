@@ -91,10 +91,14 @@ import {
   normalizeSectionNotes,
 } from '../domain/daily-plan-audit'
 import { scopedDb } from '../domain/deal-scope'
+import { dubaiTime, momentOf } from '../../shared/dates';
 
 function dubaiToday(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date())
 }
+
+/** The Dubai day of a stored time. */
+const dubaiDate = (v: unknown): string => (v ? dubaiTime(String(v)).slice(0, 10) : '')
 
 function dubaiTimeStr(): string {
   return new Intl.DateTimeFormat('en-GB', {
@@ -430,7 +434,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
     const leads = scopedDb(u).all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 200`)
 
-    const todayEnquiriesCount = leads.filter(l => String(l.created_at || '').slice(0, 10) === today).length
+    const todayEnquiriesCount = leads.filter(l => dubaiDate(l.created_at) === today).length
 
     const allTasks = full
       ? q.all<any>(`SELECT * FROM tasks WHERE deleted_at IS NULL ORDER BY due_date ASC, id DESC LIMIT 200`)
@@ -779,7 +783,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         sourceChannel: l.source || 'Direct',
         propertyPriceAed: fromCents(l.est_value || 0),
         status: l.status || 'New',
-        receivedDateDubai: String(l.created_at || today).slice(0, 10),
+        receivedDateDubai: dubaiDate(l.created_at || today),
       })),
       upcomingDeadlines: upcomingViewings,
       criticalAlerts: notifs,
@@ -864,7 +868,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     const leads = scopedDb(u).all<any>(`SELECT * FROM leads WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 300`)
     const enquiries = leads.map(l => ({
       ...enquiryItem(l, u, { today, restricted, names, canLogAny: brokerageWide }),
-      createdAt: String(l.created_at || '').slice(0, 10),
+      createdAt: dubaiDate(l.created_at),
     }))
     const stageLabel = new Map(PIPELINE_12_STAGES.map(st => [st.code, st.label]))
     const cases = dealsForUser(u, 300).map(d => {
@@ -883,7 +887,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         community: String(prop?.project_name || prop?.title || prop?.community_ref || ''),
         valueAed: fromCents(d.deal_value || d.total_revenue || 0),
         ownerName: (d.agent_id && q.val<string>(`SELECT name FROM agents WHERE id = ?`, d.agent_id)) || names.get(Number(d.created_by)) || '',
-        openedAt: String(d.created_at || '').slice(0, 10),
+        openedAt: dubaiDate(d.created_at),
       }
     })
     return { scope: brokerageWide ? 'all' : 'mine', today, cases, enquiries }
@@ -928,7 +932,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       closed: q.all<any>(
         `SELECT id, job_no, deal_name, job_status, updated_at FROM jobs WHERE deleted_at IS NULL AND job_status IN ('Contract Signed', 'DLD Approved', 'Title Deed Issued', 'Completed') AND (${agIn} OR created_by = ?) AND updated_at >= ? ORDER BY updated_at DESC LIMIT 100`,
         ...agIds, uid, fromTs,
-      ).map(j => ({ id: Number(j.id), ref: String(j.job_no || ''), name: named ? String(j.deal_name || '') : '', status: String(j.job_status || ''), date: String(j.updated_at).slice(0, 10) })),
+      ).map(j => ({ id: Number(j.id), ref: String(j.job_no || ''), name: named ? String(j.deal_name || '') : '', status: String(j.job_status || ''), date: dubaiDate(j.updated_at) })),
       commissions: !seeMoney || !agIds.length ? [] : q.all<any>(
         `SELECT id, transaction_date, gross_commission, agent_share, status FROM agent_commissions WHERE deleted_at IS NULL AND ${agIn} AND status <> 'Cancelled' AND transaction_date >= ? AND transaction_date <= ? ORDER BY transaction_date DESC LIMIT 100`,
         ...agIds, from, today,
@@ -1102,7 +1106,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       source_channel: l.source || 'Direct',
       status: l.status || 'New',
       property_price_aed: fromCents(l.est_value || 0),
-      received_date_dubai: String(l.created_at || today).slice(0, 10),
+      received_date_dubai: dubaiDate(l.created_at || today),
       assigned_to: l.owner_id ? String(l.owner_id) : null,
       created_at: String(l.created_at || nowIso()),
     }))
@@ -2808,7 +2812,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       area: String(l.destination || ''),
       nextFollowUp: String(l.next_follow_up || ''),
       lostReason: String(l.non_conversion_reason || ''),
-      createdAt: String(l.created_at || '').slice(0, 10),
+      createdAt: dubaiDate(l.created_at),
       requirement: [...String(l.notes || '').matchAll(/^Requirement — (.+)$/gm)].map(m => m[1]).join(' · ').slice(0, 400),
       followUps: (touches.get(tail9(l.phone)) ?? []).slice(0, 3),
     }))
@@ -3781,9 +3785,8 @@ export default async function mobileV1Routes(app: FastifyInstance) {
           last_lat: Number(r.last_lat || noLat),
           last_lng: Number(r.last_lng || noLng),
           outcome_notes: String(r.notes || '').replace(/^Purpose:[^\n]*\n?/, ''),
-          // Sessions from the website carry UTC without a zone.
-          started_at: String(r.started_at || r.created_at || nowIso()).replace(/^(\d{4}-\d\d-\d\dT\d\d:\d\d)$/, '$1:00Z'),
-          ended_at: r.ended_at || null,
+          started_at: momentOf(String(r.started_at || r.created_at || nowIso())).toISOString(),
+          ended_at: r.ended_at ? momentOf(String(r.ended_at)).toISOString() : null,
         }
       }),
     }
@@ -3906,7 +3909,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         designation: s.designation || 'Property Advisor',
         department: s.dept_name || 'Sales & Brokerage',
         dailyTasks: mine.filter(t => String(t.due_date || '').slice(0, 10) <= today).length,
-        completedToday: mine.filter(t => t.status === 'Done' && String(t.completed_at || '').slice(0, 10) === today).length,
+        completedToday: mine.filter(t => t.status === 'Done' && dubaiDate(t.completed_at) === today).length,
         openOverdue: mine.filter(t => t.status !== 'Done' && String(t.due_date || '') < today).length,
         closingsToday: 0,
         closingsMonth: 0,

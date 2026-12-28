@@ -25,9 +25,10 @@ import {
   SWK_TRADE_LICENSE,
 } from '@shared/corporate-footer'
 import { CustomSelect } from '../CustomSelect'
+import { dubaiDay } from '@shared/dates'
 
 function applyCompanyDefaults(html: string): string {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = dubaiDay()
   return String(html || '')
     .replace(/\{\{\s*company_name\s*\}\}/gi, SWK_COMPANY_NAME)
     .replace(/\{\{\s*company_address\s*\}\}/gi, SWK_COMPANY_ADDRESS)
@@ -100,7 +101,7 @@ export function ShabibLegalFormsTab() {
       setManualHtml(cleanedHtml)
       const placeholders = extractPlaceholders(cleanedHtml)
       const init: Record<string, string> = {}
-      const today = new Date().toISOString().slice(0, 10)
+      const today = dubaiDay()
       for (const p of placeholders) {
         if (/^date$/i.test(p)) init[p] = today
         else init[p] = ''

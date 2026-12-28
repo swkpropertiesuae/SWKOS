@@ -14,6 +14,7 @@ import { useToast } from '../../lib/toast'
 import { useDialogs } from '../../ui/kit'
 import { CustomSelect } from '../CustomSelect'
 import { FormAttachmentField } from '../FormAttachmentField'
+import { dubaiDay } from '@shared/dates'
 
 const aed = (n: unknown) => {
   const v = Number(n || 0)
@@ -77,7 +78,7 @@ export function ShabibClosingsTab() {
     purpose: 'Rent Instalment',
     payment_method: 'Cheque / PDC',
     amount_aed: '',
-    cheque_date: new Date().toISOString().slice(0, 10),
+    cheque_date: dubaiDay(),
     status: 'Pending',
     notes: '',
   })
@@ -157,7 +158,7 @@ export function ShabibClosingsTab() {
         ? {
             ...st,
             ...patch,
-            completed_at: patch.status === 'Completed' ? new Date().toISOString().slice(0, 10) : st.completed_at,
+            completed_at: patch.status === 'Completed' ? dubaiDay() : st.completed_at,
           }
         : st,
     )
@@ -191,7 +192,7 @@ export function ShabibClosingsTab() {
       toast.ok('Cheque / Payment row logged')
       setNewCheque({
         cheque_no: '', bank_name: '', payee_name: '', payer_name: '', purpose: 'Rent Instalment',
-        payment_method: 'Cheque / PDC', amount_aed: '', cheque_date: new Date().toISOString().slice(0, 10), status: 'Pending', notes: '',
+        payment_method: 'Cheque / PDC', amount_aed: '', cheque_date: dubaiDay(), status: 'Pending', notes: '',
       })
       refresh()
     } catch (err: any) {

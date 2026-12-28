@@ -1,5 +1,6 @@
 import type { DailyActivityItem, DailyReportMetrics } from './types';
 
+import { dubaiTime } from './dates.ts';
 import { BUSINESS_LINES, LINE_STAGES, type BusinessLine } from './shared/business-lines.ts';
 
 /** The four SWK business lines. Every enquiry, activity and pipeline stage belongs to one. */
@@ -155,8 +156,4 @@ export const isSegment = (s: string | undefined): s is Segment => !!s && (SEGMEN
 /** Requirement map as one readable line, e.g. "Villa · 3 · 150–250K". */
 export const requirementLine = (req: Record<string, string>) => Object.values(req).filter(Boolean).join(' · ');
 
-export const isoDay = (offsetDays: number, from = new Date()) => {
-  const d = new Date(from);
-  d.setDate(d.getDate() + offsetDays);
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(d);
-};
+export const isoDay = (offsetDays: number, from = new Date()) => dubaiTime(new Date(from.getTime() + offsetDays * 86_400_000)).slice(0, 10);

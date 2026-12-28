@@ -245,7 +245,7 @@ function requireOwnerOnly(req: any) {
 }
 
 function nextFastTrackCode(prefix: 'FT' | 'FT-INV'): string {
-  const yr = new Date().getFullYear()
+  const yr = todayStr().slice(0, 4)
   const tbl = prefix === 'FT' ? 'privacy_fast_track_jobs' : 'privacy_fast_track_invoices'
   const c = (q.val<number>(`SELECT COALESCE(MAX(id), 0) FROM ${tbl}`) ?? 0) + 1
   return `${prefix}-${yr}-${String(c).padStart(4, '0')}`

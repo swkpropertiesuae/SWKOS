@@ -23,6 +23,7 @@ import { CatalogMarketingKit } from '../../components/CatalogMarketingKit'
 import { Bar,Card,EmptyState,Field,ModuleHeader,Pill,ProgressRing,Reveal,Segmented,StatTile,SWK,aed,num } from '../../swk/ui'
 import { DEVELOPERS,UAE,communityByName,paymentPlan } from '../../swk/uae'
 import { copyText,Drawer,SearchField,SelectField,useToasts } from './kit3/parts'
+import { dubaiDay } from '@shared/dates'
 
 type Plan = { booking: number; construction: number; handover: number; post: number }
 type Project = {
@@ -95,7 +96,7 @@ export default function OffPlanPage() {
     return (props.data?.rows ?? []).filter(r => r.is_off_plan || r.status === 'Off-Plan').map(r => {
       const c = communityByName(r._labels?.community_ref) ?? communityByName(r.community_id) ?? communityByName(r.title) ?? communityByName(r.address)
       const emirate = String(r.emirate || c?.emirate || 'Dubai')
-      const curYear = now.getFullYear()
+      const curYear = Number(dubaiDay().slice(0, 4))
       const year = Number(r.completion_year) || curYear + 2
       const hd = r.available_date ? new Date(r.available_date) : null
       const hq = r.handover_quarter || (hd && !isNaN(hd.getTime()) && hd.getFullYear() >= curYear ? `Q${Math.floor(hd.getMonth() / 3) + 1} ${hd.getFullYear()}` : `Q4 ${year < curYear ? curYear + 1 : year}`)

@@ -7,7 +7,7 @@ import { isPrivateIp } from '../lib/net-guard'
 import { notify } from '../notify'
 import { getSetting, setSettings } from '../settings'
 import { isAdminSwkUser, isOwnerSwkUser } from '../staff-access'
-import { addDays, bad, forbidden, HttpError, nowIso, todayStr } from '../util'
+import { addDays, bad, forbidden, HttpError, nowIso, todayStr, nowLocal } from '../util'
 import { people } from './permits'
 
 export interface OfficeNetwork { network: string; name: string; by: string; at: string }
@@ -110,7 +110,7 @@ export function acceptNetwork(u: SessionUser, ipOrNetwork: string, name = '', ke
   if (others.length >= 10) throw bad('There are already 10 office networks. Remove one first.')
   save([...others, { network, name: label, by: u.name, at: nowIso() }])
   // The check-in point is worth a look by the other of the two: whoever controls it controls who counts as present.
-  for (const id of people(p => isOwnerSwkUser(p) || isAdminSwkUser(p))) if (id !== u.id) notify(id, `Office Wi-Fi ${keep ? 'added' : 'changed'}: ${label}`, `${u.name} made it the check-in point.`, '/check-ins', 'info', `office-net-set-${network}-${nowIso().slice(0, 16)}`)
+  for (const id of people(p => isOwnerSwkUser(p) || isAdminSwkUser(p))) if (id !== u.id) notify(id, `Office Wi-Fi ${keep ? 'added' : 'changed'}: ${label}`, `${u.name} made it the check-in point.`, '/check-ins', 'info', `office-net-set-${network}-${nowLocal()}`)
   for (const t of q.all<{ user_id: number }>(`SELECT user_id FROM office_network_tries WHERE work_date = ? AND network = ? AND user_id NOT IN (SELECT user_id FROM attendance_events WHERE work_date = ? AND user_id IS NOT NULL AND deleted_at IS NULL)`, todayStr(), network, todayStr())) {
     notify(Number(t.user_id), 'The office Wi-Fi is accepted: check in now', 'The time of your first try today counts.', '/reception-qr', 'info', `office-net-ok-${todayStr()}-${network}`)
   }

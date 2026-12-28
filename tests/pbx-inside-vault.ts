@@ -80,6 +80,11 @@ const mockUpstream = http.createServer((req, res) => {
       return reply({ status: 'error', message: `Bad Zadarma signature: got ${gotAuth}` }, 401)
     }
 
+    if (u.pathname === '/v1/info/timezone/') {
+      // this phone account is set to UTC+2
+      const unixtime = Math.floor(Date.now() / 1000)
+      return reply({ status: 'success', unixtime, datetime: new Date(unixtime * 1000 + 2 * 3600_000).toISOString().slice(0, 19).replace('T', ' '), timezone: 'UTC+2' })
+    }
     if (u.pathname === '/v1/info/balance/') {
       return reply({ status: 'success', balance: 142.75, currency: 'USD' })
     }
@@ -290,6 +295,9 @@ try {
   assert.equal(syncRes.statusCode, 200, syncRes.body)
   const syncBody = syncRes.json() as any
   check('POST /api/pbx/admin/sync-pbx discovers PBX ID, extensions & DIDs without the balance', !('balance' in syncBody) && syncBody.pbx_id === '987654' && syncBody.pbx_numbers.length === 3 && syncBody.direct_numbers.length === 1)
+  const histRes = await app.inject({ method: 'POST', url: '/api/pbx/admin/sync-history', headers: { ...ownerH, 'content-type': 'application/json' }, payload: {} })
+  const hist = q.get<any>(`SELECT started_at, ended_at FROM pbx_calls WHERE pbx_call_id = 'in_hist_001'`)
+  check('Call history keeps the exact moment, whatever time zone the phone account is set to', histRes.statusCode === 200 && hist?.started_at === '2026-12-09T08:00:00.000Z' && hist?.ended_at === '2026-12-09T08:01:35.000Z')
 
   const ownerId = q.val<number>(`SELECT id FROM users WHERE lower(email) = 'shabib@swk.properties'`)!
   const fareedId = q.val<number>(`SELECT id FROM users WHERE lower(email) = 'fareed@swk.rent'`)!

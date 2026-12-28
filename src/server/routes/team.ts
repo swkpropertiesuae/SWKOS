@@ -12,22 +12,22 @@ import { activityPeople, canBuildTeams, seesClientsOf } from '../domain/team'
 import { can, createRecord, getDef, patchRecord } from '../engine'
 import { notify } from '../notify'
 import { canViewEmployeeRecords, isAdminSwkUser, isExemptFromOperationalTracking, isManagerSwkUser, isOwnerSwkUser, MANAGER_EMAILS, OWNER_EMAILS, recordVisibility } from '../staff-access'
-import { bad, forbidden, HttpError, notFound, nowIso, safeJson, todayStr } from '../util'
+import { bad, forbidden, HttpError, notFound, nowIso, safeJson, todayStr, dayStartIso } from '../util'
 import { RESTRICTED_HR_PII_ENTITIES } from '../../shared/access'
 import { attendanceClock } from './chat'
 import { isFieldDuty } from './field-gps'
 import { idOf } from './helpers'
 import { describeBrowser } from './qr-login'
+import { momentOf } from '../../shared/dates'
 
 const KINDS = { login: 'Sign-ins', attendance: 'Attendance', call: 'Calls', followup: 'Follow-ups', work: 'Daily work', lead: 'Leads given', field: 'Site visits', change: 'Changes made' } as const
 type Kind = keyof typeof KINDS
 interface TeamEvent { id: string; at: string; day: string; time: string; kind: Kind; title: string; detail: string }
 
-const dubaiIso = (day: string) => new Date(`${day}T00:00:00+04:00`).toISOString()
 /** Stored times are UTC with a Z, or Dubai wall-clock without one. */
 const stamp = (v: unknown) => {
   const s = String(v ?? '')
-  const d = new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : `${s.length <= 10 ? `${s}T00:00` : s.replace(' ', 'T')}+04:00`)
+  const d = momentOf(s)
   const iso = Number.isNaN(d.getTime()) ? s : d.toISOString()
   return { at: iso, day: Number.isNaN(d.getTime()) ? s.slice(0, 10) : todayStr(d), time: s.length <= 10 ? '' : attendanceClock(s) }
 }
@@ -57,7 +57,7 @@ export default async function (app: FastifyInstance) {
 
   /** Everyone whose activity I may open, with their leader and today's numbers. */
   app.get('/api/v1/team/people', async req => {
-    const me = staff(req), today = todayStr(), start = dubaiIso(today)
+    const me = staff(req), today = todayStr(), start = dayStartIso(today)
     const people = activityPeople(me), ids = new Set(people.map(p => p.id))
     const emps = new Map(q.all<any>(`SELECT e.id, e.user_id, e.designation, e.manager_id, d.name AS department FROM employees e LEFT JOIN departments d ON d.id = e.department_id WHERE e.deleted_at IS NULL AND e.user_id IS NOT NULL ORDER BY e.id DESC`).map(e => [Number(e.user_id), e]))
     const userOfEmp = new Map([...emps.values()].map(e => [Number(e.id), Number(e.user_id)]))
@@ -88,7 +88,7 @@ export default async function (app: FastifyInstance) {
 
   /** One person's record between two dates, newest first. */
   function activity(me: any, userId: number, from: string, to: string): TeamEvent[] {
-    const a = dubaiIso(from), b = dubaiIso(addDaysIso(to, 1)), named = seesClientsOf(me, userId), emp = employeeOf(userId)
+    const a = dayStartIso(from), b = dayStartIso(addDaysIso(to, 1)), named = seesClientsOf(me, userId), emp = employeeOf(userId)
     const out: TeamEvent[] = []
     const add = (id: string, kind: Kind, when: unknown, title: string, detail = '') => { out.push({ id, kind, ...stamp(when), title, detail }) }
     const who = (...v: unknown[]) => (named ? join(...v) : 'Client details are hidden')
@@ -113,7 +113,7 @@ export default async function (app: FastifyInstance) {
     }
     for (const r of q.all<any>(`SELECT * FROM cold_calls WHERE deleted_at IS NULL AND owner_id = ? AND last_called_at >= ? AND last_called_at < ? AND id NOT IN (SELECT cold_call_id FROM call_numbers WHERE cold_call_id IS NOT NULL) ORDER BY id DESC LIMIT 500`, userId, a, b))
       add(`cold:${r.id}`, 'call', r.last_called_at, `Cold call: ${r.status}`, join(who(r.contact_name, r.phone), named && r.remarks))
-    for (const r of q.all<any>(`SELECT * FROM activities WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND substr(COALESCE(start_at, created_at), 1, 10) >= ? AND substr(COALESCE(start_at, created_at), 1, 10) <= ? ORDER BY id DESC LIMIT 500`, userId, userId, from, to))
+    for (const r of q.all<any>(`SELECT * FROM activities WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND dubai_day(COALESCE(start_at, created_at)) >= ? AND dubai_day(COALESCE(start_at, created_at)) <= ? ORDER BY id DESC LIMIT 500`, userId, userId, from, to))
       add(`act:${r.id}`, ['Call', 'Video call', 'WhatsApp'].includes(r.type) ? 'call' : 'followup', r.start_at || r.created_at, join(r.type, r.outcome), join(who(r.contact_name, r.phone), named && r.subject, named && r.notes))
     for (const r of q.all<any>(`SELECT id, report_date, status, submitted_at, updated_at, system_snapshot FROM daily_reports WHERE deleted_at IS NULL AND user_id = ? AND report_date >= ? AND report_date <= ?`, userId, from, to)) {
       for (const w of normalizeDailyActivities(parseStaffReport(r).activities))

@@ -29,6 +29,7 @@ import { canAccessShabibsCorner, isOwnerSwkUser } from '../staff-access'
 import { exportStructuredDossier, type ForensicExportFormat, type StructuredForensicDoc } from '../domain/forensic-exports'
 import { hydrateTasksWithFollowUps } from './task-followups'
 import { body, idOf } from './helpers'
+import { dubaiTime, showDates } from '../../shared/dates'
 
 const VERIFIERS_SETTING_KEY = 'shabib:field_verifiers_json'
 const MAX_REPORT_PHOTOS = 20
@@ -320,7 +321,7 @@ function requireStaff(req: FastifyRequest) {
 }
 
 function nextCode(table: string, col: string, prefix: string): string {
-  const yr = String(new Date().getFullYear()).slice(-2)
+  const yr = todayStr().slice(2, 4)
   return tx(() => {
     for (let i = 0; i < 20; i++) {
       const seq = nextSeq(`shabib:${table}:${prefix}:${yr}`)
@@ -434,7 +435,7 @@ function buildFieldReportDoc(raw: any): StructuredForensicDoc {
           ['GPS Coordinates', r.gps_lat && r.gps_lng ? `${r.gps_lat}, ${r.gps_lng} (±${Math.round(Number(r.gps_accuracy_m || 0))}m)` : 'Not recorded'],
           ['Pinned Address / Label', String(r.gps_address_label || '—')],
           ['Verification Status', String(r.verification_status || 'Pending Verification')],
-          ['Verified By Authority', r.verified_by_name ? `${r.verified_by_name} (${String(r.verified_at || '').slice(0, 16)})` : 'Awaiting Verification'],
+          ['Verified By Authority', r.verified_by_name ? `${r.verified_by_name} (${r.verified_at ? showDates(dubaiTime(String(r.verified_at))) : ''})` : 'Awaiting Verification'],
           ['Verification Notes', String(r.verification_notes || '—')],
           ['Submitted By Staff', String(r.submitted_by_name || '—')],
         ],
@@ -547,7 +548,7 @@ function buildClosingDossierDoc(d: any, cheques: any[]): StructuredForensicDoc {
           rows: stages.map(s => [
             s.label,
             s.status,
-            s.completed_at ? String(s.completed_at).slice(0, 10) : '—',
+            s.completed_at ? dubaiTime(String(s.completed_at)).slice(0, 10) : '—',
             s.owner || '—',
             [s.reference, s.notes].filter(Boolean).join(' · ') || '—',
           ]),
@@ -633,10 +634,7 @@ export default async function (app: FastifyInstance) {
 
     const isoMatchesLocalDate = (iso: unknown, localDate: string): boolean => {
       const raw = String(iso || '').trim()
-      if (!raw) return false
-      if (raw.startsWith(localDate)) return true
-      const parsed = new Date(raw)
-      return !Number.isNaN(parsed.getTime()) && todayStr(parsed) === localDate
+      return !!raw && dubaiTime(raw).slice(0, 10) === localDate
     }
 
     const staff = users.map(u => {

@@ -42,6 +42,6 @@ async function deliver(h: any, event: string, payload: any) {
   } catch (e: any) { response = String(e?.message ?? e).slice(0, 300) }
   try {
     q.run(`INSERT INTO webhook_deliveries(webhook_id, event, status, ok, response, at) VALUES (?,?,?,?,?,?)`, h.id, event, status, ok, response, nowIso())
-    q.run(`UPDATE webhooks SET last_delivery_at = ?, last_status = ? WHERE id = ?`, nowIso().slice(0, 16), ok ? `OK ${status}` : `Failed ${status || response.slice(0, 40)}`, h.id)
+    q.run(`UPDATE webhooks SET last_delivery_at = ?, last_status = ? WHERE id = ?`, nowIso(), ok ? `OK ${status}` : `Failed ${status || response.slice(0, 40)}`, h.id)
   } catch { /* ignore */ }
 }

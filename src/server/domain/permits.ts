@@ -9,7 +9,7 @@ import { createRecord, getDef, insertRow, patchRecord, SYSTEM_CTX, type Ctx } fr
 import { notify } from '../notify'
 import { isManagerSwkUser, isOwnerSwkUser } from '../staff-access'
 import { bad, daysBetween, fromCents, nowIso, safeJson, todayStr } from '../util'
-import { showDates } from '../../shared/dates'
+import { showDates, momentOf } from '../../shared/dates'
 import { LISTING_PORTALS } from '../../shared/entities/swk-extras'
 
 export const OWNER_AFTER_HOURS = 3
@@ -121,7 +121,7 @@ export function alertTick(now = new Date()): { manager: number; owner: number } 
       patchRecord(def, Number(a.id), { manager_alerted_at: now.toISOString() }, SYSTEM_CTX)
       done.manager++
       if (managers.length) continue // without a Manager the Owner is told right away
-    } else if (now.getTime() - Date.parse(a.manager_alerted_at) < OWNER_AFTER_HOURS * 3600_000) continue
+    } else if (now.getTime() - momentOf(a.manager_alerted_at).getTime() < OWNER_AFTER_HOURS * 3600_000) continue
     for (const id of owners) notify(id, managers.length ? `No answer from the Manager for ${OWNER_AFTER_HOURS} hours: ${a.title}` : a.title, showDates(a.details ?? ''), link, 'alert', `permit-alert-owner-${a.id}`)
     patchRecord(def, Number(a.id), { owner_alerted_at: now.toISOString() }, SYSTEM_CTX)
     done.owner++

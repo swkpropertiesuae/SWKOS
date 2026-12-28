@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ddmmyyyy } from '@/lib/dates';
+import { dubaiDay, dubaiTime, showDates } from '@/lib/dates';
 import { KeyboardFrame } from '@/components/keyboard-scroll';
 import { ChatAttachmentView } from '@/components/chat-attachment';
 import { Icon } from '@/components/icon';
@@ -32,25 +32,17 @@ interface ThreadResponse {
 }
 
 const REACTIONS = ['👍', '❤️', '😂', '🙏', '✅'];
-const dayKey = (iso: string) => new Date(iso).toDateString();
+const dayKey = (iso: string) => dubaiTime(iso).slice(0, 10);
 function dayLabel(iso: string) {
-  const d = new Date(iso);
-  const today = new Date();
-  const yesterday = new Date(Date.now() - 86_400_000);
-  if (d.toDateString() === today.toDateString()) return 'Today';
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return ddmmyyyy(d);
+  const day = dayKey(iso);
+  return day === dubaiDay() ? 'Today' : day === dubaiDay(-1) ? 'Yesterday' : showDates(day);
 }
 const VOICE_BODY = /^🎤 Voice message( \(\d+:\d{2}\))?$/u;
 function voiceSeconds(body: string) {
   const m = body.match(/\((\d+):(\d{2})\)/);
   return m ? Number(m[1]) * 60 + Number(m[2]) : undefined;
 }
-const timeOf = (iso: string) =>
-  new Date(iso).toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const timeOf = (iso: string) => dubaiTime(iso).slice(11);
 
 export default function Thread() {
   const t = useTheme();

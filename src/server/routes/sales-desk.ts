@@ -33,6 +33,7 @@ import {
   salesDeskKind,
   type SalesDeskKind,
 } from '../../shared/sales-desk'
+import { dubaiTime } from '../../shared/dates'
 
 const COLS = `e.id, e.kind, e.user_id, u.name AS agent_name, e.title, e.purpose, e.stage, e.status, e.contact_name, e.contact_phone,
   e.contact_email, e.community, e.project, e.unit_ref, e.property_type, e.bedrooms, e.size_sqft, e.price_aed, e.developer,
@@ -405,7 +406,7 @@ export default async function (app: FastifyInstance) {
       const net = Number(d.commission_aed) || 0
       const advisorPct = Number(x.advisor_pct) || 0
       const advisor = round(net * advisorPct / 100)
-      const day = String(x.closed_at || d.updated_at || '').slice(0, 10)
+      const day = String(x.closed_at || (d.updated_at ? dubaiTime(String(d.updated_at)) : '')).slice(0, 10)
       const name = `${d.title}${d.unit_ref ? ` · ${d.unit_ref}` : ''}`
       if (d.commission_status === 'Received' || d.commission_status === 'Paid to agent') {
         balance = round(balance + advisor)

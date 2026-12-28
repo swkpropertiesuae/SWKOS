@@ -25,6 +25,7 @@ import { Badge,Empty,ErrorBox,Modal,PageHeader,Pagination,useDialogs,Loading } f
 import { iconByName } from '../lib/icons'
 import { useToast } from '../lib/toast'
 import { cls,fmtMoney } from '../lib/format'
+import { dubaiDay, dubaiTime } from '@shared/dates'
 
 export const recordPath = (entity: string, id: number) => (entity === 'jobs' ? `/jobs/${id}` : `/e/${entity}/${id}`)
 
@@ -66,7 +67,7 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
   const view = viewParam === 'kanban' && !selectFields.length ? 'list' : viewParam === 'calendar' && !dateFields.length ? 'list' : viewParam === 'map' && !hasMapView ? 'list' : viewParam
   const groupField = selectFields.find(f => f.name === (param('group') || remembered.group)) ?? selectFields.find(f => f.name === def.kanban?.field) ?? selectFields.find(f => f.name === def.statusField) ?? selectFields[0]
   const dateField = dateFields.find(f => f.name === (param('date') || remembered.date)) ?? dateFields.find(f => f.name === def.calendar?.field) ?? dateFields[0]
-  const month = /^\d{4}-\d{2}$/.test(param('month')) ? param('month') : new Date().toISOString().slice(0, 7)
+  const month = /^\d{4}-\d{2}$/.test(param('month')) ? param('month') : dubaiDay().slice(0, 7)
   const setView = (v: typeof view, extra: Record<string, string | null> = {}) => {
     try { localStorage.setItem(`swk.view.${entity}`, JSON.stringify({ view: v, group: extra.group ?? groupField?.name, date: extra.date ?? dateField?.name })) } catch { /* private mode */ }
     setParam({ view: v === 'list' ? null : v, page: null, ...extra })
@@ -509,7 +510,7 @@ function CalendarView({ def, field, month, rows, onMonth, onOpen, onMoved, onAdd
                   {list.slice(0, 4).map(r => (
                     <button key={r.id} type="button" draggable onDragStart={e => e.dataTransfer.setData('text/plain', String(r.id))} onClick={() => onOpen(r)} title={r._title}
                       className="flex w-full items-center gap-1.5 truncate rounded-md border-0 bg-card px-1.5 py-1 text-left text-[11.5px] text-ink shadow-[0_1px_2px_rgba(0,0,0,.08)] hover:shadow-md cursor-grab">
-                      <span className="size-1.5 shrink-0 rounded-full" style={{ background: tone(r) }} />{field.type === 'datetime' && r[field.name] ? <span className="text-muted">{String(r[field.name]).slice(11, 16)}</span> : null}<span className="truncate">{r._title}</span>
+                      <span className="size-1.5 shrink-0 rounded-full" style={{ background: tone(r) }} />{field.type === 'datetime' && r[field.name] ? <span className="text-muted">{dubaiTime(String(r[field.name])).slice(11, 16)}</span> : null}<span className="truncate">{r._title}</span>
                     </button>))}
                   {list.length > 4 && <span className="px-1 text-[11px] text-muted">+{list.length - 4} more</span>}
                 </div>
@@ -556,6 +557,6 @@ const CLOSED_STATUSES = new Set(['Converted', 'Unqualified', 'Interested - Lead 
 function followUpTone(r: Record<string, any>): string {
   const d = String(r.next_follow_up || r.follow_up_date || '').slice(0, 10)
   if (!d || CLOSED_STATUSES.has(String(r.status ?? ''))) return ''
-  const today = new Date(Date.now() + 4 * 3600_000).toISOString().slice(0, 10)
+  const today = dubaiDay()
   return d < today ? 'swk-row-overdue' : d === today ? 'swk-row-due' : ''
 }

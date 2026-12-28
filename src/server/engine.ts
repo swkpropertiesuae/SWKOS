@@ -2,6 +2,7 @@ import { syncWorkQueues } from './domain/work'
 import { recordScopeSql } from './domain/deal-scope'
 import { isPg,db,q,qi,tx,currentDb,inDemo,type Row } from './db'
 import { ENTITIES } from '../shared/entities'
+import { dubaiTime } from '../shared/dates'
 import { recordTitle,optValue,type EntityDef,type FieldDef,type Action } from '../shared/types'
 import { bad,conflict,forbidden,fromCents,nowIso,nowLocal,notFound,safeJson,todayStr,toCents,HttpError,clamp } from './util'
 import { getSetting } from './settings'
@@ -136,6 +137,7 @@ const STRICT_SELECT_FIELDS: Record<string, ReadonlySet<string>> = {
   bills: new Set(['status']),
   journal_entries: new Set(['status']),
 }
+const HAS_ZONE = /T.*(Z|[+-]\d{2}:?\d{2})$/i
 function coerceIn(f: FieldDef, v: any, entityKey?: string): any {
   if (v === undefined) return undefined
   if (v === null || v === '') return null
@@ -155,6 +157,8 @@ function coerceIn(f: FieldDef, v: any, entityKey?: string): any {
     case 'datetime': {
       const s = String(v).replace(' ', 'T')
       if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?/.test(s) || isNaN(Date.parse(s.slice(0, 10)))) throw bad(`${f.label}: invalid date/time`)
+      // A value with a zone is an exact moment. Server stamps keep it; fields people fill in hold Dubai clock time.
+      if (HAS_ZONE.test(s)) { if (Number.isNaN(Date.parse(s))) throw bad(`${f.label}: invalid date/time`); return f.readonly ? new Date(s).toISOString() : dubaiTime(s) }
       return s.length === 10 ? s + 'T00:00' : s.slice(0, 16)
     }
     case 'bool': return v === true || v === 1 || v === '1' || v === 'true' || v === 'on' || v === 'yes' || v === 'Yes'
@@ -286,6 +290,12 @@ export function maskRecs(def: EntityDef, recs: Rec[], ctx: Ctx): Rec[] {
   return recs
 }
 
+/** What leaves the server in lists, forms and exports: every date-and-time field as Dubai clock time. */
+export function dubaiClocks(def: EntityDef, recs: Rec[]): Rec[] {
+  for (const f of def.fields) if (f.type === 'datetime') for (const r of recs) if (typeof r[f.name] === 'string' && HAS_ZONE.test(r[f.name])) r[f.name] = dubaiTime(r[f.name])
+  return recs
+}
+
 function refSearchSubquery(f: FieldDef, op: string, value: any): { sql: string; args: any[] } | null {
   const rdef = ENTITIES[f.ref!]
   if (!rdef) return null
@@ -373,13 +383,16 @@ function buildWhere(def: EntityDef, p: ListParams, ctx: Ctx): { where: string; a
     const type = f?.type ?? 'text'
     const raw = flt.value
     const val = (v: any) => (f ? toDb(f, v) : v)
+    // "On", "on or after", "on or before" a day: a stored moment counts for its day in Dubai.
+    const byDay = (type === 'datetime' || flt.field === 'created_at' || flt.field === 'updated_at') && /^(\d{4}-\d{2}-\d{2}|\.\.)+$/.test([raw].flat().join('..'))
+    const at = byDay ? `dubai_day(${col})` : col
     switch (flt.op) {
       case 'null': cl.push(`(${col} IS NULL OR CAST(${col} AS TEXT) = '')`); break
       case 'notnull': cl.push(`(${col} IS NOT NULL AND CAST(${col} AS TEXT) <> '')`); break
       case 'eq': case '=': case undefined as any:
         if (raw === undefined || raw === '') break
         if (type === 'ref' && typeof raw === 'string' && !/^\d+$/.test(raw)) { const s = refSearchSubquery(f!, 'eq', raw); if (s) { cl.push(s.sql); args.push(...s.args) } }
-        else { cl.push(`${col} = ?`); args.push(val(raw)) }
+        else { cl.push(`${at} = ?`); args.push(val(raw)) }
         break
       case 'ne': if (raw === undefined || raw === '') break; cl.push(`(${col} IS NULL OR ${col} <> ?)`); args.push(val(raw)); break
       case 'contains': case 'starts': case 'ends': {
@@ -392,7 +405,7 @@ function buildWhere(def: EntityDef, p: ListParams, ctx: Ctx): { where: string; a
       case 'gt': case 'gte': case 'lt': case 'lte': {
         if (raw === undefined || raw === '') break
         const opMap: Record<string, string> = { gt: '>', gte: '>=', lt: '<', lte: '<=' }
-        cl.push(`${col} ${opMap[flt.op]} ?`); args.push(val(raw)); break
+        cl.push(`${at} ${opMap[flt.op]} ?`); args.push(val(raw)); break
       }
       case 'in': {
         const arr = (Array.isArray(raw) ? raw : String(raw ?? '').split(',')).map(x => String(x).trim()).filter(Boolean)
@@ -402,8 +415,8 @@ function buildWhere(def: EntityDef, p: ListParams, ctx: Ctx): { where: string; a
       }
       case 'between': {
         const [a, b] = Array.isArray(raw) ? raw : String(raw ?? '').split('..')
-        if (a) { cl.push(`${col} >= ?`); args.push(val(a)) }
-        if (b) { cl.push(`${col} <= ?`); args.push(val(b)) }
+        if (a) { cl.push(`${at} >= ?`); args.push(val(a)) }
+        if (b) { cl.push(`${at} <= ?`); args.push(val(b)) }
         break
       }
     }

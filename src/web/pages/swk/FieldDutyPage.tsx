@@ -31,6 +31,8 @@ import { ErrorBox, Loading, Modal } from '../../ui/kit'
 import { SiteNocs } from './NocsPage'
 import { StaffFieldForensicsPanel } from '../../components/shabib/StaffFieldForensicsPanel'
 import { LiveMap, type LiveMapCircle, type LiveMapMarker, type LiveMapPolyline } from '../../components/LiveMap'
+import { momentOf } from '@shared/dates'
+import { fmtIsoStamp } from '../../lib/format'
 
 const PURPOSES = ['Viewing', 'Snagging', 'Developer Visit', 'Key Handover', 'DLD Trustee', 'Unit Inspection', 'Maintenance Check'] as const
 
@@ -97,7 +99,7 @@ interface MySessionResponse {
 
 function fmtDubaiTime(iso: string | null | undefined): string {
   if (!iso) return '—'
-  const d = new Date(iso)
+  const d = momentOf(iso)
   if (Number.isNaN(d.getTime())) return String(iso)
   return new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Dubai',
@@ -541,7 +543,7 @@ export default function FieldDutyPage() {
           kind: 'viewing',
           badge: 'VW',
           label: `${v.viewing_no} · ${v.property_title}`,
-          sublabel: `${v.status} · ${v.scheduled_at || ''}`,
+          sublabel: `${v.status} · ${fmtIsoStamp(v.scheduled_at)}`,
         })
       }
       for (const h of mapOverview?.handovers ?? []) {
@@ -1011,7 +1013,7 @@ export default function FieldDutyPage() {
               <div className="space-y-2.5 pt-1">
                 <div className="rounded-xl border border-line bg-soft/60 px-3.5 py-2.5 text-xs space-y-1">
                   <div className="flex justify-between"><span className="text-muted">Assignment</span><b className="text-ink">{activeSession.assigned_location}</b></div>
-                  <div className="flex justify-between"><span className="text-muted">Started</span><b className="text-ink">{String(activeSession.started_at || '').replace('T', ' ')} UTC</b></div>
+                  <div className="flex justify-between"><span className="text-muted">Started</span><b className="text-ink">{fmtDubaiTime(activeSession.started_at)}</b></div>
                   <div className="flex justify-between"><span className="text-muted">Auto-Stop Cutoff</span><b className="text-ink">{data?.config?.auto_stop_hour_dubai ?? 21}:00 Asia/Dubai</b></div>
                 </div>
 

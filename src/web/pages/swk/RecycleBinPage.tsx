@@ -8,6 +8,7 @@ import { isOwnerSwkUser } from '@shared/access'
 import { Badge,ErrorBox,Loading,Modal,PageHeader } from '../../ui/kit'
 import { useToast } from '../../lib/toast'
 import { CustomSelect } from '../../components/CustomSelect'
+import { fmtIsoStamp } from '../../lib/format'
 
 export default function RecycleBinPage() {
   const { me } = useMeta()
@@ -292,7 +293,7 @@ export default function RecycleBinPage() {
                       </td>
                       <td>
                         <div className="font-semibold text-sm">{r.requested_by_name || `User #${r.requested_by_id}`}</div>
-                        <div className="text-xs text-muted">{String(r.requested_at || '').replace('T', ' ').slice(0, 16)}</div>
+                        <div className="text-xs text-muted">{fmtIsoStamp(r.requested_at)}</div>
                       </td>
                       <td className="max-w-md">
                         <div className="text-sm font-medium text-ink">{r.reason}</div>
@@ -329,7 +330,7 @@ export default function RecycleBinPage() {
                         ) : (
                           <div className="text-xs text-muted">
                             Decided by <strong>{r.decided_by_name || 'Company Owner'}</strong>
-                            <div>{String(r.decided_at || '').replace('T', ' ').slice(0, 16)}</div>
+                            <div>{fmtIsoStamp(r.decided_at)}</div>
                           </div>
                         )}
                       </td>
@@ -372,7 +373,7 @@ export default function RecycleBinPage() {
                       <td className="font-semibold">{d.action}</td>
                       <td>
                         <div className="font-semibold">{d.requested_by_name || `User #${d.requested_by}`}</div>
-                        <div className="text-xs text-muted">{String(d.requested_at || '').replace('T', ' ').slice(0, 16)}</div>
+                        <div className="text-xs text-muted">{fmtIsoStamp(d.requested_at)}</div>
                       </td>
                       <td className="max-w-md">
                         <div className="text-sm text-ink">{d.reason}</div>

@@ -1,6 +1,6 @@
 import { q } from '../db'
 import { getSetting } from '../settings'
-import { bad,fromCents,nowIso } from '../util'
+import { bad,fromCents,nowIso, todayStr } from '../util'
 import { http,logIntegration } from './log'
 
 const x = (s: unknown) =>
@@ -99,7 +99,7 @@ export async function submitEinvoice(invoiceId: number): Promise<{ ok: boolean; 
  * under AED 50m: appoint by 31 Mar 2027, live 1 Jul 2027. Late: AED 5,000 per month.
  * Set "Annual revenue AED 50m or more" in Settings → Tax so the right dates are used.
  */
-export function einvoiceReadiness(today = new Date().toISOString().slice(0, 10)) {
+export function einvoiceReadiness(today = todayStr()) {
   const over50m = Boolean(getSetting('einv_revenue_over_50m'))
   const aspDeadline = over50m ? '2026-10-30' : '2027-03-31'
   const goLive = over50m ? '2027-01-01' : '2027-07-01'

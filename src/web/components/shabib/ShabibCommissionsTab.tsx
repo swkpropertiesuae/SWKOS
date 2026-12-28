@@ -14,6 +14,7 @@ import { useToast } from '../../lib/toast'
 import { useDialogs } from '../../ui/kit'
 import { CustomSelect } from '../CustomSelect'
 import { FormAttachmentField } from '../FormAttachmentField'
+import { dubaiDay } from '@shared/dates'
 
 const aed = (n: unknown) => 'AED ' + Math.round(Number(n || 0)).toLocaleString('en-US')
 
@@ -39,7 +40,7 @@ export function ShabibCommissionsTab() {
     status: 'Pending',
     payment_mode: 'Bank Transfer (BT)',
     payment_reference: '',
-    entry_date: new Date().toISOString().slice(0, 10),
+    entry_date: dubaiDay(),
     expense_category: '',
     is_third_party: false,
     third_party_agency: '',

@@ -19,16 +19,18 @@ import { useToast } from '../../lib/toast'
 import { CustomSelect } from '../CustomSelect'
 import { AttachmentChips, FormAttachmentField } from '../FormAttachmentField'
 import { TaskFollowUpDrawer, followUpStageBadgeClass } from '../TaskFollowUpDrawer'
+import { fmtIsoStamp } from '../../lib/format'
+import { dubaiDay } from '@shared/dates'
 
 export function ShabibTeamTasksTab() {
   const qc = useQueryClient()
   const toast = useToast()
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(() => dubaiDay())
   const [selectedStaffId, setSelectedStaffId] = useState<number | 'all'>('all')
   const [newTask, setNewTask] = useState({
     title: '',
     assigned_to_id: '',
-    due_date: new Date().toISOString().slice(0, 10),
+    due_date: dubaiDay(),
     priority: 'High',
     description: '',
   })
@@ -374,7 +376,7 @@ export function ShabibTeamTasksTab() {
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold text-ink line-through opacity-80">{t.title}</div>
                     <div className="mt-0.5 text-[11px] text-emerald-700">
-                      {assignee ? assignee.name : 'Team'} · Completed {String(t.completed_at || t.updated_at || '').slice(11, 16) || date}
+                      {assignee ? assignee.name : 'Team'} · Completed {fmtIsoStamp(t.completed_at || t.updated_at) || date}
                     </div>
                   </div>
                   <button

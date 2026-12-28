@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { q, tableExists } from '../db'
-import { HttpError, forbidden, fromCents, nowIso, safeJson, todayStr } from '../util'
+import { HttpError, forbidden, fromCents, nowIso, safeJson, todayStr, addDays, dayStartIso } from '../util'
 import { z } from 'zod'
 import { canAccessSwkAdminLogic } from '../staff-access'
 import { isOwnerUser } from '../domain/owner-custom'
@@ -85,10 +85,10 @@ export function brokerageInsights(db: Pick<typeof q, 'all'> = q) {
   })
 
   // ---- leads
-  const since = new Date(Date.UTC(year, month - 3, 1)).toISOString()
+  const since = dayStartIso(new Date(Date.UTC(year, month - 3, 1)).toISOString())
   const leads = safeAll<any>(db, 'leads', `SELECT department_division, source, created_at, status FROM leads WHERE deleted_at IS NULL AND created_at >= ?`, since)
   const leadsIn = (scope: Scope, from: string, to?: string) => leads.filter(l => inScope(scope, chOfDept(l.department_division)) && l.created_at >= from && (!to || l.created_at < to))
-  const isoMonthStart = new Date(Date.UTC(year, month, 1)).toISOString(), isoPrevMonth = new Date(Date.UTC(year, month - 1, 1)).toISOString()
+  const isoMonthStart = dayStartIso(monthStart), isoPrevMonth = dayStartIso(prevMonthDate)
 
   const heat: Record<Channel, number[][]> = { sales: [0, 1, 2, 3].map(() => Array(7).fill(0)), leasing: [0, 1, 2, 3].map(() => Array(7).fill(0)) }
   const fourWeeks = new Date(Date.now() - 28 * 86400_000).toISOString()
@@ -163,7 +163,7 @@ export function brokerageInsights(db: Pick<typeof q, 'all'> = q) {
     notices.push({ id: `l${l.id}`, kind: 'lead', text: `New ${l.source ?? ''} lead: ${l.company ?? 'client'}${l.destination ? ` · ${l.destination}` : ''}`.replace('  ', ' '), ago: minutesAgo(l.created_at) })
   }
   for (const o of opps.filter(x => x.stage === 'Quotation').slice(0, 2)) notices.push({ id: `o${o.id}`, kind: 'offer', text: `Offer stage: ${o.title} (${o.client_name ?? 'client'})`, ago: minutesAgo(o.updated_at) })
-  const in60 = new Date(Date.now() + 60 * 86400_000).toISOString().slice(0, 10)
+  const in60 = addDays(today, 60)
   for (const l of safeAll<any>(db, 'leases', `SELECT id, lease_no, end_date, updated_at FROM leases WHERE deleted_at IS NULL AND end_date >= ? AND end_date <= ? ORDER BY end_date LIMIT 2`, today, in60)) {
     notices.push({ id: `e${l.id}`, kind: 'expiry', text: `Lease ${l.lease_no ?? l.id} ends on ${l.end_date}: renewal and Ejari`, ago: minutesAgo(l.updated_at) })
   }

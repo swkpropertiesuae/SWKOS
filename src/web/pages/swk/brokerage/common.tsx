@@ -10,6 +10,7 @@ import { FlaskConical,X } from 'lucide-react'
 import { get } from '../../../lib/api'
 import { CHART } from '../../../swk/ui'
 import { StaffPhoto } from '../../../components/ui/staff-photo'
+import { ddmmyyyy, dubaiDay, momentOf } from '@shared/dates'
 
 export type Row = Record<string, any> & { id: number; _labels?: Record<string, string>; _title?: string }
 
@@ -28,16 +29,13 @@ export function useRows(entity: string, enabled = true) {
 }
 
 export const DAY = 864e5
-export const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }
-export const toDate = (v: any): Date | null => { if (!v) return null; const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d }
+export const today = () => momentOf(dubaiDay())
+export const toDate = (v: any): Date | null => { if (!v) return null; const d = momentOf(String(v)); return Number.isNaN(d.getTime()) ? null : d }
 export const daysUntil = (v: any) => { const d = toDate(v); return d ? Math.round((d.getTime() - today().getTime()) / DAY) : null }
 export const daysSince = (v: any) => { const d = toDate(v); return d ? Math.max(0, Math.round((today().getTime() - d.getTime()) / DAY)) : null }
-export const addDays = (n: number) => {
-  const d = new Date(today().getTime() + n * DAY)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-export const fmtD = (v: any) => { const d = toDate(v); return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—' }
-export const fmtShort = (v: any) => { const d = toDate(v); return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—' }
+export const addDays = dubaiDay
+export const fmtD = (v: any) => { const d = toDate(v); return d ? ddmmyyyy(d) : '—' }
+export const fmtShort = fmtD
 
 /** "AGT0001 - Ahmed Al Mansoori" → "Ahmed Al Mansoori" */
 export const cleanLabel = (s?: string | null) => (s ?? '').replace(/^[A-Z]{2,5}[-\d]*\d+\s*[-–]\s*/, '').trim()

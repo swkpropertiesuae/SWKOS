@@ -12,6 +12,21 @@ export function showDates(text: string): string {
   });
 }
 
+/** The moment a stored time means. Times with a zone (…Z) are exact; a time without one is Dubai clock time. */
+export const momentOf = (v: string): Date => {
+  const s = v.trim().replace(' ', 'T');
+  return new Date(/T.*(Z|[+-]\d{2}:?\d{2})$/i.test(s) ? s : `${s.length === 10 ? `${s}T00:00` : s}+04:00`);
+};
+
+/** Dubai clock time as 2026-12-31T14:05, whatever the clock of the device or server says. */
+export const dubaiTime = (at: Date | string = new Date()): string => {
+  const ms = (typeof at === 'string' ? momentOf(at) : at).getTime();
+  return Number.isNaN(ms) ? String(at) : new Date(ms + 4 * 3600_000).toISOString().slice(0, 16);
+};
+
+/** Today in Dubai, or the day `days` later (earlier when negative), as 2026-12-31. */
+export const dubaiDay = (days = 0): string => dubaiTime(new Date(Date.now() + days * 86_400_000)).slice(0, 10);
+
 /** What a person typed (31/12/2026, 31-12-26, 31122026 or 2026-12-31) as an ISO date, or '' when it is not a real date. */
 export function parseDate(text: string): string {
   const s = text.trim();

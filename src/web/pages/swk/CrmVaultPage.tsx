@@ -11,6 +11,7 @@ import {
   ShieldCheck, Lock, PhoneCall, Upload, Users, Building2, Search,
   CheckSquare, Square, Send, RefreshCw, MapPinned, History, Settings2, X,
 } from 'lucide-react'
+import { fmtIsoStamp } from '../../lib/format'
 
 const AED = (v: any) => {
   const n = Number(v)
@@ -561,7 +562,7 @@ export default function CrmVaultPage() {
               )}
               {callLogs.map(l => (
                 <tr key={l.id} className="hover:bg-hover">
-                  <td className="p-2.5 font-mono text-[11px] text-muted">{String(l.created_at || '').slice(0, 19).replace('T', ' ')}</td>
+                  <td className="p-2.5 font-mono text-[11px] text-muted">{fmtIsoStamp(l.created_at)}</td>
                   <td className="p-2.5 font-bold text-ink">{l.agent_name}</td>
                   <td className="p-2.5 text-body">{l.external_deal_id} · {l.building_or_project}</td>
                   <td className="p-2.5 text-body">{l.channel} ({l.provider})</td>

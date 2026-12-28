@@ -26,6 +26,7 @@ import { CustomSelect } from '../../components/CustomSelect'
 import { ErrorBox, Loading, Modal } from '../../ui/kit'
 import { LiveMap, type LiveMapCircle, type LiveMapMarker, type LiveMarkerKind } from '../../components/LiveMap'
 import { MapPinPicker } from '../../components/MapPinPicker'
+import { fmtIsoStamp } from '../../lib/format'
 
 interface MapEntry {
   uid: string
@@ -205,7 +206,7 @@ export default function LiveOperationsMapPage() {
           kind: 'viewing',
           badge: 'VW',
           title: `${v.viewing_no} · ${v.property_title}`,
-          subtitle: `${v.community} · ${v.scheduled_at || 'Scheduled'} · ${v.agent_name || ''}`,
+          subtitle: `${v.community} · ${fmtIsoStamp(v.scheduled_at) || 'Scheduled'} · ${v.agent_name || ''}`,
           community: v.community || 'Dubai',
           status: v.status || 'Scheduled',
           lat: v.lat,
@@ -214,10 +215,10 @@ export default function LiveOperationsMapPage() {
           propertyId: v.property_id,
           pinnable: can('mandates', 'edit') ? { entity: 'viewings', id: v.id } : undefined,
           meta: [
-            { label: 'Scheduled', value: v.scheduled_at || '—' },
+            { label: 'Scheduled', value: fmtIsoStamp(v.scheduled_at) || '—' },
             { label: 'Agent', value: v.agent_name || '—' },
             { label: 'Client', value: v.lead_name || '—' },
-            { label: 'GPS Check-In', value: v.checked_in_at || 'Not checked in' },
+            { label: 'GPS Check-In', value: fmtIsoStamp(v.checked_in_at) || 'Not checked in' },
           ],
         })
       }
@@ -240,7 +241,7 @@ export default function LiveOperationsMapPage() {
           propertyId: pv.property_id,
           meta: [
             { label: 'Purpose', value: pv.purpose },
-            { label: 'Date', value: pv.scheduled_at || '—' },
+            { label: 'Date', value: fmtIsoStamp(pv.scheduled_at) || '—' },
             { label: 'Conducted By', value: pv.conducted_by || '—' },
             { label: 'Unit', value: pv.unit_no || 'Property' },
           ],
@@ -264,7 +265,7 @@ export default function LiveOperationsMapPage() {
           href: `/e/handovers/${h.id}`,
           meta: [
             { label: 'Type', value: h.handover_type },
-            { label: 'Scheduled', value: h.scheduled_at || '—' },
+            { label: 'Scheduled', value: fmtIsoStamp(h.scheduled_at) || '—' },
             { label: 'Inspector', value: h.inspector_name || '—' },
             { label: 'Open Snags', value: String(h.open_snags || 0) },
           ],
@@ -288,7 +289,7 @@ export default function LiveOperationsMapPage() {
           href: `/inspect/${ins.id}`,
           meta: [
             { label: 'Type', value: ins.inspection_type },
-            { label: 'Date', value: ins.scheduled_at || '—' },
+            { label: 'Date', value: fmtIsoStamp(ins.scheduled_at) || '—' },
             { label: 'Inspector', value: ins.inspector_name || '—' },
             { label: 'Status', value: ins.status },
           ],

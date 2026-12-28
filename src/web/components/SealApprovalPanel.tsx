@@ -6,6 +6,7 @@ import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
 import { Modal } from '../ui/kit'
 import { canRequestCompanySeal, canUseCompanySealDirectly } from '@shared/access'
+import { fmtDate } from '../lib/format'
 
 export interface SealApprovalStatus {
   canDirect: boolean
@@ -277,7 +278,7 @@ export function SealApprovalPanel({
                   <strong>{[sealAllowed && 'Company Seal', sigAllowed && 'Owner Signature'].filter(Boolean).join(' + ')}</strong>
                 </div>
                 {st?.latest?.expires_at && (
-                  <div className="mt-0.5 opacity-80">Valid until {st.latest.expires_at.slice(0, 10)}</div>
+                  <div className="mt-0.5 opacity-80">Valid until {fmtDate(st.latest.expires_at)}</div>
                 )}
               </div>
             ) : st?.pending ? (

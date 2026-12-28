@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2, Lock, MessageSquareText, PhoneCall, Plus, Search, S
 import { get, post } from '../../lib/api'
 import { useToast } from '../../lib/toast'
 import type { PbxSmsMessage, PbxSmsThread } from '../../lib/pbxLive'
+import { momentOf } from '@shared/dates'
 
 function fmtSmsTime(iso: string): string {
   if (!iso) return ''
@@ -15,7 +16,7 @@ function fmtSmsTime(iso: string): string {
       hour: '2-digit',
       minute: '2-digit',
       hour12: true,
-    }).format(new Date(iso))
+    }).format(momentOf(iso))
   } catch {
     return iso.slice(0, 16)
   }

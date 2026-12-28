@@ -32,6 +32,7 @@ import { useMeta } from '../../lib/meta'
 import { sipClient, useSipClient, type SipIceServer } from '../../lib/sipClient'
 import { useToast } from '../../lib/toast'
 import { ModuleHeader, Pill, Segmented } from '../../swk/ui'
+import { fmtIsoStamp } from '../../lib/format'
 
 interface DirectoryEntry {
   user_id: number
@@ -1057,7 +1058,7 @@ export default function PhonePage({ embeddedInInside = false }: { embeddedInInsi
                 ) : (
                   calls.map((c) => (
                     <tr key={c.id}>
-                      <td className="p-3 font-mono text-[11px] text-muted">{c.started_at}</td>
+                      <td className="p-3 font-mono text-[11px] text-muted">{fmtIsoStamp(c.started_at)}</td>
                       <td className="p-3 font-semibold text-ink">
                         {c.user_name || (c.extension_no ? `Ext ${c.extension_no}` : '—')}
                       </td>

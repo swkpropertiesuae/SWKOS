@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { q, tableExists } from '../db'
-import { HttpError, forbidden, fromCents, monthStart, nowIso, safeJson, todayStr } from '../util'
+import { HttpError, forbidden, fromCents, monthStart, nowIso, safeJson, todayStr, nowLocal } from '../util'
 import { notify } from '../notify'
 import { getDef, patchRecord } from '../engine'
 import { canAccessSwkAdminLogic, canViewEmployeeRecords, hardcodedAccountFor, isIndependentExecutiveUser } from '../staff-access'
@@ -9,6 +9,7 @@ import { SWK_OS_TEAM_PROFILES } from '../team-profiles'
 import { dubaiNowFrom, dueOccurrence, minutesBetween } from '../../shared/note-alarms'
 import { isOwnerUser } from '../domain/owner-custom'
 import { idOf } from './helpers'
+import { dubaiTime } from '../../shared/dates'
 
 /**
  * Home screen board: the three departments with every staff member's daily tasks, tasks completed
@@ -42,7 +43,7 @@ export function buildBoard(viewer: any) {
   const agents = safeAll<any>('agents', `SELECT a.id, a.name, lower(a.email) AS email, a.department_division, e.user_id FROM agents a LEFT JOIN employees e ON e.id = a.employee_id WHERE a.deleted_at IS NULL`)
   const assigned = readAssignments()
   const agentOf = (u: any) => agents.find(a => (a.user_id && Number(a.user_id) === Number(u.id)) || (a.email && a.email === String(u.email).toLowerCase()))
-  const tasks = safeAll<any>('tasks', `SELECT assignee_id, status, due_date, completed_at FROM tasks WHERE deleted_at IS NULL AND assignee_id IS NOT NULL AND (status <> 'Done' OR completed_at >= ?)`, today)
+  const tasks = safeAll<any>('tasks', `SELECT assignee_id, status, due_date, completed_at FROM tasks WHERE deleted_at IS NULL AND assignee_id IS NOT NULL AND (status <> 'Done' OR dubai_day(completed_at) >= ?)`, today)
   const commissions = safeAll<any>('agent_commissions', `SELECT agent_id, gross_commission, transaction_date, status FROM agent_commissions WHERE deleted_at IS NULL AND status <> 'Cancelled' AND transaction_date >= ?`, mStart)
   const showMoney = isLead(viewer)
   // today's office attendance by user, so the Team section shows who is in
@@ -62,7 +63,7 @@ export function buildBoard(viewer: any) {
     const dueToday = mine.filter(t => t.status !== 'Done' && t.due_date === today).length
     const overdue = mine.filter(t => t.status !== 'Done' && t.due_date && t.due_date < today).length
     const open = mine.filter(t => t.status !== 'Done').length
-    const completedToday = mine.filter(t => t.status === 'Done' && String(t.completed_at ?? '').slice(0, 10) === today).length
+    const completedToday = mine.filter(t => t.status === 'Done' && t.completed_at && dubaiTime(t.completed_at).slice(0, 10) === today).length
     const closes = ag ? commissions.filter(c => Number(c.agent_id) === Number(ag.id)) : []
     return {
       user_id: u.id, name: u.name, designation: u.designation ?? null, dept, role: lead ? role : null,
@@ -93,7 +94,7 @@ function taskFeed(viewer: any) {
     SELECT t.id, t.title, t.status, t.priority, t.due_date, t.kind, t.completed_at, t.created_at, t.link_label,
       cu.id AS from_id, cu.name AS from_name, au.id AS to_id, au.name AS to_name
     FROM tasks t LEFT JOIN users cu ON cu.id = t.created_by LEFT JOIN users au ON au.id = t.assignee_id
-    WHERE t.deleted_at IS NULL AND (t.status <> 'Done' OR t.completed_at >= ?)
+    WHERE t.deleted_at IS NULL AND (t.status <> 'Done' OR dubai_day(t.completed_at) >= ?)
       ${lead ? '' : 'AND (t.assignee_id = ? OR t.created_by = ?)'}
     ORDER BY CASE WHEN t.status = 'Done' THEN 1 ELSE 0 END, COALESCE(t.due_date, '9999-12-31'), t.id DESC
     LIMIT 60`, today, ...(lead ? [] : [viewer.id, viewer.id]))
@@ -166,7 +167,7 @@ export default async function (app: FastifyInstance) {
     if (w.acknowledged_at && !b.dispute) throw new HttpError(400, 'You have already acknowledged this warning')
     if (b.dispute && b.response.length < 10) throw new HttpError(400, 'Explain why you dispute the warning (at least 10 characters)')
     const status = b.dispute ? 'Employee disputes' : 'Acknowledged by employee'
-    const at = new Date(Date.now() + 4 * 3600_000).toISOString().slice(0, 16)
+    const at = nowLocal()
     patchRecord(getDef('employee_warnings'), id, { status, acknowledged_at: at, employee_response: b.response || w.employee_response || null }, { user, system: true, auditReason: `${user.name} ${b.dispute ? 'disputed' : 'acknowledged'} the warning` })
     for (const o of q.all<{ id: number }>(`SELECT id FROM users WHERE deleted_at IS NULL AND active = 1 AND lower(email) IN ('shabib@swk.properties', 'demo@swkpropertiesuae.com')`)) {
       notify(o.id, `${user.name} ${b.dispute ? 'disputes' : 'acknowledged'} warning ${w.warning_no}`, b.response.slice(0, 200), '/warnings', 'approval')

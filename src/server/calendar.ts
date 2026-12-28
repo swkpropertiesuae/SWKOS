@@ -1,5 +1,6 @@
 import { HttpError } from './util'
 import { ENTITIES } from '../shared/entities'
+import { dubaiTime } from '../shared/dates'
 import type { CalendarCategory,CalendarEvent } from '../shared/calendar'
 import { CALENDAR_CATEGORIES } from '../shared/calendar'
 import { can,getRecord,listRecords,type Ctx } from './engine'
@@ -28,10 +29,10 @@ export function calendarEvents(from: string, to: string, ctx: Ctx): CalendarEven
       const endField = spanStart === field.name ? spanEnd[def.key] : undefined
       if (field.name === spanEnd[def.key] && spanStart) continue
       const filters = endField
-        ? [{ field: field.name, op: 'lte' as const, value: to + 'T23:59:59' }, { field: endField, op: 'gte' as const, value: from }]
-        : [{ field: field.name, op: 'gte' as const, value: from }, { field: field.name, op: 'lte' as const, value: to + 'T23:59:59' }]
+        ? [{ field: field.name, op: 'lte' as const, value: to }, { field: endField, op: 'gte' as const, value: from }]
+        : [{ field: field.name, op: 'gte' as const, value: from }, { field: field.name, op: 'lte' as const, value: to }]
       const batches = [listRecords(def, { filters, pageSize: 2000 }, ctx).rows]
-      if (endField) batches.push(listRecords(def, { filters: [{ field: field.name, op: 'gte', value: from }, { field: field.name, op: 'lte', value: to + 'T23:59:59' }, { field: endField, op: 'null' }], pageSize: 2000 }, ctx).rows)
+      if (endField) batches.push(listRecords(def, { filters: [{ field: field.name, op: 'gte', value: from }, { field: field.name, op: 'lte', value: to }, { field: endField, op: 'null' }], pageSize: 2000 }, ctx).rows)
       const seen = new Set<number>()
       for (const record of batches.flat()) {
         if (seen.has(record.id)) continue
@@ -49,8 +50,9 @@ export function calendarEvents(from: string, to: string, ctx: Ctx): CalendarEven
         const category = def.module === 'crm' && def.key !== 'activities' ? 'sales' : categoryFor[def.module] ?? 'other'
         const type = def.key === 'activities' && field.name === 'start_at' ? String(record.type) : specialTypes[`${def.key}.${field.name}`] ?? `${def.label} · ${field.label}`
         const ownerField = ['assignee_id', 'owner_id', 'operator_id', 'manager_id', 'assigned_to', 'user_id', 'requested_by'].find(name => record[name])
-        const date = String(record[field.name])
-        const end = endField && record[endField] ? String(record[endField]) : date
+        const clock = (v: unknown) => (field.type === 'datetime' ? dubaiTime(String(v)) : String(v))
+        const date = clock(record[field.name])
+        const end = endField && record[endField] ? clock(record[endField]) : date
         const title = def.key === 'leave_requests' ? `${record._labels?.employee_id ?? 'Employee'} · ${record.type} leave` : record._title ?? '#' + record.id
         const catInfo = CALENDAR_CATEGORIES[category]
         events.push({ 

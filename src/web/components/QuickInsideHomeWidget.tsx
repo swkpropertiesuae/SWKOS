@@ -21,6 +21,7 @@ import { previewOf, registerWebPush, subscribeChat } from '../lib/chatLive'
 import { startLiveKitCall } from '../lib/livekitCalls'
 import { Animated3dAppIcon } from './Animated3dAppIcon'
 import { StaffPhoto } from './ui/staff-photo'
+import { momentOf } from '@shared/dates'
 
 type ThreadSummary = {
   id: number
@@ -49,7 +50,7 @@ function fmtDubaiTime(iso: string): string {
       minute: '2-digit',
       hour12: true,
     })
-      .format(new Date(iso))
+      .format(momentOf(iso))
       .toUpperCase()
   } catch {
     return ''

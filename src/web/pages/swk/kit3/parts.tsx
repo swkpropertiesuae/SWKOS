@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { CheckCircle2,Info,Search,X } from 'lucide-react';
 import { SWK } from '../../../swk/ui';
 import { CustomSelect } from '../../../components/CustomSelect';
+import { dubaiTime } from '@shared/dates'
 
 /** Clearly labels indicative / sample data so it is never faked silently. */
 export function SamplePill({ title = 'Indicative sample data — not stored in SWK OS', label = 'Sample' }: { title?: string; label?: string }) {
@@ -115,6 +116,6 @@ export const hash = (s: string | number) => { let h = 2166136261; for (const ch 
 export const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 864e5)
 export const parseDate = (v?: string | null) => {
   if (!v) return null
-  const d = new Date(`${String(v).slice(0, 10)}T00:00:00`)
+  const d = new Date(`${dubaiTime(String(v)).slice(0, 10)}T00:00:00`)
   return Number.isNaN(d.getTime()) ? null : d
 }

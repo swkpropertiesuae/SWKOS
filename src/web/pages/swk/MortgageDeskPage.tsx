@@ -27,6 +27,8 @@ import { get, post, put, upload } from '../../lib/api'
 import { useToast } from '../../lib/toast'
 import { BracketLink, SwissHeroHeader } from '../../components/ui/SwissPrimitives'
 import { AttachmentChips, FormAttachmentField } from '../../components/FormAttachmentField'
+import { fmtDate } from '../../lib/format'
+import { dubaiDay } from '@shared/dates'
 
 const aed = (n: number) => 'AED ' + Math.round(Number(n) || 0).toLocaleString('en-US')
 const USD_AED_PEG = 3.6725
@@ -241,7 +243,7 @@ export default function MortgageDeskPage() {
     client_name: '',
     bank_name: 'Emirates NBD',
     event_type: 'Valuation Booking',
-    due_date: new Date().toISOString().slice(0, 10),
+    due_date: dubaiDay(),
     rm_name: '',
     rm_phone: '',
     valuation_company: '',
@@ -902,7 +904,7 @@ export default function MortgageDeskPage() {
                 </h2>
                 <p className="m-0 mt-0.5 text-xs text-muted">
                   1M EIBOR: <b className="text-ink">{ratesMeta.eibor_1m}</b> · 3M EIBOR: <b className="text-ink">{ratesMeta.eibor_3m}</b> · 6M EIBOR: <b className="text-ink">{ratesMeta.eibor_6m}</b>
-                  {ratesMeta.updated_at ? ` · Updated ${String(ratesMeta.updated_at).slice(0, 10)} by ${ratesMeta.updated_by}` : ''}
+                  {ratesMeta.updated_at ? ` · Updated ${fmtDate(ratesMeta.updated_at)} by ${ratesMeta.updated_by}` : ''}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">

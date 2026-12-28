@@ -7,9 +7,9 @@ import { useToast } from '../lib/toast'
 import { PageHeader,Loading,ErrorBox,useDialogs } from '../ui/kit'
 import { CustomSelect } from '../components/CustomSelect'
 import { FormAttachmentField } from '../components/FormAttachmentField'
-import { safeInternalPath } from '../lib/format'
+import { fmtIsoStamp,safeInternalPath } from '../lib/format'
 const active=(s:string)=>['Open','In progress','Waiting'].includes(s)
-const date=(v:string)=>v?new Date(v).toLocaleString():'No deadline'
+const date=(v:string)=>fmtIsoStamp(v)||'No deadline'
 export function WorkQueuePage(){
  const {me,can}=useMeta(),toast=useToast(),dlg=useDialogs()
  const [tab,setTab]=useState('My queue'),[dept,setDept]=useState(''),[busy,setBusy]=useState(false)

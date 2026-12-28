@@ -1628,7 +1628,7 @@ function Team({ status, reload }: { status: LegacyStatus; reload: () => void }) 
             </div>
             <div className="text-[12.5px] text-muted">
               {a.last_run_at
-                ? `Last run ${fmtIsoStamp(a.last_run_at.length === 16 ? a.last_run_at + ':00' : a.last_run_at)}`
+                ? `Last run ${fmtIsoStamp(a.last_run_at)}`
                 : 'Never run'}
             </div>
             <div className="flex gap-2 mt-1">
@@ -1926,7 +1926,7 @@ function Approvals({ reload }: { reload: () => void }) {
         >
           <div className="flex-1 min-w-[240px]">
             <div className="text-xs text-muted">
-              {r._labels?.agent_id} · {fmtIsoStamp(r.created?.length === 16 ? r.created + ':00' : r.created)} · {r.tool}
+              {r._labels?.agent_id} · {fmtIsoStamp(r.created)} · {r.tool}
             </div>
             <div className="text-[14.5px] font-semibold mt-0.5 whitespace-pre-wrap">{r.summary}</div>
             {r.args && (
@@ -1981,7 +1981,7 @@ function Activity() {
             <Badge value={r.status} />
             <b className="text-[14px]">{r._labels?.agent_id}</b>
             <span className="text-xs text-muted">
-              {r.trigger} · {r.started_at?.replace('T', ' ')} · {r.steps ?? 0} steps
+              {r.trigger} · {fmtIsoStamp(r.started_at)} · {r.steps ?? 0} steps
               {r.tokens ? ` · ${r.tokens} tokens` : ''}
               {r.model ? ` · ${r.model}` : ''}
             </span>
@@ -2245,7 +2245,7 @@ function Voice({ reload }: { reload: () => void }) {
                     {r.caller_name || r.from_number || 'Unknown caller'}
                   </div>
                   <div className="text-xs text-muted">
-                    {r.started_at?.replace('T', ' ')} · {r.duration_sec ? `${r.duration_sec}s` : r.status}
+                    {fmtIsoStamp(r.started_at)} · {r.duration_sec ? `${r.duration_sec}s` : r.status}
                   </div>
                 </div>
                 <Badge

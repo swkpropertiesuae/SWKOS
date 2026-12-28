@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Icon } from '@/components/icon';
 import { Button, Card, Chip, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
+import { dubaiDay } from '@/lib/dates';
 import { deleteOffice, saveOffice, shareInvoicePdf } from '@/lib/office';
 import {
   UAE_VAT_PCT,
@@ -41,7 +42,7 @@ function blank(existing: Invoice[]): Invoice {
     number: nextInvoiceNumber(existing),
     issueDate: today,
     supplyDate: today,
-    dueDate: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
+    dueDate: dubaiDay(30),
     currency: 'AED',
     status: 'Draft',
     seller: last?.seller ?? { ...emptyParty(), name: 'SWK Properties L.L.C', company: 'SWK Properties L.L.C', address: '25th Floor, Al Saqr Business Tower, Sheikh Zayed Road, Dubai, UAE' },

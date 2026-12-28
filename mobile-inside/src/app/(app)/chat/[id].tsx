@@ -24,7 +24,7 @@ import { SwkLive } from '../../../../modules/swk-live';
 import { api, apiPost, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { startTeamCall } from '@/lib/calls/actions';
-import { clock, dateTime } from '@/lib/format';
+import { clock, dateTime, dayOf, dayShort, dubaiDate } from '@/lib/format';
 import { useLive } from '@/lib/live';
 import { Brand, font, radius, space, useTheme } from '@/lib/theme';
 import type { ChatMessage } from '@/lib/types';
@@ -39,19 +39,15 @@ interface ThreadInfo {
 
 function dayBucket(iso?: string): string {
   if (!iso) return '';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toDateString();
+  return Number.isNaN(Date.parse(iso)) ? '' : dayOf(iso);
 }
 
 function formatDayPill(iso?: string): string {
   if (!iso) return 'Today';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return 'Today';
-  const today = new Date();
-  const yesterday = new Date(Date.now() - 86_400_000);
-  if (d.toDateString() === today.toDateString()) return 'Today';
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const day = dayBucket(iso);
+  if (!day || day === dubaiDate()) return 'Today';
+  if (day === dubaiDate(-1)) return 'Yesterday';
+  return `${dayShort(iso)} ${day.slice(0, 4)}`;
 }
 
 function Ticks({ status, color }: { status: ChatMessage['status']; color: string }) {

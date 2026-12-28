@@ -2,7 +2,7 @@ import type { Hooks } from '../hooks'
 import { ENTITIES } from '../../shared/entities'
 import { isOwnerSwkUser } from '../staff-access'
 import { inDemo, q } from '../db'
-import { bad, forbidden, fromCents, r2, todayStr } from '../util'
+import { bad, forbidden, fromCents, r2, todayStr, nowLocal } from '../util'
 import { createRecord, getDef, getRecord, type Ctx } from '../engine'
 import { tx } from '../db'
 import { postInvoice } from './finance'
@@ -61,7 +61,7 @@ export const warningHooks: Hooks = {
     }
     if (!String(rec.employee_name ?? '').trim()) throw bad('Choose the employee', { field: 'employee_name' })
     if (isNew) rec.issued_by_name = ctx.user?.name ?? 'Owner'
-    if (rec.status === 'Acknowledged by employee' && !rec.acknowledged_at) rec.acknowledged_at = new Date().toISOString().slice(0, 16)
+    if (rec.status === 'Acknowledged by employee' && !rec.acknowledged_at) rec.acknowledged_at = nowLocal()
   },
   afterSave({ rec, isNew }) {
     if (!isNew || !rec.employee_id) return

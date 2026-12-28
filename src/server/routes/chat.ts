@@ -5,7 +5,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { pipeline } from 'node:stream/promises'
 import { q,tx,currentDb,runInDb } from '../db'
-import { bad,forbidden,HttpError,notFound,nowIso } from '../util'
+import { bad,forbidden,HttpError,notFound,nowIso, todayStr } from '../util'
 import { liveBus,liveScope } from '../notify'
 import { escapeLike,idOf } from './helpers'
 import { BLOCKED_UPLOAD_EXTS,verifyFileMagicBytes } from './files'
@@ -638,7 +638,7 @@ export default async function (app: FastifyInstance) {
         part.file.resume()
         throw bad(`File extension ".${extNoDot}" is not allowed`)
       }
-      const rel = path.join('chat', nowIso().slice(0, 7), crypto.randomBytes(12).toString('hex') + ext)
+      const rel = path.join('chat', todayStr().slice(0, 7), crypto.randomBytes(12).toString('hex') + ext)
       const full = path.join(dirs.uploads, rel)
       fs.mkdirSync(path.dirname(full), { recursive: true })
       await pipeline(part.file, fs.createWriteStream(full))

@@ -424,7 +424,7 @@ export function userFromApiKey(key: string | undefined): SessionUser | null {
   if (!key || !key.startsWith('elv_')) return null
   const row = q.get(`SELECT * FROM api_keys WHERE key_hash = ? AND active = 1 AND deleted_at IS NULL`, sha(key))
   if (!row) return null
-  q.run(`UPDATE api_keys SET last_used_at = ? WHERE id = ?`, nowIso().slice(0, 16), row.id)
+  q.run(`UPDATE api_keys SET last_used_at = ? WHERE id = ?`, nowIso(), row.id)
   const u = loadUser(row.user_id)
   return u ? { ...u, apiKey: true } : null
 }
@@ -455,16 +455,16 @@ export function attemptLogin(email: string, password: string, totp: string | und
     row = findUserForLogin(e, staffMatch)
   }
   const log = (success: boolean, reason: string) => q.run(`INSERT INTO login_events(at, email, user_id, success, reason, ip, user_agent) VALUES (?,?,?,?,?,?,?)`, nowIso(), e, row?.id ?? null, success ? 1 : 0, reason, ip ?? null, (ua ?? '').slice(0, 200))
-  const nowMin = nowIso().slice(0, 16)
-  if (row?.locked_until && row.locked_until > nowMin) { log(false, 'locked'); throw new HttpError(423, 'Account temporarily locked after repeated failures. Try again in 15 minutes.') }
+  const now = nowIso()
+  if (row?.locked_until && row.locked_until > now) { log(false, 'locked'); throw new HttpError(423, 'Account temporarily locked after repeated failures. Try again in 15 minutes.') }
   const recordFail = (uid: number) => {
-    const lockUntil = new Date(Date.now() + 15 * 60_000).toISOString().slice(0, 16)
+    const lockUntil = new Date(Date.now() + 15 * 60_000).toISOString()
     q.run(
       `UPDATE users
        SET failed_logins = CASE WHEN locked_until IS NOT NULL AND locked_until <= ? THEN 1 ELSE COALESCE(failed_logins, 0) + 1 END,
            locked_until = CASE WHEN (CASE WHEN locked_until IS NOT NULL AND locked_until <= ? THEN 1 ELSE COALESCE(failed_logins, 0) + 1 END) >= ? THEN ? ELSE NULL END
        WHERE id = ?`,
-      nowMin, nowMin, MAX_FAILS, lockUntil, uid,
+      now, now, MAX_FAILS, lockUntil, uid,
     )
   }
   const ok = verifyPassword(password, row?.password_hash)
@@ -486,9 +486,9 @@ export function attemptLogin(email: string, password: string, totp: string | und
     matchedTotpStep = step
   }
   if (matchedTotpStep !== null) {
-    q.run(`UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = ?, last_totp_step = ? WHERE id = ?`, nowMin, matchedTotpStep, row.id)
+    q.run(`UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = ?, last_totp_step = ? WHERE id = ?`, now, matchedTotpStep, row.id)
   } else {
-    q.run(`UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = ? WHERE id = ?`, nowMin, row.id)
+    q.run(`UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = ? WHERE id = ?`, now, row.id)
   }
   if (!String(row.password_hash).startsWith(`scrypt$${N}$${R}$${P}$`)) q.run(`UPDATE users SET password_hash = ? WHERE id = ?`, hashPassword(password), row.id)
   log(true, 'ok')

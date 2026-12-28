@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import crypto from 'node:crypto'
 import { q, tx } from '../db'
-import { bad,nowIso,fromCents } from '../util'
+import { bad,nowIso,fromCents, todayStr } from '../util'
 import { publicSettings } from '../settings'
 import { z } from 'zod'
 import { createRecord,getDef,patchRecord,SYSTEM_CTX } from '../engine'
@@ -202,7 +202,7 @@ export default async function (app: FastifyInstance) {
       const tourLink = isSafeHttpUrl(u.virtual_tour_url) ? `<a href="${esc(u.virtual_tour_url)}" rel="noopener noreferrer">Virtual tour</a>` : ''
       return `<tr data-row="${idx}"><td data-editable><b>${esc(u.title)}</b><br>${esc(u.unit_no)} · ${esc(u.sub_community ?? u.building_name ?? '')}</td><td data-editable>${esc(u.bedrooms ?? '')} bed</td><td data-editable>${esc(u.area_sqft ?? '')} sq ft</td><td data-editable>${u.sale_price ? money(u.sale_price) : u.rent_annual ? money(u.rent_annual) + ' / yr' : ''}</td><td data-part="links">${floorLink}${tourLink}</td><td class="edit-only"><button type="button" class="row-toggle" data-action="hide-row">Hide</button></td></tr>`
     }).join('')
-    const today = new Date().toISOString().slice(0, 10)
+    const today = todayStr()
     const toolbar = `<div class="toolbar">
       <strong>View / Hide / Edit Shortlist</strong>
       <label><input type="checkbox" checked data-toggle-part="header,topbar"> Header</label>

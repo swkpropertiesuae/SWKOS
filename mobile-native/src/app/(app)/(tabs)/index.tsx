@@ -33,6 +33,7 @@ import {
   type Tone,
 } from '@/components/ui';
 import { isSupervisor, useAuth } from '@/lib/auth';
+import { dubaiTime, showDates } from '@/lib/dates';
 import { aed } from '@/lib/format';
 import type { EnquiryList } from '@/lib/enquiries';
 import { useLive } from '@/lib/live';
@@ -52,11 +53,10 @@ function nextUp(data: DashboardOverview, owner: boolean, waiting: number): NextU
   if (owner && data.kpis.pendingApprovalsCount)
     return { kind: 'Waiting for you', title: `${data.kpis.pendingApprovalsCount} approval${data.kpis.pendingApprovalsCount === 1 ? '' : 's'} to decide`, icon: 'approvals', go: () => router.navigate('/approvals') };
   if (!owner && mine && !mine.checkedInToday) return { kind: 'Start your day', title: 'Check in at the office', icon: 'qr', go: () => router.push('/check-in') };
-  const now = new Date().toISOString();
-  const event = [...data.upcomingDeadlines].filter((e) => String(e.starts_at) >= now.slice(0, 10)).sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)))[0];
+  const event = [...data.upcomingDeadlines].filter((e) => dubaiTime(String(e.starts_at)) >= data.todayDubai).sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)))[0];
   if (event) {
-    const at = String(event.starts_at);
-    return { kind: 'Next in your calendar', title: event.title, day: at.slice(0, 10), time: at.length > 10 ? at.slice(11, 16) : undefined, icon: 'calendar', go: () => openOsOption('/calendar') };
+    const at = dubaiTime(String(event.starts_at));
+    return { kind: 'Next in your calendar', title: event.title, day: at.slice(0, 10), time: String(event.starts_at).length > 10 ? at.slice(11) : undefined, icon: 'calendar', go: () => openOsOption('/calendar') };
   }
   const fu = (data.detailedFollowUps ?? []).find((f) => f.urgency !== 'upcoming');
   if (fu) return { kind: 'Follow up today', title: fu.clientName, day: fu.dueDate || undefined, icon: 'call', go: () => router.push('/follow-ups') };
@@ -688,7 +688,7 @@ function OwnerSections({ data }: { data: DashboardOverview }) {
                 <View style={{ paddingHorizontal: space.md }}>
                   <ListRow
                     title={e.title}
-                    subtitle={[String(e.starts_at).slice(0, 16).replace('T', ' '), e.location].filter(Boolean).join(' · ')}
+                    subtitle={[showDates(String(e.starts_at).length > 10 ? dubaiTime(String(e.starts_at)) : String(e.starts_at)), e.location].filter(Boolean).join(' · ')}
                     left={<Icon name="calendar" size={18} color={t.primary} />}
                   />
                 </View>

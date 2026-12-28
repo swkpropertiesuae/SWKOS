@@ -5,6 +5,7 @@ import { isFieldDuty } from '../routes/field-gps'
 import { nowLocal, todayStr } from '../util'
 import { config } from '../config'
 import { CANONICAL_ELEVATED_EMAILS, canAccessFieldLiveMap, isExemptFromOperationalTracking, isIndependentExecutiveUser } from '../staff-access'
+import { dubaiTime } from '../../shared/dates'
 
 const trim = (s: unknown, n: number) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t }
 /** Owner (Shabib Siraj), Admin, and sole Operations Manager (Mohammad Haseeb) — aligned with CANONICAL_ELEVATED_EMAILS. */
@@ -82,7 +83,7 @@ export function liveRoster(
   user?: { email?: string | null; role_name?: string | null; role?: string | null } | null,
 ) {
   const canSeeGps = !!user && canAccessFieldLiveMap(user)
-  const nowMin = nowLocal().slice(0, 16)
+  const nowMin = nowLocal()
   const emps = q.all<any>(`SELECT id, name, emp_no, user_id, email, designation FROM employees WHERE status = 'Active' AND deleted_at IS NULL ORDER BY name`)
     .filter(e => !isIndependentExecutiveUser(e))
   const att = new Map(q.all<any>(`SELECT * FROM attendance_events WHERE work_date = ? AND deleted_at IS NULL AND COALESCE(field_review, '') <> 'Rejected' ORDER BY CASE WHEN field_review = 'Pending' THEN 0 ELSE 1 END, id`, day).map(a => [a.employee_id, a]))
@@ -93,7 +94,7 @@ export function liveRoster(
     const a = att.get(e.id), f = field.get(e.id)
     const state = leave.has(e.id) ? 'On leave' : f?.status.startsWith('SOS') ? 'SOS' : f && !isFieldDuty(f) ? 'In field' : a?.check_in_at && a.field_review === 'Pending' ? 'Waiting for approval' : f ? 'In field' : a?.check_in_at && !a.check_out_at ? (a.checkin_method === 'Field GPS' ? 'In field' : 'In office') : a?.check_out_at ? 'Checked out' : 'Not checked in'
     const isSos = !!f && String(f.status || '').startsWith('SOS')
-    const inScheduledHours = !!f && (!f.scheduled_start || nowMin >= String(f.scheduled_start).slice(0, 16)) && (!f.scheduled_end || nowMin <= String(f.scheduled_end).slice(0, 16))
+    const inScheduledHours = !!f && (!f.scheduled_start || nowMin >= dubaiTime(String(f.scheduled_start))) && (!f.scheduled_end || nowMin <= dubaiTime(String(f.scheduled_end)))
     const exposeCoords = canSeeGps && (isSos || inScheduledHours)
     return { employee_id: e.id, user_id: e.user_id, name: e.name, emp_no: e.emp_no, state, late_minutes: a?.late_minutes ?? 0, check_in_at: a?.check_in_at ?? null, check_out_at: a?.check_out_at ?? null,
       method: a?.terminal_type ?? null, field: f ? { id: f.id, location: f.assigned_location ?? null, last_lat: exposeCoords ? (f.last_lat ?? null) : null, last_lng: exposeCoords ? (f.last_lng ?? null) : null, last_location_at: exposeCoords ? (f.last_location_at ?? null) : null, scheduled_end: f.scheduled_end } : null,

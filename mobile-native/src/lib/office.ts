@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { api } from './api';
+import { dubaiTime, showDates } from './dates';
 import { esc, shareLetterheadPdf } from './files';
 import { commissionFigures, invoiceTotals, lineAmount, type AgentCommission, type Invoice, type OfficeCollection, type OfficeNote, type WarningRecord } from './shared/office';
 
@@ -176,7 +177,7 @@ export async function shareWarningPdf(w: WarningRecord) {
     ${block('Details of the incident', w.details)}${block('Previous warnings', w.previousWarnings)}${block('Improvement / action required', w.actionRequired)}
     ${block('Consequence if repeated', w.consequence)}${block('Review date', w.reviewDate)}${block('Employee response', w.employeeResponse)}
     <div class="sig"><div>Issued by: ${esc(w.issuedByName)}</div><div>Witness: ${esc(w.witness)}</div><div>Employee acknowledgement: ${
-      w.acknowledged ? `acknowledged ${esc(w.acknowledgedAt.slice(0, 16).replace('T', ' '))}` : ''
+      w.acknowledged ? `acknowledged ${esc(showDates(dubaiTime(w.acknowledgedAt)))}` : ''
     }</div></div>`;
   await shareLetterheadPdf(`${w.level} · ${w.employeeName}`, body, { extraCss: PDF_CSS });
 }

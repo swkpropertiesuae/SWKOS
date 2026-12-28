@@ -12,6 +12,7 @@ import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
 import { CHART,Card,EmptyState,ModuleHeader,Pill,ProgressRing,Reveal,SWK,Segmented,StatTile,aed } from '../../swk/ui'
 import { ErrorBox } from '../../ui/kit'
+import { dubaiDay } from '@shared/dates'
 
 type ChequeStatus = 'In Vault' | 'Due Soon' | 'Deposited' | 'Cleared' | 'Bounced'
 type ChequeItem = {
@@ -66,7 +67,7 @@ export default function PdcVault() {
         bank: r._labels?.bank_id || r.bank_name || 'Unassigned Bank',
         tenant: lease?._labels?.tenant_id || r._labels?.lease_id || 'SWK Tenant',
         unit: lease?._labels?.unit_id || lease?._labels?.property_id || lease?.unit_title || 'Managed Unit',
-        dueDate: r.due_date || new Date().toISOString().slice(0, 10),
+        dueDate: r.due_date || dubaiDay(),
         amount: Number(r.total_amount ?? r.amount ?? 0),
         status: localOverrides[Number(r.id)] ?? mapped,
       }
