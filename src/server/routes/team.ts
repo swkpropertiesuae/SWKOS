@@ -15,6 +15,7 @@ import { canViewEmployeeRecords, isAdminSwkUser, isExemptFromOperationalTracking
 import { bad, forbidden, HttpError, notFound, nowIso, safeJson, todayStr } from '../util'
 import { RESTRICTED_HR_PII_ENTITIES } from '../../shared/access'
 import { attendanceClock } from './chat'
+import { isFieldDuty } from './field-gps'
 import { idOf } from './helpers'
 import { describeBrowser } from './qr-login'
 
@@ -102,7 +103,7 @@ export default async function (app: FastifyInstance) {
         if (!r.check_in) add(`day:${r.id}`, 'attendance', r.att_date, String(r.status), String(r.note ?? ''))
       }
       for (const r of q.all<any>(`SELECT * FROM field_sessions WHERE employee_id = ? AND duty_date >= ? AND duty_date <= ? AND deleted_at IS NULL`, emp.id, from, to))
-        add(`field:${r.id}`, 'field', r.started_at || r.scheduled_start || r.duty_date, 'Site visit', join(r.assigned_location, r.status, r.ended_at && `ended ${attendanceClock(String(r.ended_at))}`))
+        add(`field:${r.id}`, 'field', r.started_at || r.scheduled_start || r.duty_date, isFieldDuty(r) ? 'Field duty, live location on' : 'Site visit', join(r.assigned_location, r.status, r.ended_at && `ended ${attendanceClock(String(r.ended_at))}`))
     }
     for (const r of q.all<any>(`SELECT * FROM pbx_calls WHERE user_id = ? AND started_at >= ? AND started_at < ? ORDER BY id DESC LIMIT 500`, userId, a, b))
       add(`pbx:${r.id}`, 'call', r.started_at, r.direction === 'in' ? 'Incoming call' : 'Outgoing call', join(who(r.contact_name, Number(r.is_vault_masked) ? '' : r.direction === 'in' ? r.caller_id : r.destination), Number(r.duration_sec) ? `${Math.floor(r.duration_sec / 60)} min ${r.duration_sec % 60} sec` : 'Not answered', r.disposition))

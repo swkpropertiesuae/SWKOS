@@ -138,13 +138,9 @@ async function main() {
     const staleCap = await attemptCheckIn(await getToken(), { captured_at: new Date(Date.now() - 60_000).toISOString() })
     assert.equal(staleCap.statusCode, 400, `Stale capture must be rejected 400, got ${staleCap.statusCode}`)
 
-    // 7. The live code alone is not enough: no photo, no check-in
-    const noPhoto = await attemptCheckIn(await getToken(), { photo: '' })
-    assert.equal(noPhoto.statusCode, 400, noPhoto.body)
-    assert.equal(noPhoto.json().details.reason, 'photo')
-    //    The first phone of a person registers itself; code + office Wi-Fi + photo + place counts at once
+    // 7. The first phone of a person registers itself; code + office Wi-Fi + place counts at once, without a photo
     const validTok = await getToken()
-    const okRes = await attemptCheckIn(validTok)
+    const okRes = await attemptCheckIn(validTok, { photo: undefined, photo_token: undefined })
     assert.equal(okRes.statusCode, 200, `First check-in on the first phone counts at once: ${okRes.body}`)
     const okJson = okRes.json()
     assert.equal(okJson.verified, true)

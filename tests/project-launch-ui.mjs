@@ -68,7 +68,8 @@ try {
   await form.getByLabel('Project name *').fill(name)
   await form.getByLabel(/Price from, in AED/).fill('1850000')
   await form.getByLabel(/Bedrooms from/).fill('1')
-  assert.match(await submit.innerText(), /Add a photo/, 'a project without a photo cannot go to the website')
+  // The button asks for the photo once the server has said that this person may publish.
+  await form.getByRole('button', { name: 'Add a photo' }).waitFor()
   assert.ok(await submit.isDisabled())
   await form.locator('input[type="file"][accept="image/*"]').first().setInputFiles(sampleImgPath)
   await form.getByText(/Brochure, floor plans, video and more details/).click()

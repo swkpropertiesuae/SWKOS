@@ -13,7 +13,7 @@ Prepared from how the system works on 22/12/2026. **They are drafts for review b
 | [Data protection register](DATA-PROTECTION-REGISTER.md) | Admin. Processing record, retention, breach plan, log | **Contact person missing** |
 | [Data processing agreement](DATA-PROCESSING-AGREEMENT.md) | Providers | Form |
 | [Client privacy notice](CLIENT-PRIVACY-NOTICE.md) | Clients | Draft 1.1 |
-| [Staff privacy and IT policy](STAFF-PRIVACY-AND-IT-POLICY.md) | Staff, with signature page | Draft 1.1 |
+| [Staff privacy and IT policy](STAFF-PRIVACY-AND-IT-POLICY.md) | Staff, with signature page | Draft 1.2: live location now runs from the field sign-in to the check-out |
 | [Privacy policy of the apps](../../public/privacy.html) | App users, public at `/privacy` | In force |
 | Company policies (AML, data protection, retention, advertising, marketing calls and others) | Staff. In the system: **Document Studio, Policies** | Templates to complete and sign |
 | Confidentiality and non-solicitation agreement (`HR-NDA`), client consent (`CP-CONSENT`) | Staff, clients. **Document Studio** | Templates |

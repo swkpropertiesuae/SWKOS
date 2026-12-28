@@ -1,4 +1,4 @@
-// Morning check-in: one phone per person, a live photo, the office Wi-Fi or an approved field sign-in. And the Owner or Admin choose which Wi-Fi is the office.
+// Morning check-in: one phone per person, the office Wi-Fi without a photo, or an approved field sign-in with a live photo. And the Owner or Admin choose which Wi-Fi is the office.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -71,7 +71,7 @@ async function main() {
     console.log('  ✓ only the Owner or the Admin make the connected Wi-Fi the check-in point')
 
     // ------------------------------------------------ the photo
-    for (const [why, extra] of [['no photo', { photo: '' }], ['a made-up token', { photo_token: 'x'.repeat(24) }], ['a dark picture', { photo: photo('#050505') }], ['an empty picture', { photo: photo('#dddddd') }], ['not a photo', { photo: Buffer.from('<svg/>').toString('base64') }]] as const) {
+    for (const [why, extra] of [['a made-up token', { photo_token: 'x'.repeat(24) }], ['a dark picture', { photo: photo('#050505') }], ['an empty picture', { photo: photo('#dddddd') }], ['not a photo', { photo: Buffer.from('<svg/>').toString('base64') }]] as const) {
       r = await webIn('talha', key.talha, extra)
       assert.equal(r.status, 400, `${why} is refused: ${JSON.stringify(r.data)}`)
       assert.equal(r.data.details.reason, 'photo')
@@ -87,7 +87,7 @@ async function main() {
     assert.ok(mine.photo && /finger|hand|thumb/.test(mine.pose), 'the board shows the photo and the hand sign it must show')
     assert.equal((await call('GET', `/api/attendance/checkin-photo/${mine.id}`, who.haseeb)).data.subarray(0, 2).toString('hex'), 'ffd8')
     assert.equal((await call('GET', `/api/attendance/checkin-photo/${mine.id}`, who.saifullah)).status, 404, 'staff do not see photos of others')
-    console.log('  ✓ every check-in needs a new photo; old, empty and reused ones are refused; only the managers see it')
+    console.log('  ✓ a photo that is sent must be new; old, empty and reused ones are refused; only the managers see it')
 
     // ------------------------------------------------ one phone per person
     r = await webIn('saifullah', key.talha)
@@ -122,7 +122,7 @@ async function main() {
     r = await call('POST', '/api/v1/attendance/checkin', fared, { action: 'checkout' })
     assert.match(r.data.error, /did not check in today/, 'a check-out no longer creates a present day')
     assert.equal(att('fareed'), undefined)
-    r = await call('POST', '/api/v1/attendance/checkin', fared, { action: 'wifi_checkin', ...(await proof(task)), gps_lat: 25.05, gps_lng: 55.12 })
+    r = await call('POST', '/api/v1/attendance/checkin', fared, { action: 'wifi_checkin', gps_lat: 25.05, gps_lng: 55.12 })
     assert.equal(r.data.waiting, true, 'office network but the phone is far away: waits for the Manager')
     assert.equal(att('fareed'), undefined, 'and does not count yet')
     console.log('  ✓ home Wi-Fi, made-up addresses and fake GPS are refused; a phone far from the office waits for approval')
@@ -183,8 +183,10 @@ async function main() {
     r = await call('POST', '/api/swk-ops/attendance-setup', who.admin, { accept_network: NEW_WIFI, name: 'XAVIER 5G', keep: true })
     assert.deepEqual(r.data.networks.map((n: any) => n.name), ['XAVIER BUSINESS', 'XAVIER 5G'], 'a second office Wi-Fi next to the first')
     assert.equal(inbox('saifullah', /accepted: check in now/).length, 1)
-    r = await webIn('saifullah', key.saifullah, {}, NEW_WIFI)
-    assert.equal(r.status, 200, JSON.stringify(r.data))
+    r = await webIn('saifullah', key.saifullah, { photo: undefined, photo_token: undefined }, NEW_WIFI)
+    assert.equal(r.status, 200, `the office Wi-Fi needs no photo: ${JSON.stringify(r.data)}`)
+    assert.equal(r.data.waiting, false); assert.ok(att('saifullah').check_in, 'and it counts at once')
+    assert.equal((await board()).checked.find((c: any) => c.user_id === ids.saifullah).photo, false)
     assert.equal(r.data.verification_summary.timestamp_gst.slice(11, 16), '09:58', 'the time of the first try counts')
     await call('PUT', '/api/admin/settings', who.admin, { office_wifi_public_ips: '', company_name: String(getSetting('company_name') || 'SWK') })
     assert.equal((await call('GET', '/api/swk-ops/attendance-setup', who.admin)).data.networks.length, 2, 'the general settings form cannot undo it')

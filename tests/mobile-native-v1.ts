@@ -209,16 +209,14 @@ async function main() {
     assert.equal(callStart.statusCode, 200)
     assert.equal(callStart.json().call.status, 'ringing')
 
-    // Check-in from the app: the Owner makes the connected Wi-Fi the check-in point, then photo, own phone and place
+    // Check-in from the app: the Owner makes the connected Wi-Fi the check-in point, then own phone and place, without a photo
     const photoTask = async () => (await app.inject({ method: 'GET', url: '/api/v1/attendance/photo-task', headers: authHeaders })).json()
     const checkIn = async () => app.inject({ method: 'POST', url: '/api/v1/attendance/checkin', headers: authHeaders, payload: { action: 'wifi_checkin', ...(await proof(photoTask)) } })
     assert.equal((await checkIn()).statusCode, 403, 'no office Wi-Fi chosen yet')
     const wifi = await app.inject({ method: 'POST', url: '/api/v1/attendance/office-wifi', headers: authHeaders, payload: { lock_current_ip: true, name: 'XAVIER BUSINESS' } })
     assert.equal(wifi.statusCode, 200, wifi.body)
-    const noPhoto = await app.inject({ method: 'POST', url: '/api/v1/attendance/checkin', headers: authHeaders, payload: { eventKind: 'CHECK_IN' } })
-    assert.equal(noPhoto.statusCode, 400, 'an old app without the photo step is told to update')
-    assert.match(noPhoto.json().error, /photo/i)
-    const attPost = await checkIn()
+    assert.equal((await app.inject({ method: 'GET', url: '/api/v1/attendance/checkin', headers: authHeaders })).json().officePhoto, false, 'the app learns that the office needs no photo')
+    const attPost = await app.inject({ method: 'POST', url: '/api/v1/attendance/checkin', headers: authHeaders, payload: { action: 'wifi_checkin', gps_lat: 25.2131, gps_lng: 55.2768, gps_accuracy_m: 20 } })
     assert.equal(attPost.statusCode, 200, attPost.body)
     assert.equal(attPost.json().waiting, false)
 

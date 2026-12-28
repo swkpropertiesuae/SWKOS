@@ -7,6 +7,7 @@ import { q } from '../db'
 import { fromCents, todayStr } from '../util'
 import { canViewEmployeeRecords, recordVisibility } from '../staff-access'
 import { companyExpenses, staffClaims } from '../routes/expenses'
+import { isFieldDuty } from '../routes/field-gps'
 import { clock24 } from './attendance-month'
 import { addDaysIso, DAILY_WORK_SECTIONS, extractNextDayPlan, normalizeDailyActivities, normalizeDailyMetrics, parseStaffReport, planItemDone, type DailyActivity } from './daily-plan-audit'
 import { peopleFor, scopedDb } from './deal-scope'
@@ -112,7 +113,7 @@ const DEFS: Def[] = [
     load: x => q.all<any>(`SELECT * FROM leave_requests WHERE deleted_at IS NULL AND from_date >= ? AND from_date <= ?`, x.from, x.to).map(l => ({ date: day(l.from_date), userId: x.employee(l.employee_id), type: l.type, to: l.to_date, days: Number(l.days) || 0, status: l.status, reason: l.reason })) },
   { key: 'field-visits', group: 'Office', label: 'Field visits', about: 'Field duty of each person',
     cols: [['time', 'Started'], ['place', 'Place'], ['status', 'Status']],
-    load: x => q.all<any>(`SELECT * FROM field_sessions WHERE deleted_at IS NULL AND duty_date >= ? AND duty_date <= ?`, x.from, x.to).map(f => ({ date: day(f.duty_date), userId: x.employee(f.employee_id), time: time(f.started_at), place: f.assigned_location, status: f.status })) },
+    load: x => q.all<any>(`SELECT * FROM field_sessions WHERE deleted_at IS NULL AND duty_date >= ? AND duty_date <= ?`, x.from, x.to).map(f => ({ date: day(f.duty_date), userId: x.employee(f.employee_id), time: time(f.started_at), place: isFieldDuty(f) ? `Field duty: ${f.assigned_location}` : f.assigned_location, status: f.status })) },
   { key: 'sales-desk', group: 'Deals', label: 'Sales desk', about: 'Sales Desk entries: deals, inventory, viewings, NOCs and contacts',
     cols: [['kind', 'Kind'], ['title', 'Title'], ['purpose', 'For'], ['stage', 'Stage'], ['status', 'Status'], ['client', 'Client'], ['phone', 'Phone'], ['community', 'Community'], ['project', 'Project'], ['unit', 'Unit'], ['price', 'Price (AED)', 'money'], ['outcome', 'Result'], ['next', 'Next step']],
     load: x => q.all<any>(`SELECT * FROM sales_desk_entries WHERE deleted_at IS NULL AND ${near('created_at', x)}`).map(e => ({ date: day(e.created_at), userId: e.user_id, kind: e.kind, title: e.title, purpose: e.purpose, stage: e.stage, status: e.status, client: e.contact_name, phone: e.contact_phone, community: e.community, project: e.project, unit: e.unit_ref, price: e.price_aed, outcome: e.outcome, next: e.next_step })) },

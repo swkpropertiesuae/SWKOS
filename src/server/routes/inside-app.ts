@@ -22,7 +22,7 @@ import { idOf } from './helpers'
 import { pbxConfigured } from '../integrations/pbx'
 import { ackLiveDelivery, dispatchPushToUser, markLiveServiceStream } from '../integrations/push'
 import { config } from '../config'
-import { publishedAndroidBuild } from './app-download'
+import { asksForUpdates, publishedAndroidBuild } from './app-download'
 import { normalizePhone, sendWhatsApp, waConfigured } from '../integrations/whatsapp'
 import {
   VAULT_LEAD_CATEGORIES,
@@ -104,7 +104,7 @@ const UPDATE_NUDGE_EVERY_MS = 24 * 60 * 60 * 1000
 const lastUpdateNudge = new Map<number, number>()
 async function nudgeOldInsideBuild(req: FastifyRequest, uid: number): Promise<void> {
   const mine = insideBuildOf(req)
-  if (mine === null || mine >= FIRST_BUILD_WITH_PROMPT) return
+  if (!asksForUpdates() || mine === null || mine >= FIRST_BUILD_WITH_PROMPT) return
   if (String(req.headers['x-swk-app'] || '') !== 'inside' || String(req.headers['x-swk-app-platform'] || '') !== 'android') return
   const last = lastUpdateNudge.get(uid) ?? 0
   if (Date.now() - last < UPDATE_NUDGE_EVERY_MS) return
@@ -189,7 +189,7 @@ export default async function (app: FastifyInstance) {
     return {
       latestBuild,
       myBuild,
-      needsUpdate: myBuild !== null && latestBuild !== null && myBuild < latestBuild,
+      needsUpdate: asksForUpdates() && myBuild !== null && latestBuild !== null && myBuild < latestBuild,
       downloadUrl: insideDownloadUrl(),
     }
   })

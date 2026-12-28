@@ -40,7 +40,7 @@ The entire web OS (`/home` Launcher, `AppSidebar`, `/dashboard`, and `/swk/pipel
 ## 🕒 3. Office Reception QR Attendance & Working Hours
 
 - **Working hours (Dubai time):** Monday to Friday 10:00 AM to 7:00 PM, Saturday 10:00 AM to 4:00 PM, Sunday holiday. Check-in up to 10:05 AM is on time; later is late with the exact minutes.
-- **How check-in works:** every check-in takes a live photo with a hand sign that changes each time. At the office: the accepted office Wi-Fi, then one tap or the reception QR. In the field: reason, building and live GPS, and it counts after the Manager, the Admin or the Owner approves it. One phone per person; a new phone needs approval once.
+- **How check-in works:** at the office: the accepted office Wi-Fi, then one tap or the reception QR, without a photo. In the field: a live photo with a hand sign that changes each time, reason, building and live GPS, and it counts after the Manager, the Admin or the Owner approves it. One phone per person; a new phone needs approval once.
 - **Office Wi-Fi:** the Owner and the Admin choose it on the Check-ins page or in the app: the Wi-Fi they are on, a second one, or one that staff tried after the building changed it. Until one is chosen nobody can check in at the office.
 - **Reception code:** a fixed code (default) or a code that rotates every 20 seconds. The reception code screen is visible only to the Owner, Admin and Haseeb.
 - **Times are stored in Dubai time.** A check-in at 10:11 shows as 10:11 AM.

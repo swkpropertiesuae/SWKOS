@@ -1,8 +1,8 @@
 /**
  * Morning check-in, one set of rules for the website and the app. A day counts only with
  *  1. the person's own phone (one phone per person; another one waits for approval),
- *  2. a photo taken at that moment, showing the hand sign the server asked for, and
- *  3. the right place: the office network, or a field sign-in with live GPS that the Manager, Admin or Owner approves.
+ *  2. the right place: the office network, or a field sign-in with live GPS that the Manager, Admin or Owner approves, and
+ *  3. for a field sign-in, a photo taken at that moment, showing the hand sign the server asked for. The office network needs no photo.
  * Anything odd (no location, far from the office) waits for the same approval instead of counting.
  */
 import crypto from 'node:crypto'
@@ -18,6 +18,7 @@ import { createRecord, getDef, patchRecord, SYSTEM_CTX, type SessionUser } from 
 import { persistUpload, removeStored } from '../integrations/storage'
 import { notify } from '../notify'
 import { attendanceClock, ensureTeamGroup, postAutomationMessage } from '../routes/chat'
+import { endFieldDuty, startFieldDuty } from '../routes/field-gps'
 import { getSetting } from '../settings'
 import { isAdminSwkUser, isFullAccessSwkUser, isManagerSwkUser, isOwnerSwkUser } from '../staff-access'
 import { bad, forbidden, HttpError, notFound, nowIso, nowLocal, todayStr } from '../util'
@@ -74,7 +75,7 @@ function jpegSize(b: Buffer): [number, number] | null {
 interface Photo { token: string; pose: string; sha256: string; jpeg: Buffer }
 async function readPhoto(b: Record<string, any>): Promise<Photo> {
   const raw = String(b.photo ?? '').replace(/^data:image\/jpeg;base64,/, ''), token = String(b.photo_token ?? '')
-  if (!raw) throw new HttpError(400, 'Check-in needs a photo of you taken now. Update the SWK OS app, or reload this page, and try again.', { reason: 'photo' })
+  if (!raw) throw new HttpError(400, 'A field sign-in needs a photo of you taken now. Take the photo and try again.', { reason: 'photo' })
   const task = photoTasks.get(token)
   if (!task || task.exp < Date.now()) throw new HttpError(400, `The photo is older than ${PHOTO_MINUTES} minutes. Take a new one.`, { reason: 'photo' })
   const buf = Buffer.from(raw, 'base64')
@@ -201,21 +202,25 @@ function settleDay(employeeId: number, day: string) {
   else if (!row.check_in || (ours && (row.check_in !== fields.check_in || row.status !== fields.status))) patchRecord(getDef('attendance'), row.id, fields, SYSTEM_CTX)
 }
 
-/** The check-out of today goes on the check-in it ends, also while that one still waits for approval. False: this person did not check in today. */
+/** The check-out of today goes on the check-in it ends, also while that one still waits for approval, and turns live location off. False: this person did not check in today. */
 export function checkOutToday(u: SessionUser): boolean {
-  const e = eventsOf(employeeOf(u).id, todayStr()).findLast(x => x.field_review !== 'Rejected')
-  if (e) q.run(`UPDATE attendance_events SET check_out_at = ?, updated_at = ? WHERE id = ?`, nowLocal(), nowIso(), e.id)
+  const emp = employeeOf(u), e = eventsOf(emp.id, todayStr()).findLast(x => x.field_review !== 'Rejected')
+  if (e) {
+    q.run(`UPDATE attendance_events SET check_out_at = ?, updated_at = ? WHERE id = ?`, nowLocal(), nowIso(), e.id)
+    endFieldDuty(emp.id, { visits: true })
+  }
   return !!e
 }
 
 export interface CheckInFrom { ip: string; deviceId: string; label: string }
 export interface CheckInResult { event: any; employee: any; already: boolean; waiting: boolean; late: number; time: string }
 
-async function record(u: SessionUser, b: Record<string, any>, from: CheckInFrom, make: (emp: any) => { fields: Record<string, any>; flags: string[]; at: Date; before?: () => void }): Promise<CheckInResult> {
+async function record(u: SessionUser, b: Record<string, any>, from: CheckInFrom, needsPhoto: boolean, make: (emp: any) => { fields: Record<string, any>; flags: string[]; at: Date; before?: () => void }): Promise<CheckInResult> {
   if (q.get(`SELECT 1 FROM attendance_events WHERE device_id = ? AND work_date = ? AND user_id <> ? AND deleted_at IS NULL`, from.deviceId, todayStr(), u.id)) {
     throw new HttpError(403, 'This phone has already checked in another person today. One phone, one person.', { reason: 'phone' })
   }
-  const photo = await readPhoto(b), stored = await storePhoto(photo)
+  // Installed apps from before the office check-in lost its photo step still send one: it is checked and kept.
+  const photo = needsPhoto || b.photo ? await readPhoto(b) : null, stored = photo && await storePhoto(photo)
   try {
     return tx(() => {
       const emp = employeeOf(u), { fields, flags, at, before } = make(emp), shift = computeDubaiShiftInfo(at)
@@ -226,16 +231,18 @@ async function record(u: SessionUser, b: Record<string, any>, from: CheckInFrom,
         duty_status: shift.isLate ? 'Late Arrival' : 'On Duty', late_minutes: shift.lateMinutes, manager_verified: !waiting, field_review: waiting ? 'Pending' : fields.checkin_method === 'Field GPS' ? 'Approved' : 'Not needed',
         device_id: from.deviceId, client_ip: from.ip, security_flags: flags.join('; ') || undefined, ...fields,
       }, SYSTEM_CTX)
-      q.run(`INSERT INTO checkin_photos(event_id, user_id, stored_name, sha256, pose, taken_at) VALUES (?,?,?,?,?,?)`, event.id, u.id, stored, photo.sha256, photo.pose, nowIso())
-      photoTasks.delete(photo.token)
+      if (photo) {
+        q.run(`INSERT INTO checkin_photos(event_id, user_id, stored_name, sha256, pose, taken_at) VALUES (?,?,?,?,?,?)`, event.id, u.id, stored, photo.sha256, photo.pose, nowIso())
+        photoTasks.delete(photo.token)
+      }
       settleDay(emp.id, todayStr())
       return { event, employee: emp, already: false, waiting, late: shift.lateMinutes, time: String(event.check_in_at) }
     })
-  } catch (e) { await removeStored(stored); throw e }
+  } catch (e) { if (stored) await removeStored(stored); throw e }
 }
 const already = (event: any, employee: any): CheckInResult => ({ event, employee, already: true, waiting: event.field_review === 'Pending', late: Number(event.late_minutes) || 0, time: String(event.check_in_at) })
 
-/** Check-in at the office: from an accepted office network, with the person's own phone and a photo. */
+/** Check-in at the office: from an accepted office network, with the person's own phone. No photo. */
 export async function checkInAtOffice(u: SessionUser, b: Record<string, any>, from: CheckInFrom, how: { wifi: boolean; qr?: QrTokenInspection; ref?: string; gps?: { flags: string[]; note: string } }): Promise<CheckInResult> {
   const spot = readSpot(b), away = metersFromOffice(spot), network = officeNetworkFor(from.ip)
   if (!network) {
@@ -260,7 +267,7 @@ export async function checkInAtOffice(u: SessionUser, b: Record<string, any>, fr
     flags.push(...gpsFlags(u.id, spot.lat, spot.lng).filter(f => f.startsWith('Impossible')))
   }
   const tried = firstTryToday(u.id, from.ip)
-  const r = await record(u, b, from, () => ({
+  const r = await record(u, b, from, false, () => ({
     at: tried ? new Date(tried) : new Date(), flags: [...flags, ...(how.gps?.flags ?? [])], before: burn,
     fields: {
       terminal_type: how.wifi ? 'Office Wi-Fi' : 'Dynamic QR', checkin_method: 'Office Wi-Fi', qr_token_ref: how.ref ?? (how.wifi ? 'office-wifi-direct' : 'reception-qr'),
@@ -268,6 +275,7 @@ export async function checkInAtOffice(u: SessionUser, b: Record<string, any>, fr
       notes: `Verified on ${network.name} · IP ${from.ip}${how.gps ? ` · ${how.gps.note}` : ''}${tried ? ' · time of the first try, before this Wi-Fi was accepted' : ''} · device ${from.deviceId.slice(0, 8)}`,
     },
   }))
+  if (!r.waiting) endFieldDuty(emp.id) // started in the field, now in the office
   if (r.waiting) tellDeciders(u.id, `Check ${u.name}'s office check-in`, `${attendanceClock(r.time)} · ${r.event.security_flags}`, `checkin-${r.event.id}`)
   else try {
     ensureTeamGroup()
@@ -278,7 +286,7 @@ export async function checkInAtOffice(u: SessionUser, b: Record<string, any>, fr
 }
 
 export const FIELD_REASONS = ['Client meeting', 'Property viewing', 'Listing visit', 'Developer meeting', 'Government or bank office', 'Marketing or flyers', 'Other'] as const
-/** Sign-in of someone who starts the day outside the office. It counts only after the Manager, Admin or Owner approves it. */
+/** Sign-in of someone who starts the day outside the office. It counts only after the Manager, Admin or Owner approves it. Live location is on from this moment. */
 export async function signInFromField(u: SessionUser, b: Record<string, any>, from: CheckInFrom): Promise<CheckInResult> {
   const reason = String(b.reason ?? '').trim(), place = String(b.place ?? '').trim().slice(0, 160)
   if (!(FIELD_REASONS as readonly string[]).includes(reason)) throw bad('Choose why you start outside the office')
@@ -289,14 +297,18 @@ export async function signInFromField(u: SessionUser, b: Record<string, any>, fr
   if (spot.accuracy > limit) throw new HttpError(400, `The GPS place is not exact enough (${spot.accuracy >= 9999 ? 'unknown' : `${Math.round(spot.accuracy)} m`}, the limit is ${limit} m). Go near a window or outside and try again.`, { reason: 'gps' })
   checkinPhone(u, from.deviceId, from.label)
   const emp = employeeOf(u), today = eventsOf(emp.id, todayStr()).find(e => e.field_review !== 'Rejected')
-  if (today) return already(today, emp)
-  const r = await record(u, b, from, () => ({
+  if (today) {
+    if (!today.check_out_at) startFieldDuty(u, today.event_no, place, spot)
+    return already(today, emp)
+  }
+  const r = await record(u, b, from, true, () => ({
     at: new Date(), flags: fieldFlags(u.id, spot, place),
     fields: {
       terminal_type: 'Live GPS Field Check-In', checkin_method: 'Field GPS', variable_hours_reason: reason, place,
       gps_lat: String(spot.lat), gps_lng: String(spot.lng), gps_accuracy_m: Math.round(spot.accuracy),
     },
   }))
+  startFieldDuty(u, r.event.event_no, place, spot)
   if (r.waiting) tellDeciders(u.id, `${u.name} starts outside the office: approve?`, `${attendanceClock(r.time)}${r.late ? ` (${r.late} min late)` : ''} · ${reason} · ${place}`, `checkin-${r.event.id}`)
   return r
 }
@@ -324,6 +336,7 @@ export function decideCheckIn(u: SessionUser, eventId: number, d: { approve: boo
     patchRecord(getDef('attendance_events'), eventId, { field_review: d.approve ? 'Approved' : 'Rejected', manager_verified: d.approve, corrected_by: u.id, correction_reason: reason || null, ...(d.approve && d.time_agreed ? { client_variable_hours: true, duty_status: 'On Duty', late_minutes: 0 } : {}) }, { ...SYSTEM_CTX, user: u })
     settleDay(Number(e.employee_id), e.work_date)
   })
+  if (!d.approve) endFieldDuty(Number(e.employee_id), { signIn: e.event_no })
   const what = `${isField(e) ? 'field sign-in' : 'office check-in'} of ${dmy(e.work_date)}, ${attendanceClock(e.check_in_at)}`
   if (d.approve) notify(Number(e.user_id), 'Your check-in is approved', `Your ${what} counts now.`, '/reception-qr', 'info')
   else notify(Number(e.user_id), 'Your check-in was not accepted', `Your ${what} does not count.${reason ? ` ${reason}` : ''}${e.work_date === todayStr() ? ' Check in again.' : ''}`, '/reception-qr', 'warn')

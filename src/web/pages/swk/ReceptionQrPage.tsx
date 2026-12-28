@@ -61,8 +61,8 @@ async function spot(): Promise<Record<string, unknown>> {
 const phoneName = () => (navigator.userAgent.match(/iPhone|iPad|Android[^;)]*(?:; [^;)]+)?|Windows|Macintosh/)?.[0] ?? 'Phone').slice(0, 80)
 
 /**
- * Check-in page. Signed in: photo, then one tap on the office Wi-Fi, or a field sign-in with reason, place and live GPS.
- * Not signed in (reception code): photo, code, work e-mail and password.
+ * Check-in page. Signed in: one tap on the office Wi-Fi, or a field sign-in with photo, reason, place and live GPS.
+ * Not signed in (reception code): code, work e-mail and password.
  */
 export default function ReceptionQrPage() {
   const { me: ctxMe, setMe } = useMeta()
@@ -136,7 +136,7 @@ export default function ReceptionQrPage() {
 
   // Live camera only: frames go straight from the video element to jsQR, nothing is saved or uploaded
   useEffect(() => {
-    if (step !== 'scan' || staff || !shot) return // the photo comes first: the reception code is good for seconds only
+    if (step !== 'scan' || staff || !known) return
     let stream: MediaStream | null = null
     let raf = 0
     let stopped = false
@@ -197,7 +197,7 @@ export default function ReceptionQrPage() {
       clearTimeout(raf)
       stream?.getTracks().forEach((t) => t.stop())
     }
-  }, [step, staff, shot])
+  }, [step, staff, known])
 
   const fail = (err: any) => {
     const why = err?.details?.reason
@@ -211,14 +211,13 @@ export default function ReceptionQrPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!shot) { setError('Take the photo first.'); return }
     setBusy(true)
     try {
       const at = await spot()
       const { challenge } = await get<{ challenge: string }>('/api/public/reception-qr/challenge')
       const proof = await signProof(`${challenge}.${payload}`)
       const r = await post<any>('/api/public/reception-qr/scan-login-checkin', {
-        ...shot, ...at,
+        ...at,
         email: email.trim(),
         password,
         totp: needTotp ? totp : undefined,
@@ -253,13 +252,13 @@ export default function ReceptionQrPage() {
   /** Signed in on this phone: at the office on its Wi-Fi, or from the field. */
   const checkIn = async (kind: 'wifi' | 'field') => {
     setError('')
-    if (!shot) { setError('Take the photo first.'); return }
+    if (kind === 'field' && !shot) { setError('Take the photo first.'); return }
     setBusy(true)
     try {
       const at = await spot()
       const { challenge } = await get<{ challenge: string }>('/api/public/reception-qr/challenge')
       const proof = await signProof(`${challenge}.${kind.toUpperCase()}_CHECKIN`)
-      const r = await post<any>(`/api/attendance/${kind}-checkin`, { ...shot, ...at, challenge, device_pub: proof.pub, device_sig: proof.sig, device_name: phoneName(), ...(kind === 'field' ? { reason, place } : {}) })
+      const r = await post<any>(`/api/attendance/${kind}-checkin`, { ...at, challenge, device_pub: proof.pub, device_sig: proof.sig, device_name: phoneName(), ...(kind === 'field' ? { ...shot, reason, place } : {}) })
       setResult(r)
       setStep('done')
     } catch (err: any) {
@@ -285,9 +284,12 @@ export default function ReceptionQrPage() {
 
   const waiting = !!result?.waiting
   const open = known && step !== 'done' && (!staff || (!!mine && (!mine.today || mine.today.state === 'refused' || again)))
-  const steps = staff
-    ? [{ id: 'photo', label: 'Photo', done: !!shot || step === 'done', active: !shot }, { id: 'place', label: where === 'field' ? 'Place' : 'Office Wi-Fi', done: step === 'done', active: !!shot }, { id: 'done', label: waiting ? 'Approval' : 'Checked in', done: step === 'done' && !waiting, active: step === 'done' }]
-    : [{ id: 'photo', label: 'Photo', done: !!shot || step === 'done', active: !shot }, { id: 'scan', label: 'Reception code', done: step !== 'scan', active: step === 'scan' && !!shot }, { id: 'done', label: 'Checked in', done: step === 'done' && !waiting, active: step !== 'scan' }]
+  const field = staff && where === 'field' // only a field sign-in needs a photo
+  const steps = [
+    ...(field ? [{ id: 'photo', label: 'Photo', done: !!shot || step === 'done', active: !shot }] : []),
+    staff ? { id: 'place', label: field ? 'Place' : 'Office Wi-Fi', done: step === 'done', active: !field || !!shot } : { id: 'scan', label: 'Reception code', done: step !== 'scan', active: step === 'scan' },
+    { id: 'done', label: waiting ? 'Approval' : 'Checked in', done: step === 'done' && !waiting, active: staff ? step === 'done' : step !== 'scan' },
+  ]
 
   return (
     <div className="relative min-h-[100dvh] bg-[#eef3f7] text-[#1d2932] flex items-center justify-center p-4 overflow-x-hidden">
@@ -343,7 +345,7 @@ export default function ReceptionQrPage() {
             <span className="text-[12px] font-semibold text-[#3c4b57]">Late after 10:05</span>
           </div>
 
-          <div className="grid grid-cols-3 gap-1.5" aria-label="Check-in progress">
+          <div className={`grid gap-1.5 ${field ? 'grid-cols-3' : 'grid-cols-2'}`} aria-label="Check-in progress">
             {steps.map((s, idx) => (
               <div
                 key={s.id}
@@ -379,7 +381,7 @@ export default function ReceptionQrPage() {
           )}
 
           {/* Office network status: a field sign-in does not need it */}
-          {open && !(staff && where === 'field') && <div
+          {open && !field && <div
             className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-[10px] border text-[13px] ${
               onOffice ? 'bg-[#ecfdf5] border-[#bbf7d0] text-[#166534]' : 'bg-[#fff1f2] border-[#fecdd3] text-[#9f1239]'
             }`}
@@ -412,11 +414,11 @@ export default function ReceptionQrPage() {
             </div>
           )}
 
-          {open && <CheckInPhoto shot={shot} onShot={setShot} />}
+          {open && field && <CheckInPhoto shot={shot} onShot={setShot} />}
 
           {staff && open && where === 'office' && (
             <div className="grid gap-2.5">
-              <CorporateActionButton type="button" disabled={busy || !onOffice || !shot} onClick={() => void checkIn('wifi')} className="w-full" data-testid="wifi-checkin-btn">
+              <CorporateActionButton type="button" disabled={busy || !onOffice} onClick={() => void checkIn('wifi')} className="w-full" data-testid="wifi-checkin-btn">
                 {busy ? <><Loader2 size={16} className="animate-spin" /> Checking you in…</> : <><Wifi size={15} /> Check in at the office</>}
               </CorporateActionButton>
               <p className="m-0 text-[12.5px] leading-snug text-[#3c4b57]">Allow the location when the phone asks. Without it, the Manager must approve your check-in.</p>
@@ -426,7 +428,7 @@ export default function ReceptionQrPage() {
             </div>
           )}
 
-          {staff && open && where === 'field' && (
+          {open && field && (
             <form className="grid gap-3" onSubmit={e => { e.preventDefault(); void checkIn('field') }}>
               <label className="grid gap-1 text-[13px] font-semibold">Why do you start outside?
                 <select required value={reason} onChange={e => setReason(e.target.value)} className="h-11 rounded-[9px] border border-[#d4d1c9] bg-white px-3 text-[15px] font-normal"><option value="">Choose</option>{mine?.reasons.map(r => <option key={r}>{r}</option>)}</select>
@@ -441,7 +443,7 @@ export default function ReceptionQrPage() {
             </form>
           )}
 
-          {step === 'scan' && !staff && shot && (
+          {step === 'scan' && !staff && known && (
             <div className="space-y-3">
               <div className="relative rounded-[14px] overflow-hidden bg-[#2f5f8f] aspect-square border border-[#242c33]">
                 <video ref={video} muted playsInline className="w-full h-full object-cover" />
@@ -463,7 +465,7 @@ export default function ReceptionQrPage() {
                 </div>
               </div>
               <p className="text-[13px] text-[#3c4b57] m-0 leading-relaxed">
-                {camErr || (net?.qr_mode === 'fixed' ? 'Now point the camera at the reception code.' : `Now point the camera at the reception screen. The code changes every ${stepS} seconds; photos of it do not work.`)}
+                {camErr || (net?.qr_mode === 'fixed' ? 'Point the camera at the reception code.' : `Point the camera at the reception screen. The code changes every ${stepS} seconds; photos of it do not work.`)}
               </p>
             </div>
           )}
@@ -597,6 +599,11 @@ export default function ReceptionQrPage() {
                 {result.verification_summary && <Row k="Wi-Fi" v={result.verification_summary.office_wifi_ssid} />}
                 {place && !result.verification_summary && <Row k="Place" v={place} />}
               </div>
+              {field && (
+                <p className="m-0 text-[13px] text-[#1d2932]">
+                  Your live location is on until you check out: the Owner and the Admin see it. Keep <Link to="/field-duty" className="font-semibold text-[#35658f]">Site visit</Link> open in this browser, or open Field visit in the SWK OS app, which shares it in the background, too.
+                </p>
+              )}
               <a
                 href="/home"
                 className="mt-2 flex h-11 w-full items-center justify-center rounded-[9px] bg-[#35658f] text-[12.5px] font-semibold text-white no-underline hover:bg-[#2f5f8f] transition"

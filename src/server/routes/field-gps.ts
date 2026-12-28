@@ -1,10 +1,11 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { CANONICAL_ELEVATED_EMAILS, canAccessFieldLiveMap } from '../staff-access'
+import { CANONICAL_ELEVATED_EMAILS, canAccessFieldLiveMap, isAdminSwkUser, isOwnerSwkUser } from '../staff-access'
 import { currentDb, q, runInDb, tx } from '../db'
 import { distanceM, gpsFlags } from '../domain/attendance-security'
 import { recordEnterpriseAudit } from '../domain/enterprise'
-import { createRecord, getDef, patchRecord, SYSTEM_CTX } from '../engine'
+import { people } from '../domain/permits'
+import { createRecord, getDef, patchRecord, SYSTEM_CTX, type SessionUser } from '../engine'
 import { dispatchPushToUser } from '../integrations/push'
 import { liveBus, liveScope, notify, notifyLeadership } from '../notify'
 import { loadUser } from '../auth'
@@ -207,6 +208,164 @@ function extractPurposeAndCommunity(session: any): { purpose: string | null; com
 
 function emitLiveEvent(event: Record<string, unknown>) {
   liveBus.emit(`field-gps:live:${liveScope()}`, event)
+}
+
+// ------------------------------------------------------------------ live location of a field day
+/*
+ * A field sign-in turns live location on until the check-out. That is one session, the duty; it carries the number of the sign-in.
+ * A visit closes the duty and its end opens the duty again, so a person always has one running session and never drops off the map between visits.
+ */
+const RUNNING = 'Active (On Duty)', SOS = 'SOS Emergency Active', CLOSED = 'Completed (Off Duty)'
+const DUTY = 'Field duty'
+/** What the installed app sends by itself right after a field sign-in. The duty already runs then. */
+const APP_SIGN_IN = 'Field sign-in'
+const IS_DUTY = `appointment_ref IS NOT NULL AND notes LIKE 'Purpose: ${DUTY} |%'`
+export const isFieldDuty = (s: any): boolean => !!s?.appointment_ref && String(s.notes ?? '').startsWith(`Purpose: ${DUTY} |`)
+export const isRunning = (s: any): boolean => s?.status === RUNNING || s?.status === SOS
+export const visitMeta = extractPurposeAndCommunity
+
+/**
+ * The installed app offers "Start a field visit" only while it sees nothing running, and stops sharing the location when a running visit disappears.
+ * So it gets the duty as a running visit, and "End visit" on the duty hides the duty from that phone for the time it takes to start the next visit.
+ */
+const NEXT_VISIT_MS = 5 * 60_000
+const nextVisit = new Map<string, number>()
+const visitKey = (s: any) => `${liveScope()}:${s.id}`
+export const choosesNextVisit = (s: any): boolean => (nextVisit.get(visitKey(s)) ?? 0) > Date.now()
+
+interface Fix { lat: number; lng: number; accuracy: number }
+
+function openSession(u: SessionUser, employeeId: number, agentId: number | null, purpose: string, place: string, signIn?: string): any {
+  const now = new Date(), at = now.toISOString(), date = dubaiTimeParts(now).date, plain = (v: string) => v.replace(/[|\n]+/g, ' ').trim()
+  const { id } = createRecord(getDef('field_sessions'), {
+    session_no: `GPS-${now.getTime().toString(36).toUpperCase()}`, employee_id: employeeId, agent_id: agentId, duty_date: date, scheduled_start: at.slice(0, 16), scheduled_end: plannedDutyEnd(now), status: RUNNING,
+    assigned_location: place, appointment_ref: signIn ?? null, retention_until: addDays(date, Math.max(1, gpsRetentionDays())), notes: `Purpose: ${plain(purpose)} | Community: ${plain(place)}`,
+  }, { ...SYSTEM_CTX, user: u })
+  // The record engine cuts the zone off; with it, every list shows the right Dubai time.
+  q.run(`UPDATE field_sessions SET started_at = ? WHERE id = ?`, at, id)
+  return q.get<any>(`SELECT * FROM field_sessions WHERE id = ?`, id)
+}
+
+function closeSession(s: any, outcome = '') {
+  const now = nowIso()
+  q.run(`UPDATE field_sessions SET status = ?, ended_at = ?, notes = ?, updated_at = ? WHERE id = ?`, CLOSED, now, [s.notes, outcome].filter(Boolean).join('\n') || null, now, s.id)
+  nextVisit.delete(visitKey(s))
+}
+
+/** The duty of today that a check-out, a refusal or an office check-in has not ended. */
+const dutyToday = (employeeId: number) => q.get<any>(
+  `SELECT * FROM field_sessions WHERE employee_id = ? AND duty_date = ? AND ${IS_DUTY} AND site_departure_at IS NULL AND status <> 'Auto-Expired' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1`,
+  employeeId, dubaiTimeParts().date,
+)
+const reopen = (duty: any) => { if (!isRunning(duty)) q.run(`UPDATE field_sessions SET status = ?, ended_at = NULL, updated_at = ? WHERE id = ?`, RUNNING, nowIso(), duty.id) }
+
+/** The pin follows the session that runs now, or leaves the map. A flag stays, except an SOS that is over. */
+function movePin(from: any, to?: any) {
+  const userId = q.val<number>(`SELECT user_id FROM employees WHERE id = ?`, from.employee_id) ?? from.created_by
+  if (to) {
+    const { purpose, community } = extractPurposeAndCommunity(to)
+    q.run(`UPDATE staff_live_locations SET field_session_id = ?, purpose = ?, community = ? WHERE user_id = ?`, to.id, purpose, community, userId)
+    if (from.status === SOS) q.run(`UPDATE staff_live_locations SET is_flagged = 0, flag_reason = NULL WHERE user_id = ?`, userId)
+  } else q.run(`DELETE FROM staff_live_locations WHERE user_id = ? OR field_session_id = ?`, userId, from.id)
+  emitLiveEvent({ type: to ? 'session_started' : 'session_stopped', user_id: userId, employee_id: from.employee_id, field_session_id: (to ?? from).id, updated_at: nowIso() })
+}
+
+/** After a visit ended: back to the duty of the day, or off the map. */
+function carryOn(ended: any) {
+  const next = getActiveSessionForEmployee(ended.employee_id) ?? (dubaiTimeParts().hour < autoStopHourDubai() ? dutyToday(ended.employee_id) : undefined)
+  if (next) reopen(next)
+  movePin(ended, next)
+}
+
+/** One GPS point of a phone: the session, the trail and the live map. */
+export function recordFix(u: { id: number; name: string }, s: any, f: Fix, type: 'ping' | 'sos' = 'ping') {
+  const now = nowIso(), sos = s.status === SOS, { purpose, community } = extractPurposeAndCommunity(s)
+  tx(() => {
+    q.run(`UPDATE field_sessions SET last_lat = ?, last_lng = ?, gps_accuracy_m = ?, last_location_at = ?, last_location_received_at = ?, updated_at = ? WHERE id = ?`, String(f.lat), String(f.lng), f.accuracy, now.slice(0, 16), now.slice(0, 16), now, s.id)
+    q.run(
+      `INSERT INTO duty_location_batches (field_session_id, employee_id, user_id, points_json, points_count, last_lat, last_lng, accuracy_m, recorded_at, received_at) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      s.id, s.employee_id || null, u.id, JSON.stringify([{ lat: f.lat, lng: f.lng, accuracy_m: f.accuracy, speed_mps: null, heading: null, battery_pct: null, recorded_at: now }]), 1, String(f.lat), String(f.lng), f.accuracy, now, now,
+    )
+    q.run(
+      `INSERT INTO staff_live_locations (user_id, employee_id, field_session_id, lat, lng, accuracy_m, purpose, community, is_flagged, flag_reason, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(user_id) DO UPDATE SET employee_id = excluded.employee_id, field_session_id = excluded.field_session_id, lat = excluded.lat, lng = excluded.lng, accuracy_m = excluded.accuracy_m,
+         purpose = excluded.purpose, community = excluded.community, updated_at = excluded.updated_at,
+         is_flagged = CASE WHEN excluded.is_flagged = 1 THEN 1 ELSE staff_live_locations.is_flagged END, flag_reason = COALESCE(excluded.flag_reason, staff_live_locations.flag_reason)`,
+      u.id, s.employee_id || null, s.id, f.lat, f.lng, f.accuracy, purpose, community, sos ? 1 : 0, sos ? `SOS Emergency: ${s.sos_reason || 'help needed'}`.slice(0, 400) : null, now,
+    )
+  })
+  const pin = q.get<any>(`SELECT is_flagged, flag_reason FROM staff_live_locations WHERE user_id = ?`, u.id)
+  emitLiveEvent({
+    type, user_id: u.id, employee_id: s.employee_id || null, name: u.name, field_session_id: s.id, session_no: s.session_no, session_status: s.status,
+    lat: f.lat, lng: f.lng, accuracy_m: f.accuracy, purpose, community, is_flagged: pin?.is_flagged === 1, flag_reason: pin?.flag_reason ?? null, updated_at: now,
+  })
+}
+
+/** The Owner and the Admin hear when somebody goes on the live map, and at each visit. */
+function tellOwnerAndAdmin(u: { id: number; name: string }, s: any) {
+  const { purpose, community } = extractPurposeAndCommunity(s), duty = isFieldDuty(s)
+  const live = q.get(`SELECT 1 FROM staff_live_locations WHERE user_id = ?`, u.id) ? 'Live location is on.' : 'No live location yet: the phone does not share it.'
+  for (const id of people(p => isOwnerSwkUser(p) || isAdminSwkUser(p))) if (id !== u.id) {
+    notify(id, duty ? `${u.name} is on field duty` : `${u.name} started a visit`, `${[...new Set([duty ? '' : purpose, community])].filter(Boolean).join(' · ')}. ${live}`, '/field-live', 'info', `field-live-${s.id}`)
+  }
+}
+
+/** Live location from the field sign-in on. `signIn` is the number of that check-in. */
+export function startFieldDuty(u: SessionUser, signIn: string, place: string, f: Fix) {
+  if (dubaiTimeParts().hour >= autoStopHourDubai()) return
+  const { emp, agentId } = resolveActiveEmployee(u), running = getActiveSessionForEmployee(emp.id), known = dutyToday(emp.id)
+  const duty = known ?? openSession(u, emp.id, agentId, DUTY, place, signIn)
+  // Signed in during a visit: the visit goes on and the duty waits for its end.
+  if (running && running.id !== duty.id) { if (!known) closeSession(duty) } else reopen(duty)
+  recordFix(u, running ?? duty, f)
+  if (!known) tellOwnerAndAdmin(u, duty)
+}
+
+/** Ends live location: at the check-out (also a visit left open), at an office check-in, or when that sign-in is refused. An SOS stays until somebody ends it. */
+export function endFieldDuty(employeeId: number, o: { visits?: boolean; signIn?: string } = {}) {
+  const now = nowIso(), duty = dutyToday(employeeId), ends = duty && (!o.signIn || duty.appointment_ref === o.signIn)
+  if (ends) q.run(`UPDATE field_sessions SET site_departure_at = ?, updated_at = ? WHERE id = ?`, now.slice(0, 16), now, duty.id)
+  const running = getActiveSessionForEmployee(employeeId)
+  if (!running || running.status === SOS || !(o.visits || (ends && running.id === duty.id))) return
+  closeSession(running)
+  movePin(running)
+}
+
+/** What runs for this person now: a visit or the duty. */
+export const runningSession = (u: SessionUser): any | undefined => getActiveSessionForEmployee(resolveActiveEmployee(u).emp.id)
+
+/** A visit from the app. One person has one running visit: a second tap gets the same one. */
+export function startVisit(u: SessionUser, purpose: string, place: string, f: Fix): any {
+  const { emp, agentId } = resolveActiveEmployee(u), running = getActiveSessionForEmployee(emp.id)
+  if (running && (!isFieldDuty(running) || running.status === SOS || purpose === APP_SIGN_IN)) { recordFix(u, running, f); return running }
+  const visit = tx(() => { if (running) closeSession(running); return openSession(u, emp.id, agentId, purpose, place) })
+  recordFix(u, visit, f)
+  tellOwnerAndAdmin(u, visit)
+  return visit
+}
+
+/** "End visit" in the app. On the duty it means: I start the next visit. Live location itself ends at the check-out. */
+export function endVisit(s: any, outcome = '') {
+  if (!isFieldDuty(s) || s.site_departure_at) { closeSession(s, outcome); carryOn(s); return }
+  if (outcome && outcome !== 'Visit completed') q.run(`UPDATE field_sessions SET notes = ? WHERE id = ?`, [s.notes, outcome].join('\n'), s.id)
+  if (s.status === SOS) { q.run(`UPDATE field_sessions SET status = ?, updated_at = ? WHERE id = ?`, RUNNING, nowIso(), s.id); movePin(s, s) }
+  else nextVisit.set(visitKey(s), Date.now() + NEXT_VISIT_MS)
+}
+
+/** SOS: a message for the leadership, and one loud push for each of them. */
+export async function alertSos(user: { id: number; name: string }, session: any, reason: string, lat: number, lng: number) {
+  const title = `SOS EMERGENCY: ${user.name}`, body = `${reason} · Dubai GPS: ${lat.toFixed(5)}, ${lng.toFixed(5)}`
+  notifyLeadership(title, body, '/field-live', 'sos', undefined, { skipPush: true })
+  const canonicalEmails = [...CANONICAL_ELEVATED_EMAILS]
+  const leaders = q.all<{ id: number }>(
+    `SELECT id FROM users
+     WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL
+       AND lower(email) IN (${canonicalEmails.map(() => '?').join(',')})`,
+    ...canonicalEmails,
+  )
+    .map(l => loadUser(l.id))
+    .filter((u): u is NonNullable<ReturnType<typeof loadUser>> => !!u && canAccessFieldLiveMap(u))
+  await Promise.allSettled(leaders.map(l => dispatchPushToUser(l.id, { title, body, url: '/field-live', tag: `swk-sos-${session.id}`, channel: 'swk_calls_sos' })))
 }
 
 function mergeFlagReasons(...sources: Array<string | null | undefined>): string | null {
@@ -567,7 +726,7 @@ export function autoExpireFieldSessions(now = new Date()): { expired: number; re
         notify(
           empUserId,
           'Field duty reminder (7:30 PM)',
-          `Your field duty session (${s.session_no || 'Active'}) is still running. Stop field duty when back or before ${String(autoStopHour).padStart(2, '0')}:00.`,
+          `Live location is still on (${s.session_no || 'active'}). End your visit and check out when you finish. It stops by itself at ${String(autoStopHour).padStart(2, '0')}:00.`,
           '/field-duty',
           'info',
           dedupeKey,
@@ -634,13 +793,16 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
     const b = startSchema.parse(req.body ?? {})
     const { emp, agentId } = resolveActiveEmployee(user)
 
-    const existingActive = getActiveSessionForEmployee(emp.id)
+    const running = getActiveSessionForEmployee(emp.id)
+    // The duty of a field day makes room for the visit and comes back after it.
+    const duty = isFieldDuty(running) && running.status !== SOS ? running : null
+    const existingActive = duty ? undefined : running
     if (b.is_mock === true) {
       recordSpoofAttempt(
         req,
         user,
         emp,
-        existingActive,
+        running,
         { lat: b.lat, lng: b.lng, accuracy_m: b.accuracy_m },
         'is_mock flag set on session start',
       )
@@ -760,6 +922,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
     const startFlagReason = startFlags.length > 0 ? mergeFlagReasons(...startFlags) : null
 
     const session = tx(() => {
+      if (duty) closeSession(duty)
       const created = createRecord(
         getDef('field_sessions'),
         {
@@ -858,6 +1021,8 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
 
       return created
     })
+    if (duty && !hasCoords) movePin(duty, session)
+    tellOwnerAndAdmin(user, session)
 
     if (startFlags.length > 0) {
       notifyLeadership(
@@ -1284,6 +1449,11 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
       q.run(`DELETE FROM staff_live_locations WHERE user_id = ?`, user.id)
       return { ok: true, stopped: false, session: null }
     }
+    if (isFieldDuty(active) && !active.site_departure_at) {
+      if (active.status !== SOS) throw bad('You signed in from the field: live location stays on until you check out.')
+      endVisit(active)
+      return { ok: true, stopped: true, session: getActiveSessionForEmployee(emp.id) }
+    }
 
     const nowUtc = nowIso()
     const updated = tx(() => {
@@ -1296,17 +1466,8 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
         },
         { ...req.ctx, system: true },
       )
-      q.run(`DELETE FROM staff_live_locations WHERE user_id = ? OR field_session_id = ?`, user.id, active.id)
+      carryOn(active)
       return s
-    })
-
-    emitLiveEvent({
-      type: 'session_stopped',
-      user_id: user.id,
-      employee_id: emp.id,
-      field_session_id: active.id,
-      session_no: active.session_no,
-      updated_at: nowUtc,
     })
 
     return { ok: true, stopped: true, session: updated }
@@ -1329,7 +1490,6 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
     const lng = b.lng ?? existingPin?.lng ?? (existing?.last_lng ? Number(existing.last_lng) : 55.2708)
     const accuracyM = b.accuracy_m ?? existingPin?.accuracy_m ?? null
     const sosReason = b.reason?.trim() || 'Emergency SOS panic button triggered by field agent'
-    const coordsText = `${lat.toFixed(5)}, ${lng.toFixed(5)}`
 
     const session = tx(() => {
       let s: any
@@ -1419,9 +1579,6 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
     })
 
     const liveLocation = q.get<any>(`SELECT * FROM staff_live_locations WHERE user_id = ?`, user.id) ?? null
-    const sosTitle = `SOS EMERGENCY: ${user.name}`
-    const sosBody = `${sosReason} · Dubai GPS: ${coordsText}`
-
     emitLiveEvent({
       type: 'sos',
       user_id: user.id,
@@ -1441,30 +1598,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
       updated_at: nowUtc,
     })
 
-    // Notify Leadership in-app (skip automatic generic push) + send exactly one high-priority SOS push per canonical leader
-    notifyLeadership(sosTitle, sosBody, '/field-live', 'sos', undefined, { skipPush: true })
-
-    const canonicalEmails = [...CANONICAL_ELEVATED_EMAILS]
-    const rawLeaders = q.all<{ id: number }>(
-      `SELECT id FROM users
-       WHERE deleted_at IS NULL AND active = 1 AND party_id IS NULL
-         AND lower(email) IN (${canonicalEmails.map(() => '?').join(',')})`,
-      ...canonicalEmails,
-    )
-    const verifiedLeaders = rawLeaders
-      .map(l => loadUser(l.id))
-      .filter((u): u is NonNullable<ReturnType<typeof loadUser>> => !!u && canAccessFieldLiveMap(u))
-    await Promise.allSettled(
-      verifiedLeaders.map(l =>
-        dispatchPushToUser(l.id, {
-          title: sosTitle,
-          body: sosBody,
-          url: '/field-live',
-          tag: `swk-sos-${session.id}`,
-          channel: 'swk_calls_sos',
-        }),
-      ),
-    )
+    await alertSos(user, session, sosReason, lat, lng)
 
     return { ok: true, session, live_location: liveLocation, coordinates: { lat, lng } }
   })
@@ -1514,6 +1648,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
 
     return {
       session: active,
+      on_duty: isFieldDuty(active),
       latest_today_session: latestToday,
       live_location: liveLocation,
       target_property,

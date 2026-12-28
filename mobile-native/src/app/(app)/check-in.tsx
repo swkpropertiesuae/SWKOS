@@ -1,8 +1,8 @@
-import { CameraView } from 'expo-camera';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Device from 'expo-device';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CheckInPhoto, type Shot } from '@/components/check-in-photo';
@@ -31,22 +31,24 @@ export default function CheckIn() {
   const [again, setAgain] = useState(false); // checked in already: the camera stays off until the person wants to check in once more
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const lock = useRef(false);
+  const [camera, askCamera] = useCameraPermissions();
   const office = useOfficeDistance();
   const d = office.data;
   const mine = d?.checkIn;
   const wifi = d?.officeWifiSsid || 'the office Wi-Fi';
+  const needsPhoto = where === 'field' || d?.officePhoto !== false;
   const open = !!d && (!mine || mine.state === 'refused' || again);
   const out = d?.events?.some((e) => e.event_kind === 'CHECK_OUT');
   /** The server refuses mobile data: only a phone that is on Wi-Fi can suggest a new office network. */
   const connection = office.onWifi ? undefined : 'cellular';
 
   const send = async (path: string, extra: Record<string, unknown>) => {
-    if (lock.current || !shot) return;
+    if (lock.current || (needsPhoto && !shot)) return;
     lock.current = true;
     setStatus({ kind: 'busy', label: 'Reading your place and checking you in…' });
     try {
       const at = await placeNow();
-      const r = await api<{ waiting?: boolean; dubaiTimeStr?: string; time?: string; lateMinutes?: number; late_minutes?: number }>(path, { body: { ...shot, ...at, connection, device_name: Device.modelName ?? undefined, ...extra } });
+      const r = await api<{ waiting?: boolean; dubaiTimeStr?: string; time?: string; lateMinutes?: number; late_minutes?: number }>(path, { body: { ...(needsPhoto ? shot : null), ...at, connection, device_name: Device.modelName ?? undefined, ...extra } });
       success();
       setShot(null);
       setStatus({ kind: 'done', waiting: !!r.waiting, time: r.dubaiTimeStr ?? r.time ?? '', late: r.lateMinutes ?? r.late_minutes ?? 0 });
@@ -156,22 +158,24 @@ export default function CheckIn() {
             d ? <Button title="I am at the office now: check in there" kind="secondary" onPress={() => { setWhere('office'); setAgain(true); }} /> : <ActivityIndicator color={t.primary} />
           ) : (
             <>
-              <CheckInPhoto shot={shot} onShot={setShot} />
+              {needsPhoto ? <CheckInPhoto shot={shot} onShot={setShot} /> : null}
 
               {where === 'office' ? (
                 <Card>
                   <View style={{ gap: space.md }}>
                     <Txt variant="bodyStrong">{office.wifiVerified ? `Connected to ${wifi}` : `Connect to ${wifi}`}</Txt>
                     <Txt variant="caption" tone="muted">{office.wifiVerified ? 'Allow the location too. Without it, the Manager must approve your check-in.' : 'Mobile data does not count.'}</Txt>
-                    <Button title="Check in at the office" icon="checkCircle" disabled={!shot || !office.wifiVerified} onPress={() => void send('/attendance/checkin', { action: 'wifi_checkin' })} />
+                    <Button title="Check in at the office" icon="checkCircle" disabled={(needsPhoto && !shot) || !office.wifiVerified} onPress={() => void send('/attendance/checkin', { action: 'wifi_checkin' })} />
                     {office.wifiVerified ? null : told ? <Txt variant="body">{told}</Txt> : <Button title="I am in the office, the Wi-Fi changed" kind="secondary" onPress={() => void reportWifi()} />}
                   </View>
                 </Card>
               ) : where === 'qr' ? (
                 <Card>
                   <View style={styles.center}>
-                    <Txt variant="body" style={{ textAlign: 'center' }}>{shot ? `Point the camera at the reception code, on ${wifi}.` : 'Take the photo first. The camera for the reception code opens after it.'}</Txt>
-                    {shot ? (
+                    <Txt variant="body" style={{ textAlign: 'center' }}>{shot || !needsPhoto ? `Point the camera at the reception code, on ${wifi}.` : 'Take the photo first. The camera for the reception code opens after it.'}</Txt>
+                    {needsPhoto && !shot ? null : camera && !camera.granted ? (
+                      <Button title={camera.canAskAgain ? 'Allow the camera' : 'Open the phone settings'} onPress={() => void (camera.canAskAgain ? askCamera() : Linking.openSettings())} />
+                    ) : (
                       <View style={styles.viewport}>
                         <CameraView
                           style={StyleSheet.absoluteFill}
@@ -183,7 +187,7 @@ export default function CheckIn() {
                         />
                         <View pointerEvents="none" style={styles.reticle} />
                       </View>
-                    ) : null}
+                    )}
                   </View>
                 </Card>
               ) : (

@@ -132,6 +132,13 @@ function fmtAed(v: unknown): string {
   return n > 0 ? `AED ${Math.round(n).toLocaleString('en-US')}` : '—'
 }
 
+/** The middle of these pins, and the zoom (14 at most) that shows them all on a map about 500 px wide. */
+function viewOf(pins: LiveAgentPin[]): { center: [number, number]; zoom: number } {
+  const lat = pins.map(p => p.lat), lng = pins.map(p => p.lng)
+  const [n, s, e, w] = [Math.max(...lat), Math.min(...lat), Math.max(...lng), Math.min(...lng)]
+  return { center: [(n + s) / 2, (e + w) / 2], zoom: Math.max(6, Math.min(14, Math.floor(Math.log2(550 / Math.max(n - s, e - w, 0.001))))) }
+}
+
 export default function FieldLiveMapPage() {
   const { me, loading: metaLoading } = useMeta()
   const toast = useToast()
@@ -152,6 +159,8 @@ export default function FieldLiveMapPage() {
   const [streamStatus, setStreamStatus] = useState<'connecting' | 'live' | 'reconnecting'>('connecting')
   const [searchQ, setSearchQ] = useState('')
   const [fitTick, setFitTick] = useState(0)
+  /** Where the map opens: on the staff who are out, not on the city centre. It then stays put while they move. */
+  const [home, setHome] = useState<{ center: [number, number]; zoom: number } | null>(null)
 
   const [layers, setLayers] = useState({
     agents: true,
@@ -187,6 +196,7 @@ export default function FieldLiveMapPage() {
         get<any>('/api/maps/overview').catch(() => null),
       ])
       setAgents(res.rows || [])
+      setHome(h => (h && silent) || !res.rows?.length ? h : viewOf(res.rows))
       if (Array.isArray(res.recent_closed_sessions)) {
         setRecentClosed(res.recent_closed_sessions)
       }
@@ -926,8 +936,8 @@ export default function FieldLiveMapPage() {
               )}
             </div>
             <LiveMap
-              center={selectedAgent ? [selectedAgent.lat, selectedAgent.lng] : DUBAI_CENTER}
-              zoom={selectedAgent ? 14 : 11}
+              center={selectedAgent ? [selectedAgent.lat, selectedAgent.lng] : home?.center ?? DUBAI_CENTER}
+              zoom={selectedAgent ? 14 : home?.zoom ?? 11}
               heightClass="h-[500px]"
               defaultStyle="street"
               markers={markers}

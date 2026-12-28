@@ -243,7 +243,7 @@ async function main() {
     assert.equal(lkOfficePatch.json().configured, true)
     assert.ok(!lkOfficePatch.body.includes('super-secret-value-never-echoed'), 'LiveKit API secret must NEVER be echoed in response')
 
-    // 7. Mobile Update Status endpoint: detects outdated builds & NEVER exposes github.com URLs
+    // 7. Mobile Update Status endpoint: knows outdated builds, asks nobody to update & NEVER exposes github.com URLs
     const { setPublishedBuildsForTests } = await import('../src/server/routes/app-download')
     setPublishedBuildsForTests({ os: 48, inside: null })
     const updOld = await app.inject({
@@ -255,7 +255,7 @@ async function main() {
     const updOldJson = updOld.json()
     assert.equal(updOldJson.latestBuild, 48)
     assert.equal(updOldJson.myBuild, 45)
-    assert.equal(updOldJson.needsUpdate, true)
+    assert.equal(updOldJson.needsUpdate, false, 'nobody is asked to update')
     assert.match(updOldJson.downloadUrl, /\/get-app$/)
     assert.ok(!JSON.stringify(updOldJson).toLowerCase().includes('github'), 'Update status must NEVER contain GitHub links')
 
