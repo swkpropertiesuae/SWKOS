@@ -7,7 +7,7 @@ import { db,q,tx,inDemo } from '../db'
 import { dirs,config,BACKUP_EXT,isBackupFile } from '../config'
 import { publicSettings,setSettings,SETTING_DEFAULTS,SECRET_SETTINGS } from '../settings'
 import { audit,getDef,getRecord,createRecord,updateRecord,patchRecord } from '../engine'
-import { bad,forbidden,nowIso,safeJson,todayStr,notFound } from '../util'
+import { bad,forbidden,nowIso,safeJson,todayStr,notFound, nowLocal, fileStamp } from '../util'
 import { assertSafeHttpUrl,escapeLike,idOf,need,safePublicBaseUrl } from './helpers'
 import { assertSafeExternalHost,assertSafeExternalUrl } from '../lib/net-guard'
 import { retryOutbox,verifySmtp,smtpConfigured,queueEmail } from '../mailer'
@@ -406,7 +406,7 @@ export default async function (app: FastifyInstance) {
       ? q.get(`SELECT id FROM employees WHERE id = ? AND deleted_at IS NULL`, b.employee_id)
       : q.get(`SELECT id FROM employees WHERE user_id = ? AND deleted_at IS NULL`, req.user!.id)
     if (!emp) throw bad('Employee record not found')
-    const today = todayStr(), now = new Date().toLocaleString('sv-SE', { timeZone: config.timezone }).slice(0, 16).replace(' ', 'T')
+    const today = todayStr(), now = nowLocal()
     const row = q.get(`SELECT id, check_in, check_out FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL`, emp.id, today)
     const note = b.reason ? `Manual override (${req.user!.name}): ${b.reason}` : `Manual override by ${req.user!.name}`
     if (!row) {
@@ -458,7 +458,7 @@ export default async function (app: FastifyInstance) {
   app.post('/api/admin/backups', async (req) => {
     need(req, 'admin', 'edit')
     requireBackupOwnerOrAdmin(req)
-    const name = `swk-${nowIso().replace(/[:.]/g, '-').slice(0, 19)}${BACKUP_EXT}`
+    const name = `swk-${fileStamp()}${BACKUP_EXT}`
     await db.backup(path.join(dirs.backups, name))
     audit(req.ctx, getDef('branches'), 0, 'backup', { file: [null, name] }, name)
     return { name }

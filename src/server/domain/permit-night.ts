@@ -16,6 +16,7 @@ import { bedroomsOf } from './inventory-read'
 import { parseDldDate } from './dld-import'
 import { fetchAllSets, openDataKey, rowsWhere } from './open-data'
 import { people, permitExpiry, permitsFromAdverts, raiseAlert, unitName } from './permits'
+import { dubaiTime } from '../../shared/dates'
 
 export interface NightStep { name: string; ok: boolean; text: string; list?: string[] }
 export interface NightRun { at: string; steps: NightStep[]; tell: string[]; told?: boolean }
@@ -52,7 +53,7 @@ export function matchMarket(): number {
   const units = q.all<any>(`SELECT p.id AS permit_id, p.permit_no, p.issue_date, p.created_at, u.id AS unit_id, u.area_sqft, u.bedrooms, pr.title, pr.project_name, pr.building_name FROM trakheesi_permits p JOIN units u ON u.id = p.unit_id JOIN properties pr ON pr.id = u.property_id WHERE p.deleted_at IS NULL AND p.status = 'Active' AND u.deleted_at IS NULL AND u.area_sqft > 0`)
   let n = 0
   for (const u of units) {
-    const size = Number(u.area_sqft), since = String(u.issue_date || u.created_at).slice(0, 10), names = [u.title, u.project_name, u.building_name].map(words)
+    const size = Number(u.area_sqft), since = dubaiTime(String(u.issue_date || u.created_at)).slice(0, 10), names = [u.title, u.project_name, u.building_name].map(words)
     for (const t of q.all<any>(`SELECT id, dld_ref, txn_date, building_or_project, procedure_type, bedrooms, area_sqft, transacted_value_aed FROM dld_market_transactions WHERE deleted_at IS NULL AND id > ? AND txn_date >= ? AND area_sqft BETWEEN ? AND ? ORDER BY txn_date DESC LIMIT 500`, from, since, size * 0.985, size * 1.015)) {
       if (!names.some(x => sameName(x, words(t.building_or_project)))) continue
       const beds = bedroomsOf(String(t.bedrooms ?? '')).v

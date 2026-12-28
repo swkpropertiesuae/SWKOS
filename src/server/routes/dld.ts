@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { q } from '../db'
-import { HttpError, fromCents } from '../util'
+import { HttpError, fromCents, addDays, todayStr } from '../util'
 import { canAccessSwkAdminLogic } from '../staff-access'
 import { idOf, need } from './helpers'
 import {
@@ -90,7 +90,7 @@ export default async function dldRoutes(app: FastifyInstance) {
     const last = q.get<any>(`SELECT batch_no, file_name, created_at, rows_added, imported_by_name FROM dld_import_batches WHERE deleted_at IS NULL AND status = 'Imported' ORDER BY id DESC LIMIT 1`)
     const byArea = q.all<any>(`SELECT COALESCE(community_code, area_name) AS area, MAX(area_name) AS area_name, COUNT(*) AS n, SUM(transacted_value_aed) AS value, SUM(area_sqft) AS sqft
       FROM dld_market_transactions WHERE deleted_at IS NULL AND procedure_type IN ('Off-Plan Sale (Oqood)', 'Secondary Ready Sale (Title Deed)') AND txn_date >= ?
-      GROUP BY COALESCE(community_code, area_name) ORDER BY n DESC LIMIT 25`, new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10))
+      GROUP BY COALESCE(community_code, area_name) ORDER BY n DESC LIMIT 25`, addDays(todayStr(), -30))
     return {
       transactions: Number(stats.n ?? 0), latest_date: stats.latest ?? null, earliest_date: stats.earliest ?? null, last_import: last ?? null,
       top_areas_30d: byArea.map(r => ({ area: r.area, area_name: r.area_name, sales: Number(r.n), value_aed: fromCents(r.value), avg_price_per_sqft: Number(r.sqft) > 0 ? Math.round(fromCents(r.value) / Number(r.sqft)) : null })),

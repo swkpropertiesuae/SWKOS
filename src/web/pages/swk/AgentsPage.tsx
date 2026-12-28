@@ -6,6 +6,7 @@ import { aed,AnimatedNumber,Bar,Card,EmptyState,ModuleHeader,Pill,ProgressRing,R
 import { Avatar,daysUntil,fmtD,INK,MUTED,toDate,useRows,type Row } from './brokerage/common'
 import { api } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
+import { dubaiDay, dubaiTime, momentOf } from '@shared/dates'
 
 type Agent = {
   id: number; name: string; no: string; brn: string; card: string; expiry?: string; status: string; tier: string; spec: string; split: number
@@ -13,8 +14,9 @@ type Agent = {
   rank: number; target: number; monthlyTarget: number; earned: number; pending: number; paid: number
 }
 const TIER_TARGET: Record<string, number> = { '50/50 Standard (Company Visa)': 180_000, Standard: 180_000, Senior: 320_000, Partner: 500_000, Custom: 250_000 }
-const quarterStart = () => { const d = new Date(); return new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3, 1) }
-const qLabel = () => { const d = new Date(); return `Q${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}` }
+const quarter = () => Math.ceil(Number(dubaiDay().slice(5, 7)) / 3)
+const quarterStart = () => momentOf(`${dubaiDay().slice(0, 4)}-${String(quarter() * 3 - 2).padStart(2, '0')}-01`)
+const qLabel = () => `Q${quarter()} ${dubaiDay().slice(0, 4)}`
 
 function licence(expiry?: string, status?: string) {
   const d = daysUntil(expiry)
@@ -130,15 +132,13 @@ export default function AgentsPage() {
   const heat = useMemo(() => {
     const grid = DAYS.map(() => HOURS.map(() => 0))
     for (const v of viewingsQ.data ?? []) {
-      const t = toDate(v.scheduled_at)
-      if (!t) continue
-      const di = (t.getDay() + 6) % 7, hi = t.getHours() - 8
+      if (!v.scheduled_at) continue
+      const at = dubaiTime(v.scheduled_at), di = (new Date(at.slice(0, 10)).getUTCDay() + 6) % 7, hi = Number(at.slice(11, 13)) - 8
       if (hi >= 0 && hi < HOURS.length) grid[di][hi] += 1
     }
     for (const ac of actQ.data ?? []) {
-      const t = toDate(ac.start_at)
-      if (!t) continue
-      const di = (t.getDay() + 6) % 7, hi = t.getHours() - 8
+      if (!ac.start_at) continue
+      const at = dubaiTime(ac.start_at), di = (new Date(at.slice(0, 10)).getUTCDay() + 6) % 7, hi = Number(at.slice(11, 13)) - 8
       if (hi >= 0 && hi < HOURS.length) grid[di][hi] += 1
     }
     return grid

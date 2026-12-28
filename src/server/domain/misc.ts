@@ -22,6 +22,7 @@ import {
   NON_ELEVATED_ASSIGNABLE_ROLES,
   type NonElevatedAssignableRole,
 } from '../staff-access'
+import { momentOf } from '../../shared/dates'
 
 // ---------------------------------------------------------------- users & roles
 /** True when everything in `target` is already held by `actor`: nobody can hand out rights they do not have themselves. */
@@ -321,7 +322,7 @@ export const taskHooks: Hooks = {
 const SLA_HOURS: Record<string, number> = { Urgent: 4, High: 8, Medium: 24, Low: 72 }
 export const ticketHooks: Hooks = {
   beforeSave({ rec, old }) {
-    if (!rec.due_at) { const d = new Date(Date.now() + (SLA_HOURS[rec.priority] ?? 24) * 3600_000 + 4 * 3600_000); rec.due_at = d.toISOString().slice(0, 16) }
+    if (!rec.due_at) rec.due_at = nowLocal(new Date(Date.now() + (SLA_HOURS[rec.priority] ?? 24) * 3600_000))
     if (['Resolved', 'Closed'].includes(rec.status)) { if (!rec.resolved_at) rec.resolved_at = nowLocal(); if (!rec.resolution) throw bad('Enter the resolution / root cause before resolving the ticket') }
     else rec.resolved_at = null
     void old
@@ -332,7 +333,7 @@ export const ticketHooks: Hooks = {
 }
 export const activityHooks: Hooks = {
   beforeSave({ rec }) {
-    if (rec.start_at && rec.end_at) { if (rec.end_at < rec.start_at) throw bad('End is before start'); rec.duration_min = Math.round((Date.parse(rec.end_at) - Date.parse(rec.start_at)) / 60000) }
+    if (rec.start_at && rec.end_at) { if (rec.end_at < rec.start_at) throw bad('End is before start'); rec.duration_min = Math.round((momentOf(rec.end_at).getTime() - momentOf(rec.start_at).getTime()) / 60000) }
     if (rec.type === 'Video call' && !rec.video_link) rec.video_link = `https://meet.jit.si/SWK-OS-${crypto.randomBytes(16).toString('hex')}`
   },
 }
@@ -414,7 +415,7 @@ export const attendanceHooks: Hooks = {
     if (!ctx.system) { refuseOwnDay(ctx.user, rec.employee_id); refuseOwnDay(ctx.user, old?.employee_id) }
     const dup = q.get(`SELECT id FROM attendance WHERE employee_id = ? AND att_date = ? AND deleted_at IS NULL AND id <> ?`, rec.employee_id, rec.att_date, rec.id ?? 0)
     if (dup) throw bad('Attendance already recorded for this employee on that date')
-    if (rec.check_in && rec.check_out) { if (rec.check_out < rec.check_in) throw bad('Check-out is before check-in'); rec.hours = r2((Date.parse(rec.check_out) - Date.parse(rec.check_in)) / 3600000) }
+    if (rec.check_in && rec.check_out) { if (rec.check_out < rec.check_in) throw bad('Check-out is before check-in'); rec.hours = r2((momentOf(rec.check_out).getTime() - momentOf(rec.check_in).getTime()) / 3600000) }
     else rec.hours = 0
   },
 }

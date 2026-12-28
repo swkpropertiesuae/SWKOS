@@ -15,7 +15,7 @@ function blank(count: number): WarningRecord {
   const now = new Date().toISOString();
   return {
     id: newId('warn'),
-    refNo: `SWK-WRN-${new Date().getFullYear()}-${String(count + 1).padStart(3, '0')}`,
+    refNo: `SWK-WRN-${dubaiToday().slice(0, 4)}-${String(count + 1).padStart(3, '0')}`,
     employeeId: '',
     employeeName: '',
     employeeDesignation: '',

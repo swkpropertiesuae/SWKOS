@@ -122,8 +122,8 @@ export function purgeVoiceData(): { calls: number; runs: number } {
   const days = Math.floor(Number(getSetting('voice_retention_days')))
   if (!(days > 0)) return { calls: 0, runs: 0 }
   const cutoff = addDays(todayStr(), -days)
-  const calls = q.run(`UPDATE voice_calls SET transcript = '[]' WHERE transcript IS NOT NULL AND transcript <> '[]' AND substr(COALESCE(ended_at, started_at), 1, 10) < ?`, cutoff).changes
-  const runs = q.run(`UPDATE ai_runs SET input = NULL, output = NULL WHERE ai_runs."trigger" = 'voice' AND (input IS NOT NULL OR output IS NOT NULL) AND substr(started_at, 1, 10) < ?`, cutoff).changes
+  const calls = q.run(`UPDATE voice_calls SET transcript = '[]' WHERE transcript IS NOT NULL AND transcript <> '[]' AND dubai_day(COALESCE(ended_at, started_at)) < ?`, cutoff).changes
+  const runs = q.run(`UPDATE ai_runs SET input = NULL, output = NULL WHERE ai_runs."trigger" = 'voice' AND (input IS NOT NULL OR output IS NOT NULL) AND dubai_day(started_at) < ?`, cutoff).changes
   if (calls || runs) logIntegration('voice', 'retention', true, `Removed the words spoken on ${calls} call(s) and ${runs} AI run(s) older than ${days} days`)
   return { calls, runs }
 }

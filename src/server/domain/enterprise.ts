@@ -157,15 +157,15 @@ export function computeActivitySnapshot(employeeId: number, userId: number | nul
   const aid = agt?.id ?? 0
 
   const calls = q.val<number>(
-    `SELECT COUNT(*) FROM activities WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND substr(COALESCE(start_at, created_at), 1, 10) = ?`,
+    `SELECT COUNT(*) FROM activities WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND dubai_day(COALESCE(start_at, created_at)) = ?`,
     uid, uid, date,
   ) ?? 0
   const tasks = q.val<number>(
-    `SELECT COUNT(*) FROM tasks WHERE deleted_at IS NULL AND assignee_id = ? AND status = 'Done' AND substr(COALESCE(completed_at, updated_at), 1, 10) = ?`,
+    `SELECT COUNT(*) FROM tasks WHERE deleted_at IS NULL AND assignee_id = ? AND status = 'Done' AND dubai_day(COALESCE(completed_at, updated_at)) = ?`,
     uid, date,
   ) ?? 0
   const leads = q.val<number>(
-    `SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND substr(updated_at, 1, 10) = ?`,
+    `SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND (owner_id = ? OR created_by = ?) AND dubai_day(updated_at) = ?`,
     uid, uid, date,
   ) ?? 0
   const viewings = (q.val<number>(
@@ -237,6 +237,7 @@ export const dailyReportHooks: Hooks = {
 
 import * as dailyplan from './dailyplan'
 import { resolveA2AAmount,splitNetPool } from './commission-split'
+import { dubaiTime, showDates } from '../../shared/dates'
 const require_dailyplan = () => dailyplan
 export function submitDailyReport(id: number, ctx: Ctx) {
   assertCan(ctx, 'hr', 'edit')
@@ -1148,7 +1149,7 @@ export function handleCommunicationOutage(id: number, fallbackNote: string, ctx:
   const updated = patchRecord(getDef('communications'), id, {
     delivery_status: 'Provider Outage – Retry Queued',
     escalation_tag: 'Outage Fallback Needed',
-    message_summary: `${c.message_summary}\n[Outage Fallback Logged ${nowIso()}]: ${cleanNote || 'Queued for retry; sanctioned company call/email used.'}`,
+    message_summary: `${c.message_summary}\n[Outage Fallback Logged ${showDates(nowLocal())}]: ${cleanNote || 'Queued for retry; sanctioned company call/email used.'}`,
   }, { ...ctx, system: true })
   recordEnterpriseAudit(ctx, '3.09', '4.07', 'communication.outage_queued', 'communications', id, `Provider outage handled on ${c.comm_no}; retry queued and fallback logged`)
   return updated
@@ -1162,10 +1163,10 @@ export function accessEmployeeLocation(sessionId: number, exceptionReason: strin
     }
   }
   const s = getRecord(getDef('field_sessions'), sessionId, ctx)
-  const now = nowLocal().slice(0, 16)
+  const now = nowLocal()
   const withinHours = (s.status === 'Active (On Duty)' || s.status === 'SOS Emergency Active') &&
-    (!s.scheduled_start || now >= String(s.scheduled_start).slice(0, 16)) &&
-    (!s.scheduled_end || now <= String(s.scheduled_end).slice(0, 16))
+    (!s.scheduled_start || now >= dubaiTime(String(s.scheduled_start))) &&
+    (!s.scheduled_end || now <= dubaiTime(String(s.scheduled_end)))
 
   // Adversarial 7.03 (Off-hours GPS access) & Gate 10.5
   if (!withinHours) {

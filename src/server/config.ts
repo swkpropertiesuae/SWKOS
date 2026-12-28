@@ -36,7 +36,7 @@ export const config = {
   databaseUrl: env.DATABASE_URL ?? '',
   pgSchema: (env.PG_SCHEMA ?? 'swk').replace(/[^a-z0-9_]/gi, '').toLowerCase() || 'swk',
   baseUrl: env.PUBLIC_URL ?? '',
-  timezone: env.APP_TIMEZONE ?? 'Asia/Dubai',
+  timezone: 'Asia/Dubai', // fixed: every time in the OS is Dubai time
   /** Keep production database clean at first start unless STARTER_DATA=true is explicitly set. */
   starterData: bool(env.STARTER_DATA, false),
   /** Adds the catalogued Dubai off-plan launches (src/shared/offplan-launches.ts) once each at start-up. */

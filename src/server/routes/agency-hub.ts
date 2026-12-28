@@ -26,6 +26,7 @@ import {
 } from '../../shared/corporate-footer'
 import { exportStructuredDossier, type ForensicExportFormat, type StructuredForensicDoc } from '../domain/forensic-exports'
 import { idOf } from './helpers'
+import { momentOf } from '../../shared/dates'
 
 function callerBranchScope(req: FastifyRequest): number | null {
   const u = req.user
@@ -188,7 +189,7 @@ export default async function (app: FastifyInstance) {
       : []
     const slaLeads = leadRows.map(l => {
       const createdMs = new Date(l.created_at || nowIso()).getTime()
-      const respMs = l.first_response_at ? new Date(l.first_response_at).getTime() : null
+      const respMs = l.first_response_at ? momentOf(l.first_response_at).getTime() : null
       const waitMin = Number.isFinite(createdMs)
         ? Math.max(0, Math.round(((respMs ?? nowMs) - createdMs) / 60_000))
         : 0

@@ -6,7 +6,7 @@ import { ENTITIES } from '../../shared/entities'
 import { audit,getDef,SYSTEM_CTX,type Ctx } from '../engine'
 import { setSettings } from '../settings'
 import { removeStored } from '../integrations/storage'
-import { bad,nowIso } from '../util'
+import { bad,nowIso, fileStamp } from '../util'
 
 export const BUSINESS_ENTITIES: { group: string; keys: string[] }[] = [
   { group: 'Customers, CRM and sales', keys: ['parties', 'contacts', 'campaigns', 'leads', 'opportunities', 'activities', 'whatsapp_messages', 'quotations', 'contracts'] },
@@ -55,7 +55,7 @@ export async function backupBeforeReset(label = 'before-reset'): Promise<string>
     .replace(/-+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40) || 'before-reset'
-  const name = `swk-${safeLabel}-${nowIso().replace(/[:.]/g, '-').slice(0, 19)}${BACKUP_EXT}`
+  const name = `swk-${safeLabel}-${fileStamp()}${BACKUP_EXT}`
   fs.mkdirSync(dirs.backups, { recursive: true })
   const root = path.resolve(dirs.backups)
   const target = path.resolve(root, name)

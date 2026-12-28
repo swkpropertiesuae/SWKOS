@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { q, tableExists } from '../db'
 import { getDef } from '../engine'
-import { forbidden, fromCents, todayStr } from '../util'
+import { forbidden, fromCents, todayStr, addDays } from '../util'
 import { isOwnerSwkUser } from '../staff-access'
 import { OWNER_WITHDRAWAL_STATUS, ownerDecisionCounts } from '../domain/owner-approvals'
 import { einvoiceReadiness } from '../integrations/einvoice'
@@ -83,7 +83,7 @@ export default async function ownerHomeRoutes(app: FastifyInstance) {
   app.get('/api/owner/home', async (req) => {
     if (!isOwnerSwkUser(req.user)) throw forbidden('Owner Home is for the Company Owner.')
     const today = todayStr()
-    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10)
+    const weekAgo = addDays(today, -7)
     const monthStart = `${today.slice(0, 7)}-01`
     return {
       decisions: ownerDecisionItems(),
@@ -94,12 +94,12 @@ export default async function ownerHomeRoutes(app: FastifyInstance) {
         date: today,
         staff_total: safeVal(`SELECT COUNT(*) FROM employees WHERE deleted_at IS NULL AND COALESCE(status, 'Active') IN ('Active', 'Probation')`),
         staff_checked_in: safeVal(`SELECT COUNT(DISTINCT employee_id) FROM attendance WHERE att_date = ? AND deleted_at IS NULL`, today),
-        new_leads_today: safeVal(`SELECT COUNT(*) FROM leads WHERE substr(created_at, 1, 10) = ? AND deleted_at IS NULL`, today),
+        new_leads_today: safeVal(`SELECT COUNT(*) FROM leads WHERE dubai_day(created_at) = ? AND deleted_at IS NULL`, today),
         new_leads_unassigned: safeVal(`SELECT COUNT(*) FROM leads WHERE status = 'New' AND deleted_at IS NULL`),
         viewings_today: safeVal(`SELECT COUNT(*) FROM viewings WHERE substr(scheduled_at, 1, 10) = ? AND deleted_at IS NULL AND COALESCE(status, '') <> 'Cancelled'`, today),
         viewings_7d: safeVal(`SELECT COUNT(*) FROM viewings WHERE substr(scheduled_at, 1, 10) >= ? AND deleted_at IS NULL`, weekAgo),
         open_deals: safeVal(`SELECT COUNT(*) FROM jobs WHERE deleted_at IS NULL AND COALESCE(job_status, '') NOT IN ('Completed', 'Cancelled')`),
-        collected_month_aed: fromCents(safeVal(`SELECT COALESCE(SUM(amount), 0) FROM receipts WHERE deleted_at IS NULL AND status = 'Posted' AND substr(COALESCE(receipt_date, created_at), 1, 10) >= ?`, monthStart)),
+        collected_month_aed: fromCents(safeVal(`SELECT COALESCE(SUM(amount), 0) FROM receipts WHERE deleted_at IS NULL AND status = 'Posted' AND dubai_day(COALESCE(receipt_date, created_at)) >= ?`, monthStart)),
         overdue_tasks: safeVal(`SELECT COUNT(*) FROM tasks WHERE deleted_at IS NULL AND COALESCE(status, '') <> 'Done' AND due_date IS NOT NULL AND due_date < ?`, today),
       },
     }

@@ -7,6 +7,7 @@ import { fmtMoney } from '../lib/format'
 import { useVatRates } from '../lib/lookups'
 import { get } from '../lib/api'
 import { cls } from '../lib/format'
+import { dubaiDay, dubaiTime } from '@shared/dates'
 
 export type Row = Record<string, any>
 const num = (v: any) => Number(v) || 0
@@ -55,7 +56,7 @@ export function ChildEditor({ child, rows, onChange, readOnly, parent, hideColum
   const set = (i: number, patch: Row) => onChange(rows.map((r, k) => (k === i ? previewRow(child.entity, { ...r, ...patch }, vat, parent) : r)))
   const add = () => {
     const base: Row = {}
-    for (const f of cdef.fields) { if (f.default !== undefined && f.default !== null && !f.computed) base[f.name] = f.default === 'today' ? new Date().toLocaleDateString('sv-SE') : f.default === 'now' ? new Date().toLocaleString('sv-SE').slice(0, 16).replace(' ', 'T') : f.default === 'me' ? undefined : f.default }
+    for (const f of cdef.fields) { if (f.default !== undefined && f.default !== null && !f.computed) base[f.name] = f.default === 'today' ? dubaiDay() : f.default === 'now' ? dubaiTime() : f.default === 'me' ? undefined : f.default }
     if (child.entity === 'job_charges' && parent.client_id) base.party_id = parent.client_id
     if (child.entity === 'job_charges' && parent.__currency) base.currency = parent.__currency
     if (['invoice_lines', 'bill_lines', 'quotation_lines'].includes(child.entity)) base.qty = 1

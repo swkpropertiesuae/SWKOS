@@ -3,10 +3,11 @@ import { z } from 'zod'
 import { q, tx, inDemo } from '../db'
 import { getDef, listRecords, assertCan, createRecord, patchRecord, getRecord, can, SYSTEM_CTX } from '../engine'
 import { idOf } from './helpers'
-import { bad, forbidden, notFound, nowIso } from '../util'
+import { bad, forbidden, notFound, nowIso, nowLocal } from '../util'
 import { notify } from '../notify'
 import { eligibleForActivity } from '../domain/enterprise'
 import { isAdminSwkUser, isOwnerSwkUser } from '../staff-access'
+import { momentOf } from '../../shared/dates'
 
 function isQueueManager(user: any): boolean {
   if (!user || user.party_id) return false
@@ -44,7 +45,7 @@ export default async function (app: FastifyInstance) {
       const tasks = q.val<number>(`SELECT COUNT(*) FROM tasks WHERE assignee_id = ? AND status NOT IN ('Done','Cancelled') AND deleted_at IS NULL`, u.id) ?? 0
       const points = assigned.reduce((n, i) => n + (i.complexity || 1), 0) + jobs * 2 + tasks
       const capacity = u.work_capacity_points || 40
-      return { id: u.id, name: u.name, department_id: u.department_id, work_capacity_points: u.work_capacity_points, work_items: assigned.length, jobs, tasks, overdue: assigned.filter(i => i.due_at && i.due_at < nowIso() && !i.paused_at).length, points, capacity, utilization: Math.round(points / capacity * 100) }
+      return { id: u.id, name: u.name, department_id: u.department_id, work_capacity_points: u.work_capacity_points, work_items: assigned.length, jobs, tasks, overdue: assigned.filter(i => i.due_at && i.due_at < nowLocal() && !i.paused_at).length, points, capacity, utilization: Math.round(points / capacity * 100) }
     })
     const departments = can(req.user, 'masters', 'view')
       ? q.all(`SELECT id, name FROM departments WHERE deleted_at IS NULL AND active = 1`)
@@ -69,7 +70,7 @@ export default async function (app: FastifyInstance) {
       else if (r.paused_at && b.status !== 'Waiting') {
         patch.paused_at = null
         if (r.due_at) {
-          const dueMs = Date.parse(String(r.due_at))
+          const dueMs = momentOf(String(r.due_at)).getTime()
           const pausedMs = Date.parse(String(r.paused_at))
           if (Number.isFinite(dueMs) && Number.isFinite(pausedMs)) {
             patch.due_at = new Date(dueMs + Math.max(0, Date.now() - pausedMs)).toISOString()

@@ -19,6 +19,7 @@ import { get, post, put } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
 import { fmtAed, MetricTile, PageHeader, StatusPill } from '../../components/os/UiKit'
+import { dubaiDay, dubaiTime } from '@shared/dates'
 
 type LeadRow = {
   id: number
@@ -126,7 +127,7 @@ export default function CrmHubPage() {
   })
 
   const leads = leadsQ.data?.rows ?? []
-  const todayDubai = useMemo(() => new Date(Date.now() + 4 * 3600_000).toISOString().slice(0, 10), [])
+  const todayDubai = useMemo(() => dubaiDay(), [])
 
   const stats = useMemo(() => {
     let todayCount = 0
@@ -134,7 +135,7 @@ export default function CrmHubPage() {
     let cancelled = 0
     let newFu = 0
     for (const l of leads) {
-      if (String(l.created_at || '').slice(0, 10) === todayDubai) todayCount++
+      if (l.created_at && dubaiTime(l.created_at).slice(0, 10) === todayDubai) todayCount++
       const cat = leadCategory(l.status)
       if (cat === 'ONGOING') ongoing++
       else if (cat === 'CANCELLED_LOST') cancelled++

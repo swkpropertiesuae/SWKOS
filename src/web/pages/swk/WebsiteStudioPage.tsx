@@ -42,6 +42,7 @@ import { safeExternalUrl } from '../../lib/format'
 import { useToast } from '../../lib/toast'
 import { useMeta } from '../../lib/meta'
 import { websiteImage, WEBSITE_URL } from '@shared/entities/website'
+import { dubaiDay } from '@shared/dates'
 
 type Listing = { id: number; version: number; reference: string; slug: string; title: string; purpose: string; status: string; property_type: string; published: boolean; hot_offer: boolean; badge?: string | null; community: string; building?: string; developer?: string; price_aed: number; bedrooms?: number; bathrooms?: number; area_sqft?: number; image_url?: string; video_url?: string; virtual_tour_url?: string; model_3d_url?: string }
 type Promo = { id: number; version: number; title: string; eyebrow?: string; tab: string; active: boolean; price_guide?: string; plan_highlight?: string; image?: string; href?: string; community?: string }
@@ -197,7 +198,7 @@ export default function WebsiteStudioPage() {
     title: '',
     channel: 'Instagram',
     status: 'Scheduled',
-    publish_date: new Date().toISOString().slice(0, 10),
+    publish_date: dubaiDay(),
     target_url: 'https://www.swkpropertiesuae.com/off-plan',
     offer_highlight: '',
     caption: '',

@@ -19,6 +19,8 @@ import { AuthImg } from '../AuthMedia'
 import { CustomSelect } from '../CustomSelect'
 import { LiveMap, type LiveMapMarker } from '../LiveMap'
 import { MapPinPicker } from '../MapPinPicker'
+import { fmtIsoStamp } from '../../lib/format'
+import { dubaiDay } from '@shared/dates'
 
 const aed = (n: unknown) => {
   const v = Number(n || 0)
@@ -37,7 +39,7 @@ export function ShabibForensicVisitsTab() {
 
   const [form, setForm] = useState({
     report_type: 'Viewing',
-    visit_date: new Date().toISOString().slice(0, 10),
+    visit_date: dubaiDay(),
     community: '',
     building_or_project: '',
     unit_no: '',
@@ -477,7 +479,7 @@ export function ShabibForensicVisitsTab() {
               <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
                 {r.verified_by_name ? (
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
-                    <ShieldCheck size={14} /> Reviewed by <b>{r.verified_by_name}</b> ({String(r.verified_at || '').slice(0, 16)})
+                    <ShieldCheck size={14} /> Reviewed by <b>{r.verified_by_name}</b> ({fmtIsoStamp(r.verified_at)})
                     {r.verification_notes ? ` — "${r.verification_notes}"` : ''}
                   </span>
                 ) : (

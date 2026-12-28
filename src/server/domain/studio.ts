@@ -46,7 +46,7 @@ export const studioDocumentHooks: Hooks = {
       if (rec.status !== 'Issued' && rec.status !== 'Cancelled') throw bad('An issued document can only be cancelled')
     }
     if (old?.status === 'Cancelled' && rec.status !== 'Cancelled' && !ctx.system) throw bad('A cancelled document cannot be reopened. Duplicate it instead.')
-    if (rec.status === 'Issued' && old?.status !== 'Issued') rec.issued_at = nowIso().slice(0, 16)
+    if (rec.status === 'Issued' && old?.status !== 'Issued') rec.issued_at = nowIso()
   },
   beforeDelete({ rec, ctx }) {
     if (rec.status === 'Issued' && !ctx.system) throw bad('An issued document cannot be deleted. Mark it Cancelled instead.')

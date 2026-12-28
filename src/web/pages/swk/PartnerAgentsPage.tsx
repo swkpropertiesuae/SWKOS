@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ExternalLink, Pause, Play, Wallet, X } from 'lucide-react'
 import { get, post } from '../../lib/api'
 import { ErrorBox, Loading } from '../../ui/kit'
+import { fmtDate } from '../../lib/format'
 
 /**
  * Partner agencies (A2A) and referral partners: approve applications, follow referrals and record payouts.
@@ -93,7 +94,7 @@ export default function PartnerAgentsPage() {
                     <tr key={r.id} className="border-t border-[var(--bw-border,rgba(0,0,0,0.06))]">
                       <td className="p-1.5">{r.lead_id ? <a href={`/e/leads/${r.lead_id}`}>{r.lead_no ?? `#${r.lead_id}`}</a> : '—'}</td>
                       <td className="p-1.5">{r.client_name ?? r.client_first_name}</td><td className="p-1.5">{r.department}</td><td className="p-1.5">{r.stage ?? 'New'}</td>
-                      <td className="p-1.5">{r.budget_aed ? aed(r.budget_aed) : '—'}</td><td className="p-1.5">{String(r.created_at).slice(0, 10)}</td>
+                      <td className="p-1.5">{r.budget_aed ? aed(r.budget_aed) : '—'}</td><td className="p-1.5">{fmtDate(r.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -116,7 +117,7 @@ export default function PartnerAgentsPage() {
                 <tbody>
                   {(detail.data?.payouts ?? []).map((x: any) => (
                     <tr key={x.id} className="border-t border-[var(--bw-border,rgba(0,0,0,0.06))]">
-                      <td className="p-1.5">{aed(x.amount_aed)}</td><td className="p-1.5">{x.status}</td><td className="p-1.5">{x.reference ?? '—'}</td><td className="p-1.5">{String(x.created_at).slice(0, 10)}</td>
+                      <td className="p-1.5">{aed(x.amount_aed)}</td><td className="p-1.5">{x.status}</td><td className="p-1.5">{x.reference ?? '—'}</td><td className="p-1.5">{fmtDate(x.created_at)}</td>
                       <td className="p-1.5">{x.status !== 'Paid' ? <button type="button" className="btn btn-outline" disabled={busy} onClick={() => { const ref = prompt('Payment reference (bank transfer no.)') ?? undefined; void act(() => post(`/api/partners/payouts/${x.id}/paid`, { reference: ref })) }}>Mark paid</button> : null}</td>
                     </tr>
                   ))}

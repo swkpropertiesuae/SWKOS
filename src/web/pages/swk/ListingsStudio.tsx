@@ -27,6 +27,7 @@ import { CatalogMarketingKit } from '../../components/CatalogMarketingKit'
 import { Card,CHART,EmptyState,ModuleHeader,Pill,ProgressRing,Reveal,RevealItem,Segmented,StatTile,SWK,aed,num } from '../../swk/ui'
 import { communityByName,type Community } from '../../swk/uae'
 import { copyText,daysBetween,Drawer,hash,parseDate,SearchField,SelectField,useToasts } from './kit3/parts'
+import { dubaiDay, dubaiTime, momentOf } from '@shared/dates'
 
 type Row = Record<string, any>
 type List = { rows: Row[]; total: number }
@@ -64,7 +65,7 @@ function photoFor(p: Row) {
 function scoreListing(p: Row, community: Community | undefined, mandate: Row | undefined, today: Date) {
   const media = normalizeMediaList(p.media).filter(m => m.kind === 'photo').length
   const desc = String(p.description ?? '').trim().length
-  const permitState = permitStatus(p.rera_permit_no, p.permit_expiry, today.toISOString().slice(0, 10))
+  const permitState = permitStatus(p.rera_permit_no, p.permit_expiry, dubaiTime(today).slice(0, 10))
   const permit = permitUsable(permitState)
   const deed = !!(p.title_deed_no || p.makani) || !!p.is_off_plan
   const price = Number(p.price || p.rent_annual || 0), area = Number(p.area_sqft || 0)
@@ -92,7 +93,7 @@ function useListings() {
   const units = useQuery({ queryKey: ['swk-ls', 'units'], queryFn: () => get<List>('/api/e/units', { pageSize: 500 }) })
   const mandates = useQuery({ queryKey: ['swk-ls', 'mandates'], queryFn: () => get<List>('/api/e/mandates', { pageSize: 500 }) })
   const leads = useQuery({ queryKey: ['swk-ls', 'leads'], queryFn: () => get<List>('/api/e/leads', { pageSize: 500 }) })
-  const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }, [])
+  const today = useMemo(() => momentOf(dubaiDay()), [])
   const listings = useMemo<Listing[]>(() => (props.data?.rows ?? []).map(p => {
     const community = communityByName(p.community_id && isNaN(Number(p.community_id)) ? p.community_id : `${p.title ?? ''}`) ?? communityByName(p.address) ?? communityByName(p.sub_community)
     const ms = (mandates.data?.rows ?? []).filter(m => m.property_id === p.id)

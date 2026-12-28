@@ -15,6 +15,7 @@ import { LiveMap, type LiveMapMarker } from '../../components/LiveMap'
 import { SimpleInventoryWizard } from '../../components/SimpleInventoryWizard'
 import { websiteOutcome } from '../../components/WebsiteDirectPublishButton'
 import { ErrorBox, useDialogs } from '../../ui/kit'
+import { dubaiDay } from '@shared/dates'
 
 interface PortalListing {
   id: number
@@ -736,7 +737,7 @@ function BayutDetailModal({
   const [photoIdx, setPhotoIdx] = useState(0)
   const [photoUrl, setPhotoUrl] = useState('')
   const [uploading, setUploading] = useState(false)
-  const [fuDate, setFuDate] = useState(l.followup_date || new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10))
+  const [fuDate, setFuDate] = useState(l.followup_date || dubaiDay(2))
   const [fuNote, setFuNote] = useState('')
   const [savingFu, setSavingFu] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)

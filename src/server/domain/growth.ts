@@ -1,8 +1,9 @@
 import { q } from '../db'
-import { bad,nowIso,todayStr } from '../util'
+import { bad,nowIso,todayStr, dayStartIso } from '../util'
 import { notify,notifyLeadership } from '../notify'
 import { getSetting } from '../settings'
 import type { Hooks } from '../hooks'
+import { momentOf } from '../../shared/dates'
 
 const num = (v: any) => Number(v) || 0
 const minutes = (key: string, fallback: number) => (num(getSetting(key)) > 0 ? num(getSetting(key)) : fallback)
@@ -83,7 +84,7 @@ export function sweepLeadSla() {
   let warned = 0, pooled = 0
   const open = q.all(`SELECT id, lead_no, company, owner_id, sla_due_at, created_at FROM leads WHERE deleted_at IS NULL AND status = 'New' AND first_response_at IS NULL AND COALESCE(in_pool, 0) = 0 AND sla_due_at IS NOT NULL AND sla_due_at < ?`, now)
   for (const l of open) {
-    const overdueMin = (Date.now() - new Date(l.sla_due_at).getTime()) / 60_000
+    const overdueMin = (Date.now() - momentOf(l.sla_due_at).getTime()) / 60_000
     if (overdueMin >= poolAfter) {
       q.run(`UPDATE leads SET owner_id = NULL, in_pool = 1, routed_by = 'Returned to pool: no response' WHERE id = ?`, l.id)
       q.run(`INSERT INTO comments(entity, record_id, user_id, body, created_at) VALUES ('leads', ?, (SELECT MIN(id) FROM users), ?, ?)`, l.id, 'No first response in time. Returned to the lead pool.', now)
@@ -250,13 +251,14 @@ export function leaderboard(month: string) {
   const nextYr = mo === 12 ? yr + 1 : yr
   const nextMo = mo === 12 ? 1 : mo + 1
   const from = `${month}-01`, to = `${String(nextYr).padStart(4, '0')}-${String(nextMo).padStart(2, '0')}-01`
+  const fromAt = dayStartIso(from), toAt = dayStartIso(to) // created_at and updated_at are UTC stamps
   const users = q.all<{ id: number; name: string }>(`SELECT id, name FROM users WHERE active = 1 AND deleted_at IS NULL AND party_id IS NULL ORDER BY name`)
   const group = (sql: string, ...a: any[]) => new Map(q.all<{ k: number; n: number }>(sql, ...a).map(r => [r.k, r.n]))
-  const converted = group(`SELECT owner_id k, COUNT(*) n FROM leads WHERE deleted_at IS NULL AND status = 'Converted' AND updated_at >= ? AND updated_at < ? GROUP BY owner_id`, from, to)
-  const newLeads = group(`SELECT owner_id k, COUNT(*) n FROM leads WHERE deleted_at IS NULL AND created_at >= ? AND created_at < ? GROUP BY owner_id`, from, to)
+  const converted = group(`SELECT owner_id k, COUNT(*) n FROM leads WHERE deleted_at IS NULL AND status = 'Converted' AND updated_at >= ? AND updated_at < ? GROUP BY owner_id`, fromAt, toAt)
+  const newLeads = group(`SELECT owner_id k, COUNT(*) n FROM leads WHERE deleted_at IS NULL AND created_at >= ? AND created_at < ? GROUP BY owner_id`, fromAt, toAt)
   const calls = group(`SELECT owner_id k, COUNT(*) n FROM activities WHERE deleted_at IS NULL AND type = 'Call' AND status = 'Done' AND start_at >= ? AND start_at < ? GROUP BY owner_id`, from, to)
-  const wonN = group(`SELECT owner_id k, COUNT(*) n FROM opportunities WHERE deleted_at IS NULL AND stage = 'Won' AND updated_at >= ? AND updated_at < ? GROUP BY owner_id`, from, to)
-  const wonV = group(`SELECT owner_id k, COALESCE(SUM(value),0) n FROM opportunities WHERE deleted_at IS NULL AND stage = 'Won' AND updated_at >= ? AND updated_at < ? GROUP BY owner_id`, from, to)
+  const wonN = group(`SELECT owner_id k, COUNT(*) n FROM opportunities WHERE deleted_at IS NULL AND stage = 'Won' AND updated_at >= ? AND updated_at < ? GROUP BY owner_id`, fromAt, toAt)
+  const wonV = group(`SELECT owner_id k, COALESCE(SUM(value),0) n FROM opportunities WHERE deleted_at IS NULL AND stage = 'Won' AND updated_at >= ? AND updated_at < ? GROUP BY owner_id`, fromAt, toAt)
   const targets = q.all(`SELECT user_id, metric, target FROM agent_targets WHERE period = ? AND deleted_at IS NULL`, month)
   const metric = (id: number): Record<string, number> => ({ 'Leads converted': converted.get(id) ?? 0, 'Calls logged': calls.get(id) ?? 0, 'Deals won': wonN.get(id) ?? 0, 'Won value (AED)': Math.round((wonV.get(id) ?? 0) / 100), 'Viewings held': 0 })
   const viewings = group(`SELECT e.user_id k, COUNT(*) n FROM viewings v JOIN agents a ON a.id = v.agent_id JOIN employees e ON e.id = a.employee_id WHERE v.deleted_at IS NULL AND v.status = 'Completed' AND v.scheduled_at >= ? AND v.scheduled_at < ? GROUP BY e.user_id`, from, to)

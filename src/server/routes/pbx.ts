@@ -9,7 +9,7 @@ import { q, tx } from '../db'
 import { audit, can, getDef } from '../engine'
 import { liveBus, liveScope } from '../notify'
 import { encryptSecret, getSetting, setSettings } from '../settings'
-import { bad, conflict, forbidden, HttpError, notFound, nowIso, safeJson } from '../util'
+import { bad, conflict, forbidden, HttpError, notFound, nowIso, safeJson, dayStartIso, todayStr } from '../util'
 import { escapeLike, idOf, safePublicBaseUrl } from './helpers'
 import {
   fetchPbxWidgetAsset,
@@ -671,7 +671,7 @@ export default async function (app: FastifyInstance) {
       ) ?? 0,
     )
 
-    const todayPrefix = new Date().toISOString().slice(0, 10)
+    const dayStart = dayStartIso(todayStr())
     const myExt = q.get<any>(
       `SELECT * FROM pbx_extensions WHERE user_id = ? AND active = 1`,
       uid,
@@ -680,19 +680,19 @@ export default async function (app: FastifyInstance) {
       canManageVault
         ? q.val<number>(
             `SELECT COUNT(*) FROM pbx_calls WHERE direction = 'in' AND lower(disposition) IN ('cancel','no answer','busy','failed') AND started_at >= ?`,
-            todayPrefix,
+            dayStart,
           ) ?? 0
         : q.val<number>(
             `SELECT COUNT(*) FROM pbx_calls WHERE direction = 'in' AND (user_id = ? OR internal_ext = ?) AND lower(disposition) IN ('cancel','no answer','busy','failed') AND started_at >= ?`,
             uid,
             myExt?.extension_no || '__none__',
-            todayPrefix,
+            dayStart,
           ) ?? 0,
     )
     const smsToday = Number(
       canManageVault
-        ? q.val<number>(`SELECT COUNT(*) FROM pbx_sms WHERE created_at >= ?`, todayPrefix) ?? 0
-        : q.val<number>(`SELECT COUNT(*) FROM pbx_sms WHERE is_vault_masked = 0 AND (user_id = ? OR user_id IS NULL) AND created_at >= ?`, uid, todayPrefix) ?? 0,
+        ? q.val<number>(`SELECT COUNT(*) FROM pbx_sms WHERE created_at >= ?`, dayStart) ?? 0
+        : q.val<number>(`SELECT COUNT(*) FROM pbx_sms WHERE is_vault_masked = 0 AND (user_id = ? OR user_id IS NULL) AND created_at >= ?`, uid, dayStart) ?? 0,
     )
 
     let waThreads = 0

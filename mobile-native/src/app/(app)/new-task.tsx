@@ -9,18 +9,13 @@ import { Icon } from '@/components/icon';
 import { Avatar, Button, Card, Chip, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api, uploadAttachments, type PickedMobileFile } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { dubaiDay } from '@/lib/dates';
 import { todayDubai } from '@/lib/format';
 import { radius, space, useTheme } from '@/lib/theme';
 import { useApi } from '@/lib/use-api';
 import type { AssignableStaffMember, TaskPriority } from '@/lib/types';
 
 const PRIORITIES: TaskPriority[] = ['Critical', 'High', 'Normal', 'Low'];
-
-function addDays(n: number) {
-  const d = new Date(`${todayDubai()}T12:00:00`);
-  d.setDate(d.getDate() + n);
-  return d.toISOString().slice(0, 10);
-}
 
 function fmtBytes(n?: number | null): string {
   if (!n || n <= 0) return '';
@@ -56,9 +51,9 @@ export default function NewTask() {
 
   const dueOptions: [string, string][] = [
     ['Today', todayDubai()],
-    ['Tomorrow', addDays(1)],
-    ['In 3 days', addDays(3)],
-    ['Next week', addDays(7)],
+    ['Tomorrow', dubaiDay(1)],
+    ['In 3 days', dubaiDay(3)],
+    ['Next week', dubaiDay(7)],
   ];
 
   const pickFiles = async () => {

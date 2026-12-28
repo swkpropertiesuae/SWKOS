@@ -7,7 +7,8 @@ import { get,post } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
 import { PageHeader,Loading,ErrorBox,Empty } from '../ui/kit'
-import { cls } from '../lib/format'
+import { cls, fmtIsoStamp } from '../lib/format'
+import { dubaiTime } from '@shared/dates'
 
 export function WhatsAppPage() {
   const { can } = useMeta()
@@ -35,7 +36,7 @@ export function WhatsAppPage() {
           {th.data.threads.length === 0 && <Empty title="No conversations yet" hint="Messages will appear here as soon as customers write in." />}
           {th.data.threads.map((t: any) => (
             <button key={t.wa_id} className={cls('w-full text-start px-3 py-2.5 border-0 border-b border-line cursor-pointer block', sel === t.wa_id ? 'bg-mint' : 'bg-transparent hover:bg-soft')} disabled={busy} onClick={() => choose(t.wa_id)}>
-              <div className="flex items-center gap-2"><b className="text-[14px] flex-1 truncate">{t.name || '+' + t.wa_id}</b><span className="text-[11px] text-muted">{t.at?.slice(5, 16).replace('T', ' ')}</span></div>
+              <div className="flex items-center gap-2"><b className="text-[14px] flex-1 truncate">{t.name || '+' + t.wa_id}</b><span className="text-[11px] text-muted">{fmtIsoStamp(t.at)}</span></div>
               <div className="text-[12.5px] text-muted truncate">{t.direction === 'out' ? '✓ ' : ''}{t.last}</div>
             </button>))}
         </div>
@@ -43,7 +44,7 @@ export function WhatsAppPage() {
           {sel ? <>
             <div className="px-4 py-2.5 border-b border-line font-display font-bold">{cur?.name || '+' + sel} <span className="text-xs text-muted font-normal">+{sel}{cur?.party ? ' · ' + cur.party : ''}</span></div>
             <div className="flex-1 overflow-auto p-4 grid gap-2 content-start bg-soft max-h-[56vh]">
-              {msgs.error ? <ErrorBox error={msgs.error} onRetry={() => void msgs.refetch()} /> : (msgs.data ?? []).map((m: any) => <div key={m.id} className={cls('max-w-[78%] rounded-2xl px-3.5 py-2 text-[14px] whitespace-pre-wrap', m.direction === 'out' ? 'justify-self-end bg-[#d7f5e3] border border-[#dbe8f1]' : 'bg-card border border-line')}>{m.body}<div className="text-[10.5px] text-muted mt-1 flex gap-2 justify-end">{m.origin && m.origin !== 'customer' && m.origin !== 'unknown' && <span>{m.origin}</span>}<span>{m.at?.slice(11, 16)}</span>{m.direction === 'out' && <span className={m.status === 'failed' ? 'text-[#b4232f]' : ''}>{m.status}</span>}</div>{m.error && <div className="text-[11px] text-[#b4232f]">{m.error}</div>}</div>)}
+              {msgs.error ? <ErrorBox error={msgs.error} onRetry={() => void msgs.refetch()} /> : (msgs.data ?? []).map((m: any) => <div key={m.id} className={cls('max-w-[78%] rounded-2xl px-3.5 py-2 text-[14px] whitespace-pre-wrap', m.direction === 'out' ? 'justify-self-end bg-[#d7f5e3] border border-[#dbe8f1]' : 'bg-card border border-line')}>{m.body}<div className="text-[10.5px] text-muted mt-1 flex gap-2 justify-end">{m.origin && m.origin !== 'customer' && m.origin !== 'unknown' && <span>{m.origin}</span>}<span>{m.at && dubaiTime(m.at).slice(11, 16)}</span>{m.direction === 'out' && <span className={m.status === 'failed' ? 'text-[#b4232f]' : ''}>{m.status}</span>}</div>{m.error && <div className="text-[11px] text-[#b4232f]">{m.error}</div>}</div>)}
               <div ref={end} />
             </div>
             <form className="p-3 border-t border-line" onSubmit={e => { e.preventDefault(); void send() }}><textarea className="textarea" aria-label="WhatsApp message" rows={3} maxLength={4096} disabled={busy} placeholder="Type a message…" value={text} onChange={e => setText(e.target.value)} /><AIWriting key={sel} value={text} onChange={setText} module="crm" label="WhatsApp message" kind="whatsapp" maxLength={4096} disabled={busy} /><button className="btn green" disabled={busy || !th.data.configured || !text.trim()}><Send /> Send</button></form>

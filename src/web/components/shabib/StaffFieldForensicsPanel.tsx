@@ -25,6 +25,7 @@ import { AttachmentChips, FormAttachmentField } from '../FormAttachmentField'
 import { TaskFollowUpDrawer, followUpStageBadgeClass } from '../TaskFollowUpDrawer'
 import { LiveMap, type LiveMapMarker } from '../LiveMap'
 import { MapPinPicker } from '../MapPinPicker'
+import { dubaiDay } from '@shared/dates'
 
 export function StaffFieldForensicsPanel() {
   const qc = useQueryClient()
@@ -37,7 +38,7 @@ export function StaffFieldForensicsPanel() {
   const [activeTask, setActiveTask] = useState<{ id: number; title: string } | null>(null)
   const [f, setF] = useState({
     report_type: 'Viewing',
-    visit_date: new Date().toISOString().slice(0, 10),
+    visit_date: dubaiDay(),
     community: '',
     building_or_project: '',
     unit_no: '',

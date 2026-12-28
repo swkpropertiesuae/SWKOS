@@ -4,6 +4,8 @@ import { ArrowLeft, ExternalLink, Loader2, Lock, MessageCircle, PhoneCall, Plus,
 import { Link } from 'react-router-dom'
 import { get, post } from '../../lib/api'
 import { useToast } from '../../lib/toast'
+import { fmtIsoStamp } from '../../lib/format'
+import { dubaiTime } from '@shared/dates'
 
 const EmailPage = lazy(() => import('../EmailPage'))
 const PhonePage = lazy(() => import('../swk/PhonePage'))
@@ -129,7 +131,7 @@ export function InsideWhatsAppPanel({
                   <span className="truncate text-[14.5px] font-semibold text-[#1d2932] dark:text-[#f1f3f5]">
                     {t.name || (isVault ? `Vault Lead ${String(t.wa_id).slice(6)}` : '+' + t.wa_id)}
                   </span>
-                  <span className="ml-auto shrink-0 text-[11px] text-[#6B7280]">{t.at?.slice(5, 16).replace('T', ' ')}</span>
+                  <span className="ml-auto shrink-0 text-[11px] text-[#6B7280]">{fmtIsoStamp(t.at)}</span>
                 </div>
                 <div className="mt-0.5 truncate text-[12.5px] text-[#6B7280] dark:text-[#5fbaef]">
                   {t.direction === 'out' ? '✓ ' : ''}{t.last}
@@ -199,7 +201,7 @@ export function InsideWhatsAppPanel({
                   >
                     {m.body}
                     <div className="mt-1 flex justify-end gap-2 text-[10.5px] text-[#6B7280]">
-                      <span>{m.at?.slice(11, 16)}</span>
+                      <span>{m.at && dubaiTime(m.at).slice(11, 16)}</span>
                       {m.direction === 'out' && <span className={m.status === 'failed' ? 'text-rose-600 font-semibold' : ''}>{m.status}</span>}
                     </div>
                   </div>

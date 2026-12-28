@@ -10,6 +10,7 @@ import { ACTIONS } from '@shared/types'
 import { CustomSelect } from '../components/CustomSelect'
 import { OfficeWifi } from '../components/OfficeWifi'
 import { isAdminSwkUser, isOwnerSwkUser } from '@shared/access'
+import { dubaiDay } from '@shared/dates'
 
 export function RolesPage() {
   const { meta } = useMeta(); const qc = useQueryClient(); const toast = useToast(); const dlg = useDialogs()
@@ -184,7 +185,7 @@ export function BackupPage() {
   const downloadMasterExcel = async () => {
     setDlExcel(true)
     try {
-      const today = new Date().toISOString().slice(0, 10)
+      const today = dubaiDay()
       await downloadAuthFile('/api/admin/excel/master.xlsx', `SWK-OS-Master-All-Data-${today}.xlsx`)
       toast.ok('Master Excel workbook (.xlsx) downloaded')
     } catch (e: any) {

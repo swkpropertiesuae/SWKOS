@@ -354,7 +354,7 @@ export function availableUnits(qs: StockQuery, boss: boolean) {
   if (/^\d+$/.test(qs.project ?? '')) { where.push(`p.id = ?`); args.push(Number(qs.project)) }
   const total = Number(q.val(`SELECT COUNT(*) ${from} WHERE ${where.join(' AND ')}`, ...args) ?? 0)
   const price = `COALESCE(NULLIF(CASE WHEN ${SALE} = 'Rent' THEN u.rent_annual ELSE u.sale_price END, 0), ${qs.sort === 'price_desc' ? 0 : 9e15})`
-  const order = qs.sort === 'price' ? `${price}, u.id` : qs.sort === 'price_desc' ? `${price} DESC, u.id` : `COALESCE(l.received_date, substr(u.updated_at, 1, 10)) DESC, p.id, LENGTH(u.unit_no), u.unit_no, u.id`
+  const order = qs.sort === 'price' ? `${price}, u.id` : qs.sort === 'price_desc' ? `${price} DESC, u.id` : `COALESCE(l.received_date, dubai_day(u.updated_at)) DESC, p.id, LENGTH(u.unit_no), u.unit_no, u.id`
   const offset = Math.max(0, Math.min(100_000, Number(qs.offset) || 0))
   const rows = q.all<any>(`SELECT u.id, u.unit_no, u.unit_type, u.status, u.bedrooms, u.area_sqft, u.sale_price, u.rent_annual, u.service_charge_annual, u.floor_no, u.view, u.furnishing, u.parking_slots, u.list_details_json, ${boss ? 'u.list_private_json,' : ''} u.property_id, u.updated_at,
     COALESCE(NULLIF(p.project_name, ''), p.title) AS project, p.sub_community, l.source_name, l.received_date, ${SALE} AS offered ${from} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT 60 OFFSET ${offset}`, ...args)

@@ -5,6 +5,7 @@ import { Linking, Platform, RefreshControl, ScrollView, View } from 'react-nativ
 
 import { Button, Card, ErrorNote, Header, Pill, Screen, Txt } from '@/components/ui';
 import { getActiveApiBaseUrl } from '@/lib/config';
+import { dayOf, dayShort } from '@/lib/format';
 import { space, useTheme } from '@/lib/theme';
 
 interface SwkReleaseManifest {
@@ -28,10 +29,7 @@ function formatSize(bytes?: number | null): string {
 
 function formatDate(iso?: string | null): string {
   if (!iso) return 'Current Production Build';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  return Number.isNaN(Date.parse(iso)) ? iso : `${dayShort(iso)} ${dayOf(iso).slice(0, 4)}`;
 }
 
 function currentBuildNumber(): number {

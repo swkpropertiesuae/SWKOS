@@ -4,6 +4,7 @@ import zlib from 'node:zlib'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { config,dirs,ensureDirs } from './config'
 import { PgConn } from './pgbridge'
+import { dubaiTime } from '../shared/dates'
 
 ensureDirs()
 
@@ -17,6 +18,8 @@ export function openDatabase(file: string): Database.Database {
   d.pragma('synchronous = NORMAL')
   d.pragma('foreign_keys = ON')
   d.pragma('busy_timeout = 5000')
+  // The Dubai day of a stored time, for SQL. PostgreSQL has the same function (PG_COMPAT in schema.ts).
+  d.function('dubai_day', { deterministic: true }, (v: unknown) => (v ? dubaiTime(String(v)).slice(0, 10) : null))
   return d
 }
 

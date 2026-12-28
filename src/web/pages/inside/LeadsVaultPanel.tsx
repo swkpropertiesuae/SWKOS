@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { del, get, patch, post, put } from '../../lib/api'
 import { useToast } from '../../lib/toast'
+import { momentOf } from '@shared/dates'
 
 const CATEGORIES = ['Buyer', 'Seller', 'Tenant', 'Landlord', 'Investor', 'Developer', 'VIP Referral'] as const
 const STATUSES = ['In Vault', 'Shared', 'Contacted', 'Qualified', 'Viewing', 'Negotiation', 'Closed Won', 'Closed Lost', 'On Hold'] as const
@@ -100,7 +101,7 @@ function fmtTime(iso: string | null | undefined): string {
       hour: '2-digit',
       minute: '2-digit',
       hour12: true,
-    }).format(new Date(iso))
+    }).format(momentOf(iso))
   } catch {
     return iso.slice(0, 16)
   }

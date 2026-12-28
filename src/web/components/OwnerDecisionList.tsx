@@ -5,6 +5,7 @@ import { Check, ExternalLink, X } from 'lucide-react'
 import { post } from '../lib/api'
 import { useToast } from '../lib/toast'
 import { Modal } from '../ui/kit'
+import { dubaiDay, dubaiTime } from '@shared/dates'
 
 export interface OwnerDecisionItem {
   kind: 'seal' | 'withdrawal' | 'delete' | 'admin_decision' | 'master_log'
@@ -43,9 +44,8 @@ const APPROVE_MEANS: Record<OwnerDecisionItem['kind'], string> = {
 
 const when = (iso: string | null) => {
   if (!iso) return ''
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  const days = Math.floor((Date.now() - d.getTime()) / 86400000)
+  const days = (Date.parse(dubaiDay()) - Date.parse(dubaiTime(iso).slice(0, 10))) / 86400000
+  if (Number.isNaN(days)) return ''
   return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`
 }
 

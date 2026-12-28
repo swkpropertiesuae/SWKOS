@@ -1,3 +1,4 @@
+import { dubaiTime, showDates } from './dates';
 import { aed } from './format';
 
 export interface RecordField {
@@ -26,7 +27,7 @@ export function fieldText(f: RecordField, r: OsRecord): string {
   if (f.type === 'money') return typeof v === 'number' ? aed(v) : String(v);
   if (f.type === 'percent') return `${String(v)}%`;
   if (f.type === 'bool') return v ? 'Yes' : 'No';
-  if (f.type === 'datetime') return String(v).slice(0, 16).replace('T', ' ');
+  if (f.type === 'datetime') return showDates(dubaiTime(String(v)));
   if (Array.isArray(v)) return v.join(', ');
   return typeof v === 'object' ? '' : String(v);
 }

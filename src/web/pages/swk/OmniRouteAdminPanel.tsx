@@ -25,7 +25,7 @@ import {
 } from 'lucide-react'
 import { isAdminSwkUser, isOwnerSwkUser } from '@shared/access'
 import { api, del, get, post } from '../../lib/api'
-import { cls } from '../../lib/format'
+import { cls, fmtIsoStamp } from '../../lib/format'
 import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
 import { Badge, ErrorBox, Loading, Modal, useDialogs } from '../../ui/kit'
@@ -738,7 +738,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
                         </span>
                         {lastOkAt && (
                           <span>
-                            Last OK: <span className="text-ink">{lastOkAt.replace('T', ' ').slice(0, 19)}</span>
+                            Last OK: <span className="text-ink">{fmtIsoStamp(lastOkAt)}</span>
                           </span>
                         )}
                         <span className="truncate max-w-[340px]" title={route.base_url}>
@@ -933,7 +933,7 @@ export function OmniRouteAdminPanel({ compact = false }: { compact?: boolean }) 
                         )}
                       </td>
                       <td className="num">{u.token_count.toLocaleString()}</td>
-                      <td className="text-[12px] text-muted">{u.updated_at?.replace('T', ' ').slice(0, 19)}</td>
+                      <td className="text-[12px] text-muted">{fmtIsoStamp(u.updated_at)}</td>
                     </tr>
                   )
                 })}

@@ -109,7 +109,7 @@ export default async function (app: FastifyInstance) {
     return {
       enabled: !!getSetting('voice_enabled'), secret_set: !!getSetting('voice_secret'), ai_configured: aiConfigured(), agent: agent ? { id: agent.id, name: agent.name, active: !!agent.active } : null,
       transfer_configured: !!String(getSetting('voice_transfer_number') || '').trim(), greeting: greeting(),
-      calls_today: q.val<number>(`SELECT COUNT(*) FROM voice_calls WHERE deleted_at IS NULL AND substr(started_at,1,10) = ?`, today) ?? 0,
+      calls_today: q.val<number>(`SELECT COUNT(*) FROM voice_calls WHERE deleted_at IS NULL AND dubai_day(started_at) = ?`, today) ?? 0,
       ready: voiceConfigured() && !!agent?.active && aiConfigured(),
     }
   })

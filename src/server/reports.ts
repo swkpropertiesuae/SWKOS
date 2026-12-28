@@ -1,6 +1,6 @@
 import { q } from './db';
 import { scopedDb } from './domain/deal-scope';
-import { fromCents,r2,todayStr,addDays,yearStart,monthStart,daysBetween,bad,forbidden } from './util';
+import { fromCents,r2,todayStr,addDays,yearStart,monthStart,daysBetween,bad,forbidden, nowLocal } from './util';
 import type { SessionUser } from './engine';
 import { canViewEmployeeRecords, isRestrictedStaffUser, RESTRICTED_HR_PII_ENTITIES } from './staff-access';
 
@@ -154,7 +154,7 @@ export const REPORTS: ReportDef[] = [
     key: 'lead_funnel', label: 'Lead sources & funnel', group: 'Sales', module: 'crm', description: 'Leads by source and status.', params: FROM_TO,
     run: (p, _user, q = rawQ) => {
       const { from, to } = range(p)
-      const rows = q.all(`SELECT COALESCE(source,'Unknown') AS source, COUNT(*) total, SUM(CASE WHEN status='Qualified' THEN 1 ELSE 0 END) qualified, SUM(CASE WHEN status='Converted' THEN 1 ELSE 0 END) converted, SUM(CASE WHEN status='Unqualified' THEN 1 ELSE 0 END) unqualified FROM leads WHERE deleted_at IS NULL AND substr(created_at,1,10) BETWEEN ? AND ? GROUP BY source ORDER BY total DESC`, from, to).map(r => ({ ...r, rate: r.total ? r2((r.converted / r.total) * 100) : null }))
+      const rows = q.all(`SELECT COALESCE(source,'Unknown') AS source, COUNT(*) total, SUM(CASE WHEN status='Qualified' THEN 1 ELSE 0 END) qualified, SUM(CASE WHEN status='Converted' THEN 1 ELSE 0 END) converted, SUM(CASE WHEN status='Unqualified' THEN 1 ELSE 0 END) unqualified FROM leads WHERE deleted_at IS NULL AND dubai_day(created_at) BETWEEN ? AND ? GROUP BY source ORDER BY total DESC`, from, to).map(r => ({ ...r, rate: r.total ? r2((r.converted / r.total) * 100) : null }))
       return { title: 'Lead sources & funnel', columns: [{ key: 'source', label: 'Source' }, { key: 'total', label: 'Leads', type: 'number' }, { key: 'qualified', label: 'Qualified', type: 'number' }, { key: 'converted', label: 'Converted', type: 'number' }, { key: 'unqualified', label: 'Unqualified', type: 'number' }, { key: 'rate', label: 'Conversion %', type: 'percent' }], rows, totals: sumKeys(rows, ['total', 'qualified', 'converted', 'unqualified']) }
     },
   },
@@ -342,7 +342,7 @@ export const REPORTS: ReportDef[] = [
   {
     key: 'ticket_sla', label: 'Ticket SLA status', group: 'Support', module: 'support', description: 'Open complaints and tickets against their due time.', params: [],
     run: (_p, _user, q = rawQ) => {
-      const now = new Date().toISOString().slice(0, 16)
+      const now = nowLocal()
       const rows = q.all(`SELECT t.ticket_no, t.subject, t.type, t.priority, t.status, pr.name AS customer, u.name AS assignee, t.due_at FROM tickets t LEFT JOIN parties pr ON pr.id = t.customer_id LEFT JOIN users u ON u.id = t.assigned_to WHERE t.deleted_at IS NULL AND t.status NOT IN ('Resolved','Closed') ORDER BY t.due_at`).map(r => ({ ...r, sla: r.due_at && r.due_at < now ? 'Overdue' : 'Within SLA' }))
       return { title: 'Ticket SLA status', columns: [{ key: 'ticket_no', label: 'Ticket' }, { key: 'subject', label: 'Subject' }, { key: 'type', label: 'Type' }, { key: 'priority', label: 'Priority' }, { key: 'status', label: 'Status' }, { key: 'customer', label: 'Customer' }, { key: 'assignee', label: 'Assigned to' }, { key: 'due_at', label: 'Due', type: 'datetime' }, { key: 'sla', label: 'SLA' }], rows }
     },

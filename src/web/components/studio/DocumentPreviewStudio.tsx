@@ -6,7 +6,8 @@ import { SwkLogo } from '../SwkBrand'
 import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
 import { printRoot } from '../../lib/printRoot'
-import { cls } from '../../lib/format'
+import { cls, fmtDate } from '../../lib/format'
+import { dubaiDay } from '@shared/dates'
 
 /** Ported from Betterway OS: one branded A4 preview for any report or summary, worded for SWK Properties. */
 
@@ -84,7 +85,7 @@ export function DocumentPreviewStudio({ open, onClose, document: doc }: { open: 
       title: doc.title,
       subtitle: doc.subtitle ?? '',
       ref: doc.referenceCode ?? '',
-      date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+      date: fmtDate(dubaiDay()),
       client: doc.clientName ?? '',
       agent: doc.agentName ?? '',
       summary: doc.summary ?? '',

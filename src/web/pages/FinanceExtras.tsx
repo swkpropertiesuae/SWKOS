@@ -7,7 +7,8 @@ import { useToast } from '../lib/toast'
 import { PageHeader,Loading,ErrorBox,Badge,Empty } from '../ui/kit'
 import { useDialogs } from '../ui/kit'
 import { CustomSelect } from '../components/CustomSelect'
-import { fmtMoney } from '../lib/format'
+import { fmtMoney, fmtIsoStamp } from '../lib/format'
+import { dubaiDay } from '@shared/dates'
 
 export function BankImportPage() {
   const toast = useToast()
@@ -42,7 +43,7 @@ export function BankImportPage() {
 
 export function YearEndPage() {
   const toast = useToast(); const dlg = useDialogs()
-  const thisYear = new Date().getFullYear()
+  const thisYear = Number(dubaiDay().slice(0, 4))
   const [year, setYear] = useState(thisYear - 1); const [entity, setEntity] = useState('')
   const ents = useQuery({ queryKey: ['entities-le'], queryFn: () => get<any>('/api/e/legal_entities', { pageSize: 50 }) })
   const prev = useQuery({ queryKey: ['ye-preview', year, entity], queryFn: () => get<any>(`/api/finance/year-end/${year}`, { entity: entity || undefined }), retry: false })
@@ -75,9 +76,7 @@ export function YearEndPage() {
 
 export function WpsPage() {
   const toast = useToast()
-  const now = new Date()
-  const last = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-  const [period, setPeriod] = useState(`${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}`); const [drafts, setDrafts] = useState(false)
+  const [period, setPeriod] = useState(() => dubaiDay(-Number(dubaiDay().slice(8))).slice(0, 7)); const [drafts, setDrafts] = useState(false) // last month
   const chk = useQuery({ queryKey: ['wps', period, drafts], queryFn: () => get<any>(`/api/hr/wps/${period}`, { drafts: drafts ? 1 : undefined }), retry: false })
   const hist = useQuery({ queryKey: ['wps-hist'], queryFn: () => get<any>('/api/e/wps_batches', { pageSize: 30 }) })
   const [busy, setBusy] = useState(false)
@@ -96,7 +95,7 @@ export function WpsPage() {
           <div className="text-xs text-muted">{d.note}</div></>}
       </div>
       <h3 className="mt-6 mb-2">Generated files</h3>
-      {hist.error ? <ErrorBox error={hist.error} onRetry={() => void hist.refetch()} /> : !hist.data ? <Loading /> : !hist.data.rows.length ? <Empty title="No WPS files yet" /> : <div className="card table-wrap"><table className="grid"><thead><tr><th>Period</th><th>File</th><th className="num">Employees</th><th className="num">Total</th><th>Generated</th><th /></tr></thead><tbody>{hist.data.rows.map((r: any) => <tr key={r.id}><td>{r.period}</td><td>{r.file_name}</td><td className="num">{r.employees}</td><td className="num">{fmtMoney(r.total)}</td><td>{r.created?.replace('T', ' ')}</td><td><button type="button" className="btn ghost sm" onClick={() => void downloadAuthFile(`/api/hr/wps/batches/${r.id}/download`, r.file_name).catch(e => toast.error(e.message))}><Download /> Download</button></td></tr>)}</tbody></table></div>}
+      {hist.error ? <ErrorBox error={hist.error} onRetry={() => void hist.refetch()} /> : !hist.data ? <Loading /> : !hist.data.rows.length ? <Empty title="No WPS files yet" /> : <div className="card table-wrap"><table className="grid"><thead><tr><th>Period</th><th>File</th><th className="num">Employees</th><th className="num">Total</th><th>Generated</th><th /></tr></thead><tbody>{hist.data.rows.map((r: any) => <tr key={r.id}><td>{r.period}</td><td>{r.file_name}</td><td className="num">{r.employees}</td><td className="num">{fmtMoney(r.total)}</td><td>{fmtIsoStamp(r.created)}</td><td><button type="button" className="btn ghost sm" onClick={() => void downloadAuthFile(`/api/hr/wps/batches/${r.id}/download`, r.file_name).catch(e => toast.error(e.message))}><Download /> Download</button></td></tr>)}</tbody></table></div>}
     </div>
   )
 }

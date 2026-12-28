@@ -2,29 +2,31 @@
 const DUBAI_OFFSET_MS = 4 * 3600_000;
 
 const toDubai = (iso: string) => new Date(new Date(iso).getTime() + DUBAI_OFFSET_MS);
+/** The Dubai day of a time, as YYYY-MM-DD. */
+export const dayOf = (iso: string) => toDubai(iso).toISOString().slice(0, 10);
+/** The Dubai day of a time, as "7 Dec". */
+export const dayShort = (iso: string) => {
+  const dd = toDubai(iso);
+  return `${dd.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dd.getUTCMonth()]}`;
+};
 
 export function timeShort(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  const now = new Date();
   const dd = toDubai(iso);
-  const today = toDubai(now.toISOString());
-  const sameDay = dd.toISOString().slice(0, 10) === today.toISOString().slice(0, 10);
-  if (sameDay) return dd.toISOString().slice(11, 16);
-  const diffDays = Math.floor((today.getTime() - dd.getTime()) / 86_400_000);
-  if (diffDays < 1) return 'Yesterday';
-  if (diffDays < 7) return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dd.getUTCDay()]!;
-  return `${dd.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dd.getUTCMonth()]}`;
+  const diffDays = (Date.parse(dubaiDate()) - Date.parse(dayOf(iso))) / 86_400_000;
+  if (diffDays === 0) return clock(iso);
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays > 0 && diffDays < 7) return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dd.getUTCDay()]!;
+  return dayShort(iso);
 }
 
 export function dateTime(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  const dd = toDubai(iso);
-  const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dd.getUTCMonth()];
-  return `${dd.getUTCDate()} ${mon}, ${dd.toISOString().slice(11, 16)}`;
+  return `${dayShort(iso)}, ${clock(iso)}`;
 }
 
 export function clock(iso: string): string {

@@ -9,6 +9,7 @@ import { CustomSelect } from '../components/CustomSelect'
 import { Empty, ErrorBox, Loading, PageHeader, Badge } from '../ui/kit'
 import { cls, fmtDate, fmtDateTime, fmtMoney, fmtNum } from '../lib/format'
 import { DocumentPreviewStudio, type StudioDocumentPayload } from '../components/studio/DocumentPreviewStudio'
+import { dubaiDay } from '@shared/dates'
 
 function fmtCell(c: any, v: any) {
   if (v === null || v === undefined || v === '') return ''
@@ -24,7 +25,7 @@ function fmtCell(c: any, v: any) {
 
 /** Turns any report result (grid or statement) into a Document Studio payload. */
 export function reportToStudio(key: string, label: string, res: any): StudioDocumentPayload {
-  const ref = `SWK-RPT-${key.toUpperCase()}-${new Date().toLocaleDateString('sv-SE').replace(/-/g, '')}`
+  const ref = `SWK-RPT-${key.toUpperCase()}-${dubaiDay().replace(/-/g, '')}`
   if (res.layout === 'statement') {
     const rows = (res.rows as any[]).filter(r => r.kind !== 'header' && r.kind !== 'check')
     return {
@@ -130,7 +131,7 @@ export function ReportsPage({ fixed }: { fixed?: string[] }) {
   useEffect(() => {
     if (!def) { setRun(null); return }
     const p: Record<string, string> = {}
-    const today = new Date().toLocaleDateString('sv-SE')
+    const today = dubaiDay()
     for (const pd of def.params) {
       p[pd.name] = sp.get(pd.name) ?? (pd.default === 'today' ? today : pd.default === 'monthStart' ? today.slice(0, 8) + '01' : pd.default === 'yearStart' ? today.slice(0, 5) + '01-01' : pd.default ?? '')
     }

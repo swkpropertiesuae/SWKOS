@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, MessageSquareWarning, TriangleAlert } from 'lucide-react'
 import { get, post } from '../../lib/api'
 import { useToast } from '../../lib/toast'
-import { cls } from '../../lib/format'
+import { cls, fmtIsoStamp } from '../../lib/format'
 import { ErrorBox } from '../../ui/kit'
 
 /** A staff member's own warnings: read the full letter, acknowledge it, or dispute it with a written response. */
@@ -67,7 +67,7 @@ export default function MyWarningsPage() {
             {w.consequence && <div><dt className="cbx-faint text-[12px] font-semibold">If this happens again</dt><dd className="m-0 whitespace-pre-wrap">{w.consequence}</dd></div>}
             {w.review_date && <div><dt className="cbx-faint text-[12px] font-semibold">Review date</dt><dd className="m-0">{w.review_date}</dd></div>}
           </dl>
-          {w.acknowledged_at && <p className="cbx-faint m-0 text-[12.5px]">You responded on {w.acknowledged_at.replace('T', ' ')}.{w.employee_response ? ` Your response: “${w.employee_response}”` : ''}</p>}
+          {w.acknowledged_at && <p className="cbx-faint m-0 text-[12.5px]">You responded on {fmtIsoStamp(w.acknowledged_at)}.{w.employee_response ? ` Your response: “${w.employee_response}”` : ''}</p>}
           {w.status === 'Issued' && (
             <div className="grid gap-2 rounded-[16px] bg-[var(--cb-well)] p-3">
               <label className="grid gap-1"><span className="label flex items-center gap-1.5"><MessageSquareWarning size={14} /> Your response (optional when acknowledging, required to dispute)</span><textarea className="textarea" rows={3} maxLength={4000} value={reply[w.id] ?? ''} onChange={e => setReply(r => ({ ...r, [w.id]: e.target.value }))} /></label>

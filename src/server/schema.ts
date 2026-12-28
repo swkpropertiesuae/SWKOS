@@ -1574,7 +1574,37 @@ export const translateDdlForPg = (sql: string) => sql
 /** System-table DDL is written once in SQLite dialect and adapted for PostgreSQL. */
 export const ddl = (sql: string, pg = isPg) => (pg ? translateDdlForPg(sql) : sql)
 /** SQLite's ROUND() accepts floats; PostgreSQL's only accepts numeric. This keeps the ~70 ROUND() calls in reports working unchanged. */
-const PG_COMPAT = `CREATE OR REPLACE FUNCTION round(double precision, integer) RETURNS double precision LANGUAGE sql IMMUTABLE AS 'SELECT round($1::numeric, $2)::double precision'`
+const PG_COMPAT = `CREATE OR REPLACE FUNCTION round(double precision, integer) RETURNS double precision LANGUAGE sql IMMUTABLE AS 'SELECT round($1::numeric, $2)::double precision';
+CREATE OR REPLACE FUNCTION dubai_day(text) RETURNS text LANGUAGE sql STABLE AS $f$SELECT CASE WHEN $1 ~ 'T.*(Z|[+-][0-9]{2}:?[0-9]{2})$' THEN to_char($1::timestamptz AT TIME ZONE 'Asia/Dubai', 'YYYY-MM-DD') WHEN $1 <> '' THEN substr($1, 1, 10) END$f$`
+
+/** Until 28/12/2026 these columns were saved in UTC with the zone cut off, so they were read as Dubai time, 4 hours early. */
+const CUT_UTC: Record<string, string[]> = {
+  users: ['last_login_at'], webhooks: ['last_delivery_at'], api_keys: ['last_used_at'], studio_documents: ['issued_at'], immigration_cases: ['completed_at'], agent_authorisations: ['activated_at'],
+  inventory_submissions: ['inventory_verified_at', 'compliance_verified_at', 'manager_approved_at'], listing_mandates: ['approved_at'], developer_requests: ['submitted_at', 'verified_at'],
+  commission_entitlements: ['approved_at', 'executed_at'], compliance_cases: ['decided_at'], universal_approvals: ['step1_decided_at', 'step2_decided_at'], hr_lifecycle_cases: ['approved_at'],
+  procurement_requests: ['approved_at'], qa_reviews: ['signed_off_at'], deal_withdrawals: ['manager_reviewed_at', 'owner_approved_at'], recycle_bin_requests: ['requested_at', 'decided_at'],
+  daily_reports: ['submitted_at', 'frozen_at', 'reviewed_at'], portal_listings: ['submitted_at', 'manager_approved_at', 'owner_approved_at', 'link_checked_at'], trakheesi_permits: ['dld_checked_at', 'closed_at'],
+  permit_alerts: ['manager_alerted_at', 'owner_alerted_at', 'answered_at'], inventory_lists: ['applied_at'], audit_events: ['occurred_at'], location_access_logs: ['accessed_at'], supervisor_access_logs: ['accessed_at'],
+  lead_assignment_logs: ['sla_response_due_at', 'assigned_at'], viewings: ['checked_in_at'], field_sessions: ['site_arrival_at', 'site_departure_at', 'last_location_at', 'last_location_received_at'],
+}
+/** Runs once: gives those times their zone back. */
+function restoreCutUtc() {
+  const id = '037_utc_stamps_get_their_zone_back'
+  if (q.val(`SELECT 1 FROM schema_migrations WHERE id = ?`, id)) return
+  const fix = (table: string, column: string, where = '') => q.run(`UPDATE ${qi(table)} SET ${qi(column)} = ${qi(column)} || ':00.000Z' WHERE ${qi(column)} LIKE '____-__-__T__:__'${where}`)
+  tx(() => {
+    for (const [table, columns] of Object.entries(CUT_UTC)) if (tableExists(table)) for (const c of columns) fix(table, c)
+    // Duties planned by hand hold Dubai time. Those a phone started hold UTC: there the planned start is the moment it started.
+    const byPhone = ` AND (session_no LIKE 'GPS-%' OR scheduled_start = substr(started_at, 1, 16) OR scheduled_start = substr(started_at, 1, 16) || ':00.000Z')`
+    fix('field_sessions', 'scheduled_end', byPhone)
+    fix('field_sessions', 'scheduled_start', byPhone)
+    fix('field_sessions', 'started_at', ` AND scheduled_start = started_at || ':00.000Z'`)
+    fix('field_sessions', 'ended_at', ` AND (scheduled_start LIKE '%Z' OR status = 'Auto-Expired')`)
+    // The phone system sent the start in the time zone of its account; the event itself came at that moment.
+    if (tableExists('pbx_calls')) q.run(`UPDATE pbx_calls SET started_at = created_at WHERE started_at LIKE '____-__-__ __:__:__' AND started_at <> COALESCE(ended_at, '')`)
+    q.run('INSERT INTO schema_migrations(id, applied_at) VALUES (?, ?)', id, nowIso())
+  })
+}
 
 const colType = (f: FieldDef): string => {
   switch (f.type) {
@@ -1604,6 +1634,7 @@ export function syncSchema() {
   const sig = entitySchemaSignature()
   if (isPg && done.has(sig) && tableExists('users') && tableExists('properties')) {
     tx(() => ensureOmniSuperappColumns())
+    restoreCutUtc()
     return
   }
   tx(() => {
@@ -1658,6 +1689,7 @@ export function syncSchema() {
     }
   })
   tx(() => ensureOmniSuperappColumns())
+  restoreCutUtc()
 }
 
 function ensureColumn(table: string, column: string, sqlDef: string) {

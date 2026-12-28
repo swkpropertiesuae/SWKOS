@@ -22,6 +22,7 @@ import {
   VAULT_REF_PREFIX,
   type VaultPhoneMatch,
 } from '../domain/lead-vault'
+import { momentOf } from '../../shared/dates'
 
 // Upstream Cloud PBX REST gateway (white-labeled as SWK Cloud PBX throughout UI, APIs, and logs)
 const PBX_UPSTREAM_HOST = ['api', 'zadarma', 'com'].join('.')
@@ -591,11 +592,13 @@ export async function sendPbxSms(opts: {
 }
 
 export async function syncPbxStatistics(opts: { start?: string; end?: string } = {}) {
-  const now = new Date()
-  const defaultStart = new Date(now.getTime() - 7 * 86400_000).toISOString().slice(0, 19).replace('T', ' ')
-  const defaultEnd = now.toISOString().slice(0, 19).replace('T', ' ')
-  const start = opts.start || defaultStart
-  const end = opts.end || defaultEnd
+  // The phone account sends and expects times in its own time zone, so ask how far that is from UTC.
+  const tz = await pbxRequest<{ unixtime: number; datetime: string }>('GET', '/v1/info/timezone/')
+  const ahead = Math.round((Date.parse(`${String(tz.data?.datetime ?? '').replace(' ', 'T')}Z`) / 1000 - Number(tz.data?.unixtime)) / 900) * 900_000
+  if (!tz.ok || !Number.isFinite(ahead)) return { ok: false as const, error: tz.error || 'The phone system did not tell its time zone. Try again.' }
+  const accountTime = (at: Date) => new Date(at.getTime() + ahead).toISOString().slice(0, 19).replace('T', ' ')
+  const start = accountTime(opts.start ? momentOf(opts.start) : new Date(Date.now() - 7 * 86400_000))
+  const end = accountTime(opts.end ? momentOf(opts.end) : new Date())
 
   const r = await pbxRequest<{ status: string; stats?: any[] }>('GET', '/v1/statistics/pbx/', {
     start,
@@ -622,7 +625,8 @@ export async function syncPbxStatistics(opts: { start?: string; end?: string } =
     const duration = Number(s.seconds ?? s.billseconds ?? 0) || 0
     const disposition = String(s.disposition || '').trim()
     const isRecorded = s.is_recorded === 'true' || s.is_recorded === true || s.is_recorded === 1 || s.is_recorded === '1' ? 1 : 0
-    const startedAt = String(s.callstart || stamp)
+    const began = Date.parse(`${String(s.callstart ?? '').replace(' ', 'T')}Z`) - ahead
+    const startedAt = Number.isNaN(began) ? stamp : new Date(began).toISOString()
 
     const token = vaultMatch ? `${VAULT_REF_PREFIX}${vaultMatch.vault_ref}` : ''
     const storedCaller = vaultMatch && direction === 'in' ? token : clid
@@ -638,6 +642,8 @@ export async function syncPbxStatistics(opts: { start?: string; end?: string } =
          disposition, duration_sec, is_recorded, started_at, ended_at, raw_json, created_at, updated_at
        ) VALUES (?,?,?,'ended',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
        ON CONFLICT(pbx_call_id) DO UPDATE SET
+         started_at = CASE WHEN pbx_calls.started_at LIKE '%Z' THEN pbx_calls.started_at ELSE excluded.started_at END,
+         ended_at = CASE WHEN pbx_calls.ended_at LIKE '%Z' THEN pbx_calls.ended_at ELSE excluded.ended_at END,
          call_id_with_rec = COALESCE(excluded.call_id_with_rec, pbx_calls.call_id_with_rec),
          disposition = CASE WHEN excluded.disposition <> '' THEN excluded.disposition ELSE pbx_calls.disposition END,
          duration_sec = CASE WHEN excluded.duration_sec > 0 THEN excluded.duration_sec ELSE pbx_calls.duration_sec END,
@@ -666,7 +672,7 @@ export async function syncPbxStatistics(opts: { start?: string; end?: string } =
       duration,
       isRecorded,
       startedAt,
-      startedAt,
+      new Date(Date.parse(startedAt) + duration * 1000).toISOString(),
       storedRaw,
       stamp,
       stamp,
@@ -907,7 +913,7 @@ export async function handlePbxWebhook(payload: Record<string, any>): Promise<Re
   if (ev === 'NOTIFY_START') {
     const callerId = String(payload.caller_id || '').trim()
     const calledDid = String(payload.called_did || '').trim()
-    const callStart = String(payload.call_start || now)
+    const callStart = now // the event comes the moment the call starts; call_start is in the time zone of the phone account
     const normCaller = normalizePhone(callerId)
 
     // Blacklist check
@@ -1026,7 +1032,7 @@ export async function handlePbxWebhook(payload: Record<string, any>): Promise<Re
     const callerId = String(payload.caller_id || '').trim()
     const calledDid = String(payload.called_did || '').trim()
     const internalExt = extractInternalExt(payload.internal)
-    const callStart = String(payload.call_start || now)
+    const callStart = now // the event comes the moment the call starts; call_start is in the time zone of the phone account
     const userId = findUserIdForExt(internalExt)
     const vaultMatch = lookupVaultMatchByPhone(callerId)
     const crm = vaultMatch ? { contact_name: null, party_id: null, lead_id: null, owner_user_id: null } : lookupCrmContactByPhone(callerId)
@@ -1089,7 +1095,7 @@ export async function handlePbxWebhook(payload: Record<string, any>): Promise<Re
   if (ev === 'NOTIFY_OUT_START') {
     const internalExt = extractInternalExt(payload.internal)
     const destination = String(payload.destination || '').trim()
-    const callStart = String(payload.call_start || now)
+    const callStart = now // the event comes the moment the call starts; call_start is in the time zone of the phone account
     const userId = findUserIdForExt(internalExt)
     const isInternal = /^\d{2,5}$/.test(destination)
     const vaultMatch = isInternal ? null : lookupVaultMatchByPhone(destination)
@@ -1178,7 +1184,7 @@ export async function handlePbxWebhook(payload: Record<string, any>): Promise<Re
         vFields.isVaultMasked,
         vFields.vaultLeadId,
         vFields.vaultRef,
-        String(payload.call_start || now),
+        now,
         now,
         vFields.rawJson,
         now,
@@ -1278,7 +1284,7 @@ export async function handlePbxWebhook(payload: Record<string, any>): Promise<Re
       disposition,
       duration,
       isRecorded,
-      String(payload.call_start || now),
+      new Date(Date.parse(now) - duration * 1000).toISOString(),
       now,
       vFields.rawJson,
       now,

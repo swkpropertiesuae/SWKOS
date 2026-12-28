@@ -41,6 +41,7 @@ import { useToast } from '../lib/toast'
 import { useDialogs } from '../ui/kit'
 import { cls } from '../lib/format'
 import { AttachmentChips, FormAttachmentField } from './FormAttachmentField'
+import { momentOf } from '@shared/dates'
 
 const CHANNEL_ICON: Record<TaskFollowUpChannel, React.ComponentType<{ size?: number }>> = {
   Call: Phone,
@@ -85,7 +86,7 @@ function formatDubaiStamp(iso: string): string {
       month: '2-digit', year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-    }).format(new Date(iso))
+    }).format(momentOf(iso))
   } catch {
     return iso.slice(0, 16).replace('T', ' ')
   }

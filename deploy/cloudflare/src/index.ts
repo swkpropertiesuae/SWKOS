@@ -39,7 +39,6 @@ export class SwkOs extends Container<Env> {
       TRUST_PROXY: 'true',
       BEHIND_CLOUDFLARE: 'true', // Cloudflare sets CF-Connecting-IP itself, so the app may trust it for the client address
       COOKIE_SECURE: 'true',
-      APP_TIMEZONE: 'Asia/Dubai',
       DEMO_ENABLED: env.DEMO_ENABLED ?? 'false',
       PG_SCHEMA: env.PG_SCHEMA ?? 'swk',
       DATABASE_URL: env.DATABASE_URL,

@@ -13,6 +13,7 @@ import { getSetting, setSettings } from '../settings'
 import { canAccessSwkAdminLogic } from '../staff-access'
 import { isOwnerUser } from '../domain/owner-custom'
 import { idOf } from './helpers'
+import { dubaiTime } from '../../shared/dates'
 
 /** Sections and pages that can never be hidden, so nobody can lock the Owner out of the controls. */
 export const LOCKED_SECTIONS = ['shabib_corner', 'admin']
@@ -203,7 +204,7 @@ export default async function layoutRoutes(app: FastifyInstance) {
     const data = rows.map(r => {
       let d: any = {}
       try { d = JSON.parse(r.data_json) } catch { /* empty */ }
-      return [...list.fields.map(f => (f.type === 'yes_no' ? (d[f.key] ? 'Yes' : 'No') : d[f.key] ?? '')), r.created_by_name ?? '', String(r.created_at).slice(0, 10)]
+      return [...list.fields.map(f => (f.type === 'yes_no' ? (d[f.key] ? 'Yes' : 'No') : d[f.key] ?? '')), r.created_by_name ?? '', dubaiTime(String(r.created_at)).slice(0, 10)]
     })
     reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="${list.key}.csv"`)
     return toCsv(headers, data)

@@ -11,6 +11,7 @@ import { useMeta } from '../../lib/meta'
 import { Card,ModuleHeader,Pill,Reveal,Segmented,StatTile,SWK,aed } from '../../swk/ui'
 import { useDialogs } from '../../ui/kit'
 import { SECONDARY_SALE_EXCEPTIONS } from '@shared/entities/enterprise'
+import { fmtIsoStamp } from '../../lib/format'
 
 function maskIban(raw?: string | null): string {
   const s = String(raw || '').replace(/\s+/g, '')
@@ -236,7 +237,7 @@ export default function EnterpriseMasterOsPage() {
                 <tbody>
                   {(audQ.data?.rows ?? []).slice(0, 12).map(a => (
                     <tr key={a.id} className="border-b border-[#edf4f9]">
-                      <td className="py-2 pr-3 tabular-nums text-muted">{String(a.occurred_at || '').slice(0, 19).replace('T', ' ')}</td>
+                      <td className="py-2 pr-3 tabular-nums text-muted">{fmtIsoStamp(a.occurred_at)}</td>
                       <td className="py-2 pr-3"><Pill tone="navy">{a.module_code}</Pill></td>
                       <td className="py-2 pr-3 font-mono text-[11.5px]">{a.event_type}</td>
                       <td className="py-2 pr-3 text-ink">{a.summary}</td>
@@ -985,7 +986,7 @@ export default function EnterpriseMasterOsPage() {
                     <tr key={f.id} className="border-b border-[#edf4f9]">
                       <td className="py-2.5 pr-3 font-semibold"><Link to={`/e/field_sessions/${f.id}`} className="underline">{f.session_no}</Link></td>
                       <td className="py-2.5 pr-3">{f._labels?.employee_id} · {f.assigned_location}</td>
-                      <td className="py-2.5 pr-3 tabular-nums">{String(f.scheduled_start || '').replace('T', ' ')} → {String(f.scheduled_end || '').replace('T', ' ')}</td>
+                      <td className="py-2.5 pr-3 tabular-nums">{fmtIsoStamp(f.scheduled_start)} → {fmtIsoStamp(f.scheduled_end)}</td>
                       <td className="py-2.5 pr-3"><Pill tone={f.status === 'Active (On Duty)' ? 'oasis' : 'champ'}>{f.status}</Pill></td>
                       <td className="py-2.5 pr-3">
                         <button

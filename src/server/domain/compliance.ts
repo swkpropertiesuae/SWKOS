@@ -478,7 +478,7 @@ export function computeMonthlyTargetSummaries(today = todayStr()): {
       SELECT COALESCE(SUM(gross_commission), 0) AS gci, COUNT(*) AS cnt
       FROM agent_commissions
       WHERE agent_id = ? AND status <> 'Cancelled' AND deleted_at IS NULL
-        AND substr(COALESCE(transaction_date, created_at), 1, 7) = ?
+        AND substr(dubai_day(COALESCE(transaction_date, created_at)), 1, 7) = ?
     `, a.id, ym)
 
     const closedJobs = q.all<{ deal_value: number | null; commission_pct: number | null }>(`
@@ -487,7 +487,7 @@ export function computeMonthlyTargetSummaries(today = todayStr()): {
       WHERE (agent_id = ? OR buyer_agent_id = ?)
         AND (operational_status = 'Closed' OR job_status IN ('Completed', 'Title Deed Issued'))
         AND deleted_at IS NULL
-        AND substr(COALESCE(actual_close, deal_date, created_at), 1, 7) = ?
+        AND substr(dubai_day(COALESCE(actual_close, deal_date, created_at)), 1, 7) = ?
     `, a.id, a.id, ym)
 
     const dealsClosed = closedJobs.length || Number(comRow?.cnt || 0)

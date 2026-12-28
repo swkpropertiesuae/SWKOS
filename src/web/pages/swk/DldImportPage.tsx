@@ -7,6 +7,7 @@ import { useMeta } from '../../lib/meta'
 import { canAccessSwkAdminLogic } from '@shared/access'
 import { Badge, ErrorBox, Loading, Modal, PageHeader } from '../../ui/kit'
 import { useToast } from '../../lib/toast'
+import { fmtIsoStamp } from '../../lib/format'
 
 interface Field { key: string; label: string; required: boolean }
 interface Preview {
@@ -87,7 +88,7 @@ export default function DldImportPage() {
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="card p-4"><div className="text-[11px] uppercase tracking-wide text-muted">Transactions in SWK OS</div><div className="mt-1 text-2xl font-semibold tabular-nums">{st ? Number(st.transactions).toLocaleString('en-US') : '…'}</div></div>
         <div className="card p-4"><div className="text-[11px] uppercase tracking-wide text-muted">Latest transaction date</div><div className="mt-1 text-2xl font-semibold">{st ? fmtDate(st.latest_date) : '…'}</div></div>
-        <div className="card p-4"><div className="text-[11px] uppercase tracking-wide text-muted">Last import</div><div className="mt-1 text-sm font-medium">{st?.last_import ? <>{st.last_import.file_name}<div className="text-muted text-xs">{new Date(st.last_import.created_at).toLocaleString('en-GB')} · {st.last_import.imported_by_name}</div></> : 'None yet'}</div></div>
+        <div className="card p-4"><div className="text-[11px] uppercase tracking-wide text-muted">Last import</div><div className="mt-1 text-sm font-medium">{st?.last_import ? <>{st.last_import.file_name}<div className="text-muted text-xs">{fmtIsoStamp(st.last_import.created_at)} · {st.last_import.imported_by_name}</div></> : 'None yet'}</div></div>
       </div>
 
       <section className="card p-4 space-y-3">

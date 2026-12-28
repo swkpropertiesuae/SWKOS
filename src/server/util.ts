@@ -32,6 +32,10 @@ function parts(d: Date) {
 export const todayStr = (d = new Date()) => { const p = parts(d); return `${p.year}-${p.month}-${p.day}` }
 export const nowLocal = (d = new Date()) => { const p = parts(d); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}` }
 export const nowIso = () => new Date().toISOString()
+/** Dubai date and time for the name of a file: 2026-12-31-14-05-09 */
+export const fileStamp = () => new Date(Date.now() + 4 * 3600_000).toISOString().replace(/[:.T]/g, '-').slice(0, 19)
+/** The moment a Dubai day begins, to compare with stored UTC stamps such as created_at. */
+export const dayStartIso = (date: string) => new Date(`${date.slice(0, 10)}T00:00:00+04:00`).toISOString()
 export function addDays(date: string, days: number): string {
   const d = new Date(date.slice(0, 10) + 'T00:00:00Z')
   d.setUTCDate(d.getUTCDate() + days)

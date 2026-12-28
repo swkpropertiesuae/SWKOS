@@ -12,6 +12,7 @@ import { loadUser } from '../auth'
 import { getSetting } from '../settings'
 import { addDays, bad, forbidden, HttpError, notFound, nowIso, safeJson } from '../util'
 import { idOf } from './helpers'
+import { momentOf, showDates } from '../../shared/dates'
 
 const MAX_PINGS_PER_BATCH = 50
 const LIVE_PING_MAX_SKEW_MS = 5 * 60_000
@@ -97,7 +98,7 @@ function autoStopHourDubai(): number {
 /** A duty that starts now is planned until the auto-stop hour, and for at least one hour. */
 export function plannedDutyEnd(now: Date): string {
   const stopMs = Date.parse(`${dubaiTimeParts(now).date}T${String(autoStopHourDubai()).padStart(2, '0')}:00:00+04:00`)
-  return new Date(Math.max(Number.isFinite(stopMs) ? stopMs : now.getTime() + 4 * 3_600_000, now.getTime() + 3_600_000)).toISOString().slice(0, 16)
+  return new Date(Math.max(Number.isFinite(stopMs) ? stopMs : now.getTime() + 4 * 3_600_000, now.getTime() + 3_600_000)).toISOString()
 }
 
 function gpsRetentionDays(): number {
@@ -238,10 +239,10 @@ interface Fix { lat: number; lng: number; accuracy: number }
 function openSession(u: SessionUser, employeeId: number, agentId: number | null, purpose: string, place: string, signIn?: string): any {
   const now = new Date(), at = now.toISOString(), date = dubaiTimeParts(now).date, plain = (v: string) => v.replace(/[|\n]+/g, ' ').trim()
   const { id } = createRecord(getDef('field_sessions'), {
-    session_no: `GPS-${now.getTime().toString(36).toUpperCase()}`, employee_id: employeeId, agent_id: agentId, duty_date: date, scheduled_start: at.slice(0, 16), scheduled_end: plannedDutyEnd(now), status: RUNNING,
+    session_no: `GPS-${now.getTime().toString(36).toUpperCase()}`, employee_id: employeeId, agent_id: agentId, duty_date: date, scheduled_start: at, scheduled_end: plannedDutyEnd(now), status: RUNNING,
     assigned_location: place, appointment_ref: signIn ?? null, retention_until: addDays(date, Math.max(1, gpsRetentionDays())), notes: `Purpose: ${plain(purpose)} | Community: ${plain(place)}`,
   }, { ...SYSTEM_CTX, user: u })
-  // The record engine cuts the zone off; with it, every list shows the right Dubai time.
+  // The exact moment, for "started 5 minutes ago" on the phone.
   q.run(`UPDATE field_sessions SET started_at = ? WHERE id = ?`, at, id)
   return q.get<any>(`SELECT * FROM field_sessions WHERE id = ?`, id)
 }
@@ -281,7 +282,7 @@ function carryOn(ended: any) {
 export function recordFix(u: { id: number; name: string }, s: any, f: Fix, type: 'ping' | 'sos' = 'ping') {
   const now = nowIso(), sos = s.status === SOS, { purpose, community } = extractPurposeAndCommunity(s)
   tx(() => {
-    q.run(`UPDATE field_sessions SET last_lat = ?, last_lng = ?, gps_accuracy_m = ?, last_location_at = ?, last_location_received_at = ?, updated_at = ? WHERE id = ?`, String(f.lat), String(f.lng), f.accuracy, now.slice(0, 16), now.slice(0, 16), now, s.id)
+    q.run(`UPDATE field_sessions SET last_lat = ?, last_lng = ?, gps_accuracy_m = ?, last_location_at = ?, last_location_received_at = ?, updated_at = ? WHERE id = ?`, String(f.lat), String(f.lng), f.accuracy, now, now, now, s.id)
     q.run(
       `INSERT INTO duty_location_batches (field_session_id, employee_id, user_id, points_json, points_count, last_lat, last_lng, accuracy_m, recorded_at, received_at) VALUES (?,?,?,?,?,?,?,?,?,?)`,
       s.id, s.employee_id || null, u.id, JSON.stringify([{ lat: f.lat, lng: f.lng, accuracy_m: f.accuracy, speed_mps: null, heading: null, battery_pct: null, recorded_at: now }]), 1, String(f.lat), String(f.lng), f.accuracy, now, now,
@@ -324,7 +325,7 @@ export function startFieldDuty(u: SessionUser, signIn: string, place: string, f:
 /** Ends live location: at the check-out (also a visit left open), at an office check-in, or when that sign-in is refused. An SOS stays until somebody ends it. */
 export function endFieldDuty(employeeId: number, o: { visits?: boolean; signIn?: string } = {}) {
   const now = nowIso(), duty = dutyToday(employeeId), ends = duty && (!o.signIn || duty.appointment_ref === o.signIn)
-  if (ends) q.run(`UPDATE field_sessions SET site_departure_at = ?, updated_at = ? WHERE id = ?`, now.slice(0, 16), now, duty.id)
+  if (ends) q.run(`UPDATE field_sessions SET site_departure_at = ?, updated_at = ? WHERE id = ?`, now, now, duty.id)
   const running = getActiveSessionForEmployee(employeeId)
   if (!running || running.status === SOS || !(o.visits || (ends && running.id === duty.id))) return
   closeSession(running)
@@ -520,7 +521,7 @@ function recordSpoofAttempt(
   }
 
   if (session) {
-    const note = `[${now.slice(0, 16)}] Mock GPS attempt blocked (${detail})`
+    const note = `[${showDates(now)}] Mock GPS attempt blocked (${detail})`
     const combinedNote = [session.anomaly_note, note].filter(Boolean).join('\n').slice(0, 4000)
     q.run(
       `UPDATE field_sessions SET review_status = 'Pending Human Review', anomaly_note = ?, updated_at = ? WHERE id = ?`,
@@ -648,7 +649,7 @@ export function autoExpireFieldSessions(now = new Date()): { expired: number; re
 
   for (const s of active) {
     const isSos = s.status === 'SOS Emergency Active'
-    const startMs = parseTimestampMs(s.started_at || s.created_at)
+    const startMs = momentOf(String(s.started_at || s.created_at)).getTime()
     const elapsed12h = !isSos && Number.isFinite(startMs) && (now.getTime() - startMs) >= TWELVE_HOURS_MS
     const pastAutoStopHour = !isSos && dubaiHour >= autoStopHour
     const pastDutyDay =
@@ -681,9 +682,9 @@ export function autoExpireFieldSessions(now = new Date()): { expired: number; re
           {
             status: 'Auto-Expired',
             // Visits from the app had no duty hours until 25/12/2026; without them the record cannot be saved.
-            scheduled_start: s.scheduled_start || String(s.started_at || s.created_at).slice(0, 16),
-            scheduled_end: s.scheduled_end || nowUtcIso.slice(0, 16),
-            ended_at: nowUtcIso.slice(0, 16),
+            scheduled_start: s.scheduled_start || String(s.started_at || s.created_at),
+            scheduled_end: s.scheduled_end || nowUtcIso,
+            ended_at: nowUtcIso,
             notes: [s.notes, reasonNote].filter(Boolean).join(' | ').slice(0, 4000),
           },
           SYSTEM_CTX,
@@ -889,7 +890,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
           nowUtc,
         )
         if (startFlags.length > 0) {
-          const nextNote = [existingActive.anomaly_note, `[${nowUtc.slice(0, 16)}] ${startFlags.join('; ')}`]
+          const nextNote = [existingActive.anomaly_note, `[${showDates(nowUtc)}] ${startFlags.join('; ')}`]
             .filter(Boolean)
             .join('\n')
             .slice(0, 4000)
@@ -929,9 +930,9 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
           employee_id: emp.id,
           agent_id: agentId,
           duty_date: dubai.date,
-          scheduled_start: nowUtc.slice(0, 16),
+          scheduled_start: nowUtc,
           scheduled_end: plannedDutyEnd(now),
-          started_at: nowUtc.slice(0, 16),
+          started_at: nowUtc,
           status: 'Active (On Duty)',
           assigned_location: assignedLocation,
           viewing_id: b.viewing_id ?? null,
@@ -940,14 +941,14 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
           last_lat: hasCoords ? String(b.lat) : null,
           last_lng: hasCoords ? String(b.lng) : null,
           gps_accuracy_m: hasCoords && b.accuracy_m !== undefined ? b.accuracy_m : null,
-          last_location_at: hasCoords ? startRecordedAtIso.slice(0, 16) : null,
-          last_location_received_at: hasCoords ? nowUtc.slice(0, 16) : null,
+          last_location_at: hasCoords ? startRecordedAtIso : null,
+          last_location_received_at: hasCoords ? nowUtc : null,
           retention_until: addDays(dubai.date, retentionDays),
           notes: `Purpose: ${purpose}${community ? ` | Community: ${community}` : ''}`,
           ...(startFlags.length > 0
             ? {
                 review_status: 'Pending Human Review',
-                anomaly_note: `[${nowUtc.slice(0, 16)}] ${startFlags.join('; ')}`.slice(0, 4000),
+                anomaly_note: `[${showDates(nowUtc)}] ${startFlags.join('; ')}`.slice(0, 4000),
               }
             : {}),
         },
@@ -1308,7 +1309,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
       }
 
       if (flagList.length > 0) {
-        const nextNote = [activeSession.anomaly_note, `[${nowUtc.slice(0, 16)}] ${flagList.join('; ')}`]
+        const nextNote = [activeSession.anomaly_note, `[${showDates(nowUtc)}] ${flagList.join('; ')}`]
           .filter(Boolean)
           .join('\n')
           .slice(0, 4000)
@@ -1321,8 +1322,8 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
             String(lastPt.lat),
             String(lastPt.lng),
             lastPt.accuracy_m,
-            lastPt.recorded_at.slice(0, 16),
-            nowUtc.slice(0, 16),
+            lastPt.recorded_at,
+            nowUtc,
             nextNote,
             nowUtc,
             activeSession.id,
@@ -1345,8 +1346,8 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
           String(lastPt.lat),
           String(lastPt.lng),
           lastPt.accuracy_m,
-          lastPt.recorded_at.slice(0, 16),
-          nowUtc.slice(0, 16),
+          lastPt.recorded_at,
+          nowUtc,
           nowUtc,
           activeSession.id,
         )
@@ -1462,7 +1463,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
         active.id,
         {
           status: 'Completed (Off Duty)',
-          ended_at: nowUtc.slice(0, 16),
+          ended_at: nowUtc,
         },
         { ...req.ctx, system: true },
       )
@@ -1504,8 +1505,8 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
             last_lat: String(lat),
             last_lng: String(lng),
             gps_accuracy_m: accuracyM,
-            last_location_at: nowUtc.slice(0, 16),
-            last_location_received_at: nowUtc.slice(0, 16),
+            last_location_at: nowUtc,
+            last_location_received_at: nowUtc,
           },
           { ...req.ctx, system: true },
         )
@@ -1516,9 +1517,9 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
             employee_id: emp.id,
             agent_id: agentId,
             duty_date: dubai.date,
-            scheduled_start: nowUtc.slice(0, 16),
+            scheduled_start: nowUtc,
             scheduled_end: plannedDutyEnd(now),
-            started_at: nowUtc.slice(0, 16),
+            started_at: nowUtc,
             status: 'SOS Emergency Active',
             assigned_location: b.community || 'Emergency SOS Location',
             sos_triggered: true,
@@ -1526,8 +1527,8 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
             last_lat: String(lat),
             last_lng: String(lng),
             gps_accuracy_m: accuracyM,
-            last_location_at: nowUtc.slice(0, 16),
-            last_location_received_at: nowUtc.slice(0, 16),
+            last_location_at: nowUtc,
+            last_location_received_at: nowUtc,
             retention_until: addDays(dubai.date, Math.max(1, gpsRetentionDays())),
             notes: `Purpose: Emergency SOS${b.community ? ` | Community: ${b.community}` : ''}`,
           },

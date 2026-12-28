@@ -6,7 +6,7 @@
 import zlib from 'node:zlib'
 import { q, inDemo, tx } from '../db'
 import { audit, createRecord, getDef, getRecord, patchRecord, SYSTEM_CTX, type Ctx, type SessionUser } from '../engine'
-import { bad, forbidden, fromCents, nowIso, safeJson, toCents } from '../util'
+import { bad, forbidden, fromCents, nowIso, safeJson, toCents, todayStr } from '../util'
 import { isAdminSwkUser, isManagerSwkUser, isOwnerSwkUser } from '../staff-access'
 import { WEBSITE_TYPES, WEBSITE_URL } from '../../shared/entities/website'
 import { SWK_TEAM_PROFILES } from '../team-profiles'
@@ -504,7 +504,7 @@ function parseSheetRows(xml: string, sst: string[]): string[][] {
 
 function excelDateToIso(v: string): string {
   const s = String(v || '').trim()
-  if (!s) return nowIso().slice(0, 10)
+  if (!s) return todayStr()
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10)
   const dm = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/.exec(s)
   if (dm) {
@@ -517,7 +517,7 @@ function excelDateToIso(v: string): string {
     const dt = new Date(Date.UTC(1899, 11, 30) + Math.floor(num) * 86400000)
     return dt.toISOString().slice(0, 10)
   }
-  return nowIso().slice(0, 10)
+  return todayStr()
 }
 
 function cleanNum(v: unknown): number {
@@ -871,7 +871,7 @@ export async function createQuickInventory(input: QuickInventoryInput, ctx: Ctx)
       unit_id: home.entity === 'units' ? home.id : null,
       status: 'Live',
       verified: Boolean(input.permit_no && input.permit_verified),
-      published_date: nowIso().slice(0, 10),
+      published_date: todayStr(),
       website_approval_status: 'Not Submitted',
       submitted_by_id: user.id,
       submitted_by_name: user.name,
@@ -975,7 +975,7 @@ export async function managerApproveWebsiteListing(id: number, ctx: Ctx, note?: 
   }
   if (note?.trim()) {
     const prev = String(row.followup_notes || '').trim()
-    patch.followup_notes = `${prev ? `${prev}\n` : ''}[${now.slice(0, 10)} · Manager ${user!.name}] ${note.trim()}`
+    patch.followup_notes = `${prev ? `${prev}\n` : ''}[${todayStr()} · Manager ${user!.name}] ${note.trim()}`
   }
   const saved = patchRecord(def, id, patch, SYSTEM_CTX)
   emitChange('portal_listings', 'properties', id, 'update', user!.id)
@@ -1071,7 +1071,7 @@ export async function ownerApproveWebsiteListing(id: number, ctx: Ctx, opts?: { 
     image_url: finalGallery[0],
     description: safeDesc,
     features: [row.verified ? 'Bayut TruCheck™ Verified' : '', row.permit_no ? `Permit: ${row.permit_no}` : '', row.department ? `Division: ${row.department}` : ''].filter(Boolean).join('\n'),
-    listed_at: row.published_date || now.slice(0, 10),
+    listed_at: row.published_date || todayStr(),
     media: finalGallery.map((url, idx) => ({ kind: 'photo', url, title: `${row.title} · Photo ${idx + 1}` })),
     payload: {
       source_entity: 'portal_listings',
@@ -1109,7 +1109,7 @@ export async function ownerApproveWebsiteListing(id: number, ctx: Ctx, opts?: { 
   }
   if (opts?.note?.trim()) {
     const prev = String(row.followup_notes || '').trim()
-    patch.followup_notes = `${prev ? `${prev}\n` : ''}[${now.slice(0, 10)} · Owner ${user!.name}] ${opts.note.trim()}`
+    patch.followup_notes = `${prev ? `${prev}\n` : ''}[${todayStr()} · Owner ${user!.name}] ${opts.note.trim()}`
   }
   const savedPortal = patchRecord(def, id, patch, SYSTEM_CTX)
 
@@ -1160,7 +1160,7 @@ export async function rejectWebsiteListing(id: number, reason: string, ctx: Ctx)
   const saved = patchRecord(def, id, {
     website_approval_status: 'Rejected',
     rejection_reason: reason.trim(),
-    followup_notes: `${prev ? `${prev}\n` : ''}[${now.slice(0, 10)} · Revision by ${user!.name}] ${reason.trim()}`,
+    followup_notes: `${prev ? `${prev}\n` : ''}[${todayStr()} · Revision by ${user!.name}] ${reason.trim()}`,
   }, SYSTEM_CTX)
 
   emitChange('portal_listings', 'properties', id, 'update', user!.id)
@@ -1207,7 +1207,7 @@ export function updateListingFollowup(id: number, followupDate: string | null, n
   if (!row) throw bad('Listing not found')
 
   const prev = String(row.followup_notes || '').trim()
-  const stamp = `[${nowIso().slice(0, 10)} · ${ctx.user.name}] ${note.trim()}`
+  const stamp = `[${todayStr()} · ${ctx.user.name}] ${note.trim()}`
   const saved = patchRecord(def, id, {
     followup_date: followupDate || row.followup_date || null,
     followup_notes: note.trim() ? `${prev ? `${prev}\n` : ''}${stamp}` : prev,

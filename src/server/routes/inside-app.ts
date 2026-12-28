@@ -51,6 +51,7 @@ import {
   MASKED_DETAIL,
 } from '../domain/lead-vault'
 import { canUseSalesDesk, canSuperviseSalesDesk, isSalesDeskAgent } from '../staff-access'
+import { momentOf, showDates } from '../../shared/dates'
 
 function staffId(req: FastifyRequest): number {
   if (!req.user || req.user.party_id) throw forbidden('Company staff only')
@@ -317,9 +318,9 @@ export default async function (app: FastifyInstance) {
       status: z.string().trim().max(40).optional(),
     }).parse(req.body ?? {})
     if (!b.body && b.outcome === 'Note') throw bad('Write a remark or choose an outcome')
-    if (b.next_follow_up_at && Number.isNaN(Date.parse(b.next_follow_up_at))) throw bad('Follow-up date is not valid')
+    if (b.next_follow_up_at && Number.isNaN(momentOf(b.next_follow_up_at).getTime())) throw bad('Follow-up date is not valid')
     // Store follow-ups as UTC ISO so the "due today" count compares like with like.
-    const followUp = b.next_follow_up_at ? new Date(b.next_follow_up_at).toISOString() : null
+    const followUp = b.next_follow_up_at ? momentOf(b.next_follow_up_at).toISOString() : null
     const lead = q.get<{ id: number; vault_ref: string; assigned_user_id: number | null; assigned_by_user_id: number | null }>(
       `SELECT id, vault_ref, assigned_user_id, assigned_by_user_id FROM inside_vault_leads WHERE id = ? AND deleted_at IS NULL`,
       id,
@@ -348,7 +349,7 @@ export default async function (app: FastifyInstance) {
       if (CONTACT_OUTCOMES.has(b.outcome)) {
         q.run(`UPDATE inside_vault_leads SET last_contacted_at = ?, updated_at = ? WHERE id = ?`, now, now, id)
       }
-      logVaultLeadActivity(id, req.user!, 'remark', b.outcome, `Remark: ${b.outcome}${followUp ? ` · follow-up ${followUp.slice(0, 16)}` : ''}`)
+      logVaultLeadActivity(id, req.user!, 'remark', b.outcome, `Remark: ${b.outcome}${followUp ? ` · follow-up ${showDates(followUp)}` : ''}`)
       return newId
     })
     if (lead.assigned_by_user_id && lead.assigned_by_user_id !== uid) {

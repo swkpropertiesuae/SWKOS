@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Circle, Download, Gradua
 import { downloadAuthFile, get, post } from '../../lib/api'
 import { useToast } from '../../lib/toast'
 import { Empty, ErrorBox, Kpi, Loading, PageHeader, Tabs } from '../../ui/kit'
+import { fmtDate } from '../../lib/format'
 
 interface CourseCard { id: string; title: string; track: string; level: string; tagline: string; color: string; lessons: number; minutes: number; completed: number; percent: number }
 interface Overview {
@@ -146,7 +147,7 @@ function Overview() {
                 <tbody>
                   {team.data.rows.map(r => (
                     <tr key={r.user_id} className="border-t border-[var(--bw-line,#dae7f0)]">
-                      <td className="p-3 font-semibold">{r.name}</td><td className="p-3">{r.lessons_done}/{team.data!.lessons_total}</td><td className="p-3">{r.percent}%</td><td className="p-3">{r.average_score ?? '—'}</td><td className="p-3">{r.last_activity ? new Date(r.last_activity).toLocaleDateString('en-GB') : '—'}</td>
+                      <td className="p-3 font-semibold">{r.name}</td><td className="p-3">{r.lessons_done}/{team.data!.lessons_total}</td><td className="p-3">{r.percent}%</td><td className="p-3">{r.average_score ?? '—'}</td><td className="p-3">{fmtDate(r.last_activity) || '—'}</td>
                     </tr>
                   ))}
                 </tbody>

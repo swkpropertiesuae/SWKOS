@@ -8,7 +8,7 @@ import { currentDb, q, runInDb } from '../db'
 import { recordScopeSql, scopedDb } from '../domain/deal-scope'
 import { ENTITIES } from '../../shared/entities'
 import { can,labelsFor,listRecords } from '../engine'
-import { addDays,bad,daysBetween,forbidden,fromCents,HttpError,monthStart,r2,todayStr,toCsv,nowIso } from '../util'
+import { addDays,bad,daysBetween,forbidden,fromCents,HttpError,monthStart,r2,todayStr,toCsv,nowIso, nowLocal } from '../util'
 import { need,safePublicBaseUrl } from './helpers'
 import { reportCatalog,runReport,REPORTS } from '../reports'
 import { getSetting } from '../settings'
@@ -27,6 +27,7 @@ import {
 } from '../staff-access'
 import { z } from 'zod'
 import { ownerDecisionCounts } from '../domain/owner-approvals'
+import { momentOf } from '../../shared/dates'
 
 const SIGN = `CASE WHEN i.doc_type = 'Credit Note' THEN -1 ELSE 1 END`
 const SALES = `i.status IN ('Posted','Partially paid','Paid') AND i.doc_type IN ('Tax Invoice','Debit Note','Credit Note') AND i.deleted_at IS NULL`
@@ -71,7 +72,7 @@ export default async function (app: FastifyInstance) {
       .slice(0, 12)
       .map(r => ({ at: r.at, who: r.user_name || 'System', action: r.action, entity: ENTITIES[r.entity]?.label ?? r.entity, label: r.record_label || '', link: `/e/${r.entity}/${r.record_id}` }))
     return {
-      leads: mods('leads') ? series(`SELECT substr(created_at, 1, 10) AS d, COUNT(*) AS n FROM leads WHERE deleted_at IS NULL AND created_at >= ? AND created_at < ? GROUP BY 1`) : null,
+      leads: mods('leads') ? series(`SELECT dubai_day(created_at) AS d, COUNT(*) AS n FROM leads WHERE deleted_at IS NULL AND dubai_day(created_at) >= ? AND dubai_day(created_at) < ? GROUP BY 1`) : null,
       viewings: mods('viewings') ? series(`SELECT substr(scheduled_at, 1, 10) AS d, COUNT(*) AS n FROM viewings WHERE deleted_at IS NULL AND scheduled_at >= ? AND scheduled_at < ? GROUP BY 1`) : null,
       calls: mods('activities') ? series(`SELECT substr(start_at, 1, 10) AS d, COUNT(*) AS n FROM activities WHERE deleted_at IS NULL AND type = 'Call' AND start_at >= ? AND start_at < ? GROUP BY 1`) : null,
       feed,
@@ -166,7 +167,7 @@ export default async function (app: FastifyInstance) {
 
     // -------- §11 CEO desk: leads, viewings, offers, pipeline --------
     if (can_('crm')) {
-      k.leads_today = n(`SELECT COUNT(*) FROM leads WHERE substr(created_at, 1, 10) = ? AND deleted_at IS NULL`, today)
+      k.leads_today = n(`SELECT COUNT(*) FROM leads WHERE dubai_day(created_at) = ? AND deleted_at IS NULL`, today)
       k.leads_qualified = n(`SELECT COUNT(*) FROM leads WHERE status = 'Qualified' AND deleted_at IS NULL`)
       data.lists.lead_queue = q.all(`SELECT id, company, contact_name, source, status, est_value, phone FROM leads WHERE deleted_at IS NULL AND status NOT IN ('Converted', 'Lost') ORDER BY id DESC LIMIT 8`)
     }
@@ -229,7 +230,7 @@ export default async function (app: FastifyInstance) {
     }
     if (can_('sales')) { const x = n(`SELECT COUNT(*) FROM quotations WHERE status = 'Sent' AND valid_until BETWEEN ? AND ? AND deleted_at IS NULL`, today, addDays(today, 3)); if (x) a.push({ level: 'info', text: `${x} sent quotations expire within 3 days`, link: '/e/quotations' }); const pa = n(`SELECT COUNT(*) FROM quotations WHERE approval_status = 'Pending' AND deleted_at IS NULL`); if (pa) a.push({ level: 'warn', text: `${pa} quotations awaiting margin approval`, link: '/e/quotations' }) }
     if (can_('reports')) { k.compliance_issues = runReport('document_expiries', { days: 30 }, user).rows.length; if (k.compliance_issues) a.push({ level: 'warn', text: `${k.compliance_issues} documents and permits expire within 30 days`, link: '/reports?r=document_expiries' }) }
-    if (can_('support')) { const t = n(`SELECT COUNT(*) FROM tickets WHERE status NOT IN ('Resolved','Closed') AND due_at < ? AND deleted_at IS NULL`, nowIso().slice(0, 16)); if (t) a.push({ level: 'danger', text: `${t} tickets are past their SLA`, link: '/e/tickets' }) }
+    if (can_('support')) { const t = n(`SELECT COUNT(*) FROM tickets WHERE status NOT IN ('Resolved','Closed') AND due_at < ? AND deleted_at IS NULL`, nowLocal()); if (t) a.push({ level: 'danger', text: `${t} tickets are past their SLA`, link: '/e/tickets' }) }
     if (Number(k.mandates_expiring ?? 0) > 0) a.push({ level: 'warn', text: `${k.mandates_expiring} mandates expire within 14 days – renew or release the listing`, link: '/e/mandates' })
     if (Number(k.stale_listings ?? 0) > 0) a.push({ level: 'info', text: `${k.stale_listings} active mandates have had no activity for 21+ days`, link: '/e/mandates' })
     if (Number(k.viewings_missed ?? 0) > 0) a.push({ level: 'info', text: `${k.viewings_missed} viewings ended as no-shows in the last 30 days`, link: '/e/viewings' })
@@ -320,10 +321,10 @@ export default async function (app: FastifyInstance) {
     if (roleProfile === 'office_admin') {
       data.role_data.office = {
         open_tickets: safeVal(`SELECT COUNT(*) FROM tickets WHERE status NOT IN ('Resolved','Closed') AND deleted_at IS NULL`),
-        sla_breached: safeVal(`SELECT COUNT(*) FROM tickets WHERE status NOT IN ('Resolved','Closed') AND due_at < ? AND deleted_at IS NULL`, nowIso().slice(0, 16)),
-        walkin_leads_today: safeVal(`SELECT COUNT(*) FROM leads WHERE substr(created_at, 1, 10) = ? AND deleted_at IS NULL`, today),
+        sla_breached: safeVal(`SELECT COUNT(*) FROM tickets WHERE status NOT IN ('Resolved','Closed') AND due_at < ? AND deleted_at IS NULL`, nowLocal()),
+        walkin_leads_today: safeVal(`SELECT COUNT(*) FROM leads WHERE dubai_day(created_at) = ? AND deleted_at IS NULL`, today),
         total_leads_new: safeVal(`SELECT COUNT(*) FROM leads WHERE status = 'New' AND deleted_at IS NULL`),
-        studio_docs_month: safeVal(`SELECT COUNT(*) FROM studio_documents WHERE substr(created_at, 1, 10) >= ? AND deleted_at IS NULL`, mStart),
+        studio_docs_month: safeVal(`SELECT COUNT(*) FROM studio_documents WHERE dubai_day(created_at) >= ? AND deleted_at IS NULL`, mStart),
       }
       data.lists.open_tickets = safeAll(
         `SELECT id, ticket_no, subject, priority, status, due_at FROM tickets WHERE status NOT IN ('Resolved','Closed') AND deleted_at IS NULL ORDER BY id DESC LIMIT 8`,
@@ -473,11 +474,11 @@ export default async function (app: FastifyInstance) {
         return mp
       }
       const start14 = ledgerDays[ledgerDays.length - 1]
-      const leadsDay = dayBucket(safeAll(`SELECT substr(created_at, 1, 10) AS d, COUNT(*) AS n FROM leads WHERE deleted_at IS NULL AND substr(created_at, 1, 10) >= ? GROUP BY 1`, start14))
-      const callsDay = dayBucket(safeAll(`SELECT substr(created_at, 1, 10) AS d, COUNT(*) AS n FROM cold_calls WHERE deleted_at IS NULL AND substr(created_at, 1, 10) >= ? GROUP BY 1`, start14))
+      const leadsDay = dayBucket(safeAll(`SELECT dubai_day(created_at) AS d, COUNT(*) AS n FROM leads WHERE deleted_at IS NULL AND dubai_day(created_at) >= ? GROUP BY 1`, start14))
+      const callsDay = dayBucket(safeAll(`SELECT dubai_day(created_at) AS d, COUNT(*) AS n FROM cold_calls WHERE deleted_at IS NULL AND dubai_day(created_at) >= ? GROUP BY 1`, start14))
       const viewingsDay = can_('mandates') ? dayBucket(safeAll(`SELECT substr(scheduled_at, 1, 10) AS d, COUNT(*) AS n FROM viewings WHERE deleted_at IS NULL AND substr(scheduled_at, 1, 10) >= ? GROUP BY 1`, start14)) : new Map<string, number>()
       const offersDay = can_('transactions') ? dayBucket(safeAll(`SELECT substr(offer_date, 1, 10) AS d, COUNT(*) AS n FROM offers WHERE deleted_at IS NULL AND substr(offer_date, 1, 10) >= ? GROUP BY 1`, start14)) : new Map<string, number>()
-      const contractsDay = can_('transactions') ? dayBucket(safeAll(`SELECT substr(created_at, 1, 10) AS d, COUNT(*) AS n FROM sales_contracts WHERE deleted_at IS NULL AND substr(created_at, 1, 10) >= ? GROUP BY 1`, start14)) : new Map<string, number>()
+      const contractsDay = can_('transactions') ? dayBucket(safeAll(`SELECT dubai_day(created_at) AS d, COUNT(*) AS n FROM sales_contracts WHERE deleted_at IS NULL AND dubai_day(created_at) >= ? GROUP BY 1`, start14)) : new Map<string, number>()
       const dealsDay = can_('sales') ? dayBucket(safeAll(`SELECT substr(deal_date, 1, 10) AS d, COUNT(*) AS n FROM jobs WHERE deleted_at IS NULL AND job_status <> 'Cancelled' AND substr(deal_date, 1, 10) >= ? GROUP BY 1`, start14)) : new Map<string, number>()
       const closedDay = can_('sales') ? dayBucket(safeAll(`SELECT substr(actual_close, 1, 10) AS d, COUNT(*) AS n FROM jobs WHERE deleted_at IS NULL AND actual_close IS NOT NULL AND substr(actual_close, 1, 10) >= ? GROUP BY 1`, start14)) : new Map<string, number>()
 
@@ -575,10 +576,11 @@ export default async function (app: FastifyInstance) {
     const user = row ? loadUser(row.user_id) : null
     if (!user) return reply.status(404).send({ error: 'Not found' })
     const today = todayStr(), esc = (v: string) => String(v ?? '').replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n')
-    const stamp = (v: string) => v.replace(/[-:]/g, '').replace(/\.\d+Z?$/, '').slice(0, 15)
+    // Exact moments, so a phone or calendar set to another time zone still opens a viewing at its Dubai time.
+    const stamp = (v: string) => momentOf(v).toISOString().replace(/[-:]|\.\d+/g, '')
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SWK Properties OS//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:SWK OS']
     for (const e of calendarEvents(addDays(today, -30), addDays(today, 90), { user, system: false } as any)) {
-      lines.push('BEGIN:VEVENT', `UID:${e.uid}@swk-os`, `DTSTAMP:${stamp(new Date().toISOString())}Z`, e.allDay ? `DTSTART;VALUE=DATE:${e.start.slice(0, 10).replace(/-/g, '')}` : `DTSTART:${stamp(e.start)}`)
+      lines.push('BEGIN:VEVENT', `UID:${e.uid}@swk-os`, `DTSTAMP:${stamp(nowIso())}`, e.allDay ? `DTSTART;VALUE=DATE:${e.start.slice(0, 10).replace(/-/g, '')}` : `DTSTART:${stamp(e.start)}`)
       if (e.end && !e.allDay) lines.push(`DTEND:${stamp(e.end)}`)
       lines.push(`SUMMARY:${esc(e.title)}`, ...(e.location ? [`LOCATION:${esc(e.location)}`] : []), 'END:VEVENT')
     }
@@ -705,8 +707,8 @@ export default async function (app: FastifyInstance) {
     const cycle = deals.filter(j => j.actual_close).map(j => daysBetween(j.deal_date, j.actual_close))
     const rev = deals.reduce((s, j) => s + j.total_revenue, 0), prof = deals.reduce((s, j) => s + j.profit, 0)
     const quotes = n(`SELECT COUNT(*) FROM quotations WHERE deleted_at IS NULL AND quote_date >= ? AND status <> 'Draft'`, d90), won = n(`SELECT COUNT(*) FROM quotations WHERE deleted_at IS NULL AND quote_date >= ? AND status IN ('Accepted','Converted to job')`, d90)
-    const leads = n(`SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND substr(created_at,1,10) >= ?`, d90), conv = n(`SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND status = 'Converted' AND substr(created_at,1,10) >= ?`, d90)
-    const tix = n(`SELECT COUNT(*) FROM tickets WHERE deleted_at IS NULL AND status IN ('Resolved','Closed') AND substr(created_at,1,10) >= ?`, d90), tixOk = n(`SELECT COUNT(*) FROM tickets WHERE deleted_at IS NULL AND status IN ('Resolved','Closed') AND resolved_at <= due_at AND substr(created_at,1,10) >= ?`, d90)
+    const leads = n(`SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND dubai_day(created_at) >= ?`, d90), conv = n(`SELECT COUNT(*) FROM leads WHERE deleted_at IS NULL AND status = 'Converted' AND dubai_day(created_at) >= ?`, d90)
+    const tix = n(`SELECT COUNT(*) FROM tickets WHERE deleted_at IS NULL AND status IN ('Resolved','Closed') AND dubai_day(created_at) >= ?`, d90), tixOk = n(`SELECT COUNT(*) FROM tickets WHERE deleted_at IS NULL AND status IN ('Resolved','Closed') AND resolved_at <= due_at AND dubai_day(created_at) >= ?`, d90)
     const avg = (a: number[]) => (a.length ? r2(a.reduce((s, x) => s + x, 0) / a.length) : null)
     const minMargin = Number(getSetting('min_margin_pct')) || 0
     const mk = (key: string, label: string, value: number | null, unit: string, target: number | null, higherBetter = true, hint = '') => ({ key, label, value, unit, target, hint, status: value === null || target === null ? 'n/a' : (higherBetter ? value >= target : value <= target) ? 'good' : 'bad' })

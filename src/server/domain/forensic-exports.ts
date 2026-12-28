@@ -33,6 +33,7 @@ import { forbidden } from '../util'
 import type { Ctx } from '../engine'
 import { canUseCompanySealDirectly } from '../staff-access'
 import { toPdfSafeText } from './catalog-kit'
+import { ddmmyyyy } from '../../shared/dates'
 
 const MAX_CONCURRENT_CANVAS = 4
 let activeCanvasJobs = 0
@@ -78,7 +79,7 @@ export interface StructuredForensicDoc {
   sections: ForensicSection[]
 }
 
-const fmtDateNow = () => new Date().toISOString().slice(0, 10)
+const fmtDateNow = () => ddmmyyyy(new Date())
 
 function wrapPdf(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
   const paragraphs = String(text ?? '').split(/\r?\n/)

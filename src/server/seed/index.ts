@@ -2,7 +2,7 @@ import { q } from '../db'
 import { config,DEV_DEFAULT_PASSWORDS } from '../config'
 import { createRecord,getDef,SYSTEM_CTX } from '../engine'
 import { hmacWithAppSecret } from '../settings'
-import { nowIso } from '../util'
+import { nowIso, todayStr } from '../util'
 import * as D from './data'
 import { seedCompanyDocuments } from './company-documents'
 import { seedCompliance } from './compliance'
@@ -505,7 +505,7 @@ export function syncSwkStaffRoster() {
     } else {
       const createdEmp = createRecord(getDef('employees'), {
         emp_no: acc.empNo, name: acc.name, user_id: userId, department_id: dept(acc.departmentCode), designation: acc.designation,
-        branch_id: dxb, manager_id: managerForEmp, status: 'Active', join_date: nowIso().slice(0, 10), contract_type: 'Unlimited', phone: acc.phone, email: acc.displayEmail,
+        branch_id: dxb, manager_id: managerForEmp, status: 'Active', join_date: todayStr(), contract_type: 'Unlimited', phone: acc.phone, email: acc.displayEmail,
         compensation_model: acc.fullAccess || acc.roleName === 'HR' || acc.roleName === 'Office Admin' ? 'Salaried Management / Operations' : 'Commission Only (50/50 Company Visa – 0 Basic)',
         company_visa_sponsored: acc.roleName !== 'Independent',
         commission_split_company_pct: 50, commission_split_agent_pct: 50, basic_salary: 0,

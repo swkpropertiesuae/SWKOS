@@ -12,6 +12,7 @@ import {
 import { CorporateActionButton, SpotlightSurface } from './ui/CorporatePrimitives21'
 import { StatusPill } from './os/UiKit'
 import { BRAND } from '../lib/brand'
+import { fmtDate } from '../lib/format'
 
 export interface LatestReleaseManifest {
   ok?: boolean
@@ -45,9 +46,7 @@ function formatApkSize(bytes?: number | null): string {
 
 function formatReleaseDate(iso?: string | null): string {
   if (!iso) return 'Current Production Build'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  return fmtDate(iso)
 }
 
 export function LatestAppDeploymentCard({

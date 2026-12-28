@@ -8,7 +8,7 @@ import { db,q,inDemo } from '../db'
 import { dirs,BACKUP_EXT } from '../config'
 import { getSetting,publicSettings,setSettings } from '../settings'
 import { audit,getDef,getRecord,can,createRecord,SYSTEM_CTX } from '../engine'
-import { forbidden,bad,notFound,nowIso,safeJson,HttpError } from '../util'
+import { forbidden,bad,notFound,nowIso,safeJson,HttpError, fileStamp } from '../util'
 import { assertNoHeaderInjection,idOf,need,safePublicBaseUrl,validateEmailRecipients } from './helpers'
 import { COOKIE } from '../app'
 import { CATALOG } from '../integrations/catalog'
@@ -98,7 +98,7 @@ function parseBoolFlag(v: unknown): boolean | undefined {
 }
 
 async function backupNow(): Promise<{ name: string; store: string | null }> {
-  const name = `SWK OS-${nowIso().replace(/[:.]/g, '-').slice(0, 19)}${BACKUP_EXT}`
+  const name = `SWK OS-${fileStamp()}${BACKUP_EXT}`
   const p = path.join(dirs.backups, name)
   await db.backup(p)
   const cloud = backupCloud()

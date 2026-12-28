@@ -25,6 +25,8 @@ import { canAccessShabibsCorner } from '@shared/access'
 import { PIPELINE_12_STAGES } from '@shared/swk-pipeline'
 import { SovereignWelcomeBanner } from '../components/os/SovereignWelcomeBanner'
 import { fmtAed, MetricTile, ShineLink, StatusPill } from '../components/os/UiKit'
+import { fmtIsoStamp } from '../lib/format'
+import { dubaiDay } from '@shared/dates'
 
 const has = (v: unknown) => v !== undefined && v !== null
 
@@ -113,7 +115,7 @@ export function Dashboard() {
         pageSize: 200,
         sort: 'expense_date',
         dir: 'desc',
-        filters: JSON.stringify([{ field: 'expense_date', op: 'starts', value: new Date().toISOString().slice(0, 7) }]),
+        filters: JSON.stringify([{ field: 'expense_date', op: 'starts', value: dubaiDay().slice(0, 7) }]),
       }),
     enabled: can('finance', 'view'),
     retry: false,
@@ -824,7 +826,7 @@ export function Dashboard() {
               to={`/e/viewings/${r.id}`}
               title={r.property_title || r.viewing_no}
               sub={`${r.contact || 'Client'} · ${r.agent || 'Agent'}`}
-              right={String(r.scheduled_at || '').slice(0, 16).replace('T', ' ')}
+              right={fmtIsoStamp(r.scheduled_at)}
             />
           )}
         />

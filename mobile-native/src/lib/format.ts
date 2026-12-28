@@ -1,4 +1,4 @@
-import { ddmmyyyy, showDates } from './dates.ts';
+import { ddmmyyyy, dubaiDay, momentOf, showDates } from './dates.ts';
 
 const aedCompact = (n: number) => {
   const abs = Math.abs(n);
@@ -13,7 +13,7 @@ export const aed = (n: number | null | undefined, compact = true) =>
 
 export function timeAgo(iso: string | null | undefined): string {
   if (!iso) return '';
-  const dt = new Date(iso);
+  const dt = momentOf(iso);
   if (Number.isNaN(dt.getTime())) return '';
   const diff = (Date.now() - dt.getTime()) / 1000;
   if (diff < 60) return 'just now';
@@ -23,8 +23,7 @@ export function timeAgo(iso: string | null | undefined): string {
   return ddmmyyyy(dt);
 }
 
-const dubaiDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(d);
-export const todayDubai = () => dubaiDay(new Date());
+export const todayDubai = () => dubaiDay();
 
 /** "Today" / "Tomorrow" / "Overdue · 03/03/2027" for a YYYY-MM-DD (or ISO) due date. */
 export function dueLabel(date: string | null | undefined): { text: string; overdue: boolean; today: boolean } {
@@ -33,7 +32,7 @@ export function dueLabel(date: string | null | undefined): { text: string; overd
   const parsed = new Date(`${day}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return { text: 'No due date', overdue: false, today: false };
   const today = todayDubai();
-  const tomorrow = dubaiDay(new Date(Date.now() + 86400000));
+  const tomorrow = dubaiDay(1);
   const pretty = showDates(day);
   if (day === today) return { text: 'Today', overdue: false, today: true };
   if (day === tomorrow) return { text: 'Tomorrow', overdue: false, today: false };
@@ -42,7 +41,7 @@ export function dueLabel(date: string | null | undefined): { text: string; overd
 }
 
 export const eventTime = (iso: string) => {
-  const dt = new Date(iso);
+  const dt = momentOf(iso);
   if (Number.isNaN(dt.getTime())) return '';
   return dt.toLocaleString('en-GB', { timeZone: 'Asia/Dubai', weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
