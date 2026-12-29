@@ -74,14 +74,21 @@ export function assertRbacAllowsRequest(
   ) {
     return
   }
-  if (path === '/api/whatsapp/threads' || path.startsWith('/api/whatsapp/thread/')) {
+  if (
+    path === '/api/whatsapp/threads' || path.startsWith('/api/whatsapp/thread/') ||
+    path === '/api/inside/whatsapp/threads' || path.startsWith('/api/inside/whatsapp/thread/')
+  ) {
     const scopeParam = fullUrl ? new URL(fullUrl, 'http://localhost').searchParams.get('scope') : null
     if (scopeParam === 'mine') return
   }
-  if (path === '/api/whatsapp/send' && method.toUpperCase() === 'POST') {
-    const scopeParam = fullUrl ? new URL(fullUrl, 'http://localhost').searchParams.get('scope') : null
+  if ((path === '/api/whatsapp/send' || path === '/api/inside/whatsapp/send') && method.toUpperCase() === 'POST') {
     const bodyObj = body && typeof body === 'object' ? (body as Record<string, unknown>) : null
-    if ((scopeParam === 'mine' || bodyObj?.scope === 'mine') && !bodyObj?.session_id) return
+    // Strictly inspect parsed body (never URL query) so ?scope=mine cannot bypass a company/session send body
+    if (bodyObj?.scope === 'mine' && !bodyObj?.session_id) return
+    // Blind Vault dispatch over /api/inside/whatsapp/send stays governed by Vault assignment rather than CRM WhatsApp toggle
+    if (path === '/api/inside/whatsapp/send' && typeof bodyObj?.to === 'string' && bodyObj.to.trim().toLowerCase().startsWith('vault:')) {
+      return
+    }
   }
   const perm = permissionForApiPath(method, path)
   if (!perm) return

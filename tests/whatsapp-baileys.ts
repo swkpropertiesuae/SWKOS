@@ -230,6 +230,83 @@ async function main() {
   assert.equal(insideThreads.statusCode, 200)
   assert.ok(insideThreads.json().threads.some((t: any) => t.wa_id === `vault:${vl.vault_ref}`), 'unscoped mobile-inside sees assigned Vault Lead')
 
+  // 8. Independent Review Security Regressions:
+  // 8a. C2: Query ?scope=mine cannot bypass body scope=company on POST /send, and /api/inside/whatsapp respects crm.whatsapp
+  saveRoleOverrides({ 'Manager': { 'crm.whatsapp': false }, 'Staff (Attendance & General)': { 'crm.whatsapp': false } })
+  assert.equal(
+    (await app.inject({ method: 'POST', url: '/api/whatsapp/send?scope=mine', headers: mgrH, payload: { to: '971505551111', text: 'bypass', scope: 'company' } })).statusCode,
+    403,
+    'query ?scope=mine must NOT bypass crm.whatsapp for company send body',
+  )
+  assert.equal(
+    (await app.inject({ method: 'GET', url: '/api/inside/whatsapp/threads?scope=company', headers: mgrH })).statusCode,
+    403,
+    '/api/inside/whatsapp/threads?scope=company blocked when crm.whatsapp is off',
+  )
+  assert.equal(
+    (await app.inject({ method: 'GET', url: '/api/inside/whatsapp/threads?scope=mine', headers: fareedH })).statusCode,
+    200,
+    '/api/inside/whatsapp/threads?scope=mine stays open when crm.whatsapp is off',
+  )
+  assert.equal(
+    (await app.inject({ method: 'POST', url: '/api/inside/whatsapp/send', headers: fareedH, payload: { to: `vault:${vl.vault_ref}`, text: 'Vault still works' } })).statusCode,
+    200,
+    'blind Vault dispatch over /api/inside/whatsapp/send remains available when crm.whatsapp is off',
+  )
+  saveRoleOverrides({})
+
+  // 8b. C4: Owner proxy-sending to a Vault Lead raw phone via Talha's staff Company SIM MUST be 403 (never leak Vault phone to staff phone)
+  const proxyVaultRes = await app.inject({
+    method: 'POST',
+    url: '/api/whatsapp/send',
+    headers: ownerH,
+    payload: { to: '971561112233', text: 'Do not leak to staff phone', session_id: talhaSessId },
+  })
+  assert.equal(proxyVaultRes.statusCode, 403, 'Owner cannot route Vault Lead real phone through a staff physical SIM')
+
+  // 8c. C3: Manager Haseeb NEVER receives in-app notification for Owner Complete Morning/Night Briefs
+  const mgrUser = q.get<any>(`SELECT id FROM users WHERE lower(email) = 'haseeb@swk.properties'`)!
+  const mgrBriefNotifs = q.val<number>(
+    `SELECT COUNT(*) FROM notifications WHERE user_id = ? AND (title LIKE '%Complete Morning Brief%' OR title LIKE '%Complete Night Brief%')`,
+    mgrUser.id,
+  ) ?? 0
+  assert.equal(mgrBriefNotifs, 0, 'Manager Haseeb must NEVER receive Owner Complete Brief notifications')
+
+  // 8d. C3: Manager Haseeb NEVER sees Admin's company_full chats via scope=company or /api/e/whatsapp_messages
+  const aConn = await app.inject({ method: 'POST', url: '/api/whatsapp/baileys/connect', headers: adminH, payload: { slot: 'mine' } })
+  const adminSessId = aConn.json().session.id
+  sockets.get(adminSessId)!.user = { id: '971501000000:1@s.whatsapp.net', name: 'SWK Admin' }
+  sockets.get(adminSessId)!.emit('connection.update', { connection: 'open' })
+  await app.inject({ method: 'PATCH', url: `/api/whatsapp/baileys/session/${adminSessId}`, headers: ownerH, payload: { privacy_mode: 'company_full' } })
+  sockets.get(adminSessId)!.emit('messages.upsert', {
+    type: 'notify',
+    messages: [{ key: { id: 'adm-sec-1', remoteJid: '971588887777@s.whatsapp.net', fromMe: false }, pushName: 'Executive VIP', message: { conversation: 'ADMIN_CONFIDENTIAL_LINE' } }],
+  })
+  await new Promise(r => setTimeout(r, 60))
+  const mgrComp = await app.inject({ method: 'GET', url: '/api/whatsapp/threads?scope=company', headers: mgrH })
+  assert.ok(!(mgrComp.json().threads ?? []).some((t: any) => t.wa_id === '971588887777'), 'Manager Haseeb cannot see Admin chats in scope=company')
+  const mgrCrud = await app.inject({ method: 'GET', url: '/api/e/whatsapp_messages', headers: mgrH })
+  assert.ok(!mgrCrud.body.includes('ADMIN_CONFIDENTIAL_LINE'), 'Manager Haseeb cannot see Admin chats in /api/e/whatsapp_messages')
+
+  // 8e. I4 + I8: Staff's own self_note is visible to themselves in scope=mine AND local UAE lead format matches sync-thread
+  fSock.emit('messages.upsert', {
+    type: 'notify',
+    messages: [
+      { key: { id: 'f-self-1', remoteJid: '971501000004@s.whatsapp.net', fromMe: true }, message: { conversation: 'MY_PERSONAL_REMINDER_NOTE' } },
+      { key: { id: 'f-uae-1', remoteJid: '971509876543@s.whatsapp.net', fromMe: false }, pushName: 'Local Format Buyer', message: { conversation: 'Looking for Creek Harbour' } },
+    ],
+  })
+  await new Promise(r => setTimeout(r, 60))
+  const fSelfMsgs = await app.inject({ method: 'GET', url: '/api/whatsapp/thread/971501000004?scope=mine', headers: fareedH })
+  assert.equal(fSelfMsgs.statusCode, 200)
+  assert.ok((fSelfMsgs.json() as any[]).some((m: any) => m.body === 'MY_PERSONAL_REMINDER_NOTE'), 'Staff sees own self_note in scope=mine')
+
+  q.insert(`INSERT INTO leads (lead_no, company, contact_name, phone, status, owner_id, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)`,
+    'L-UAE-LOCAL', 'Creek Buyer', 'Saeed', '050 987 6543', 'New', fareed.id, now, now)
+  const syncLocal = await app.inject({ method: 'POST', url: '/api/whatsapp/baileys/sync-thread', headers: fareedH, payload: { waId: '971509876543' } })
+  assert.equal(syncLocal.statusCode, 200, `sync-thread local UAE phone failed: ${syncLocal.body}`)
+  assert.ok(syncLocal.json().updated >= 1)
+
   await baileys.shutdownBaileysSessions()
   await app.close()
   console.log('whatsapp-baileys API OK')

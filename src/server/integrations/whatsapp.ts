@@ -38,8 +38,11 @@ export const CONFIDENTIAL_WA_ORIGINS = [
   'daily report',
   'staff',
   'staff command',
-  'self_note',
+  'owner_alert',
+  'agent_owner',
 ] as const
+
+const CONFIDENTIAL_ORIGIN_SET = new Set<string>(CONFIDENTIAL_WA_ORIGINS)
 
 export type WhatsAppTransportScope = 'default' | 'company_only' | 'owner_briefing'
 
@@ -139,20 +142,27 @@ export async function sendWhatsApp(
       return { ok: false, error: err, transport: 'baileys' as const, sessionId: sessId }
     }
     const isComp = sess.slot_key === 'company' || sess.privacy_mode === 'company_full'
-    const matchedParty = base.party_id ? { party_id: base.party_id } : findPartyByPhone(to)
-    const matchedLead = base.lead_id ? { id: base.lead_id } : leadByPhone(to)
-    const crmSynced = isComp || Boolean(detectedVault) || Boolean(matchedParty) || Boolean(matchedLead) || scope === 'owner_briefing' ? 1 : 0
+    const personalVaultMatch = !isComp ? lookupVaultMatchByPhone(to) : null
+    const personalBlockedVault = Boolean(
+      personalVaultMatch && !(personalVaultMatch.share_mode === 'unmasked' && personalVaultMatch.assigned_user_id === sess.owner_user_id),
+    )
+    const matchedParty = (detectedVault || personalBlockedVault) ? null : (base.party_id ? { party_id: base.party_id } : findPartyByPhone(to))
+    const matchedLead = (detectedVault || personalBlockedVault) ? null : (base.lead_id ? { id: base.lead_id } : leadByPhone(to))
+    const crmSynced = personalBlockedVault
+      ? 0
+      : (isComp || Boolean(detectedVault) || Boolean(matchedParty) || Boolean(matchedLead) || scope === 'owner_briefing' ? 1 : 0)
+    const storedOwnerUserId = detectedVault ? null : sess.owner_user_id
     const r = await sendViaBaileys(sess.id, to, text)
     if (!r.ok) {
       const err = scrubUpstreamError(r.error ?? 'Linked WhatsApp send failed')
       insertRow(getDef('whatsapp_messages'), {
         ...base,
-        party_id: detectedVault ? null : (matchedParty?.party_id ?? base.party_id),
-        lead_id: detectedVault ? null : (matchedLead?.id ?? base.lead_id),
+        party_id: matchedParty?.party_id ?? null,
+        lead_id: matchedLead?.id ?? null,
         status: 'failed',
         error: err,
         session_id: sess.id,
-        owner_user_id: sess.owner_user_id,
+        owner_user_id: storedOwnerUserId,
         crm_synced: crmSynced,
         transport: 'baileys',
       })
@@ -160,12 +170,12 @@ export async function sendWhatsApp(
     }
     insertRow(getDef('whatsapp_messages'), {
       ...base,
-      party_id: detectedVault ? null : (matchedParty?.party_id ?? base.party_id),
-      lead_id: detectedVault ? null : (matchedLead?.id ?? base.lead_id),
+      party_id: matchedParty?.party_id ?? null,
+      lead_id: matchedLead?.id ?? null,
       status: 'sent',
       wa_message_id: r.messageId ?? null,
       session_id: sess.id,
-      owner_user_id: sess.owner_user_id,
+      owner_user_id: storedOwnerUserId,
       crm_synced: crmSynced,
       transport: 'baileys',
     })
@@ -260,6 +270,12 @@ export async function deliverToOwners(
   if (!recipients.length) {
     return { ok: false, sentTo: [], transport: null, errors: ['No Owner WhatsApp linked and no Owner / manager numbers configured.'] }
   }
+  const rawOrigin = String(opts.origin ?? '').trim()
+  const safeOrigin = CONFIDENTIAL_ORIGIN_SET.has(rawOrigin)
+    ? rawOrigin
+    : rawOrigin === 'agent'
+      ? 'agent_owner'
+      : 'owner_alert'
   const chunks = splitWhatsAppChunks(text)
   const sentTo: string[] = []
   const errors: string[] = []
@@ -268,7 +284,7 @@ export async function deliverToOwners(
     let allOk = true
     for (const chunk of chunks) {
       const r = await sendWhatsApp(num, chunk, {
-        origin: opts.origin ?? 'automation',
+        origin: safeOrigin,
         tpl: opts.tpl,
         name: opts.name ?? 'Shabib Siraj',
         transportScope: 'owner_briefing',
@@ -285,7 +301,7 @@ export async function deliverToOwners(
   return { ok: sentTo.length > 0, sentTo, transport, errors }
 }
 
-export async function messageOwners(text: string, origin = 'automation', tpl = 'wa_tpl_report') {
+export async function messageOwners(text: string, origin = 'owner_alert', tpl = 'wa_tpl_report') {
   await deliverToOwners(text, { origin, tpl })
 }
 
@@ -329,6 +345,14 @@ function overdueSummary(partyId?: number): string {
     : q.all(`SELECT i.invoice_no, i.due_date, i.balance, i.currency, pr.name FROM invoices i JOIN parties pr ON pr.id = i.party_id WHERE i.status IN ('Posted','Partially paid') AND i.doc_type IN ('Tax Invoice','Debit Note') AND i.balance > 0 AND i.due_date < ? AND i.deleted_at IS NULL ORDER BY i.due_date LIMIT 12`, todayStr())
   if (!rows.length) return partyId ? 'You have no open invoices. Thank you!' : 'No overdue invoices.'
   return (partyId ? 'Your open invoices:\n' : 'Overdue invoices:\n') + rows.map(r => `• ${r.invoice_no} ${partyId ? '' : r.name + ' '}${r.currency} ${fromCents(r.balance).toLocaleString('en-US')} due ${r.due_date}`).join('\n')
+}
+/** Handles customer self-service commands ("deal <ref>", "track <ref>", "statement") on Company lines. */
+export function handleCustomerCommand(rawText: string, partyId: number): string | null {
+  const text = rawText.trim()
+  const cmd = text.toLowerCase()
+  if (/^(?:track|deal)\s+/.test(cmd)) return trackSummary(text.replace(/^(?:track|deal)\s+/i, ''), partyId)
+  if (/^(statement|balance|outstanding|invoices?)$/.test(cmd)) return overdueSummary(partyId)
+  return null
 }
 function leadsSummary(): string {
   const rows = q.all(`SELECT lead_no, company, phone, source FROM leads WHERE status = 'New' AND deleted_at IS NULL ORDER BY id DESC LIMIT 8`)

@@ -4,7 +4,10 @@ import { z } from 'zod'
 import {
   canAccessCrmVault,
   canOpenEmployeeRecords,
+  isAdminSwkUser,
+  isOwnerSwkUser,
 } from '../staff-access'
+import { recordScopeSql } from '../domain/deal-scope'
 import { q, tx } from '../db'
 import { audit, can, getDef } from '../engine'
 import { liveBus, liveScope } from '../notify'
@@ -27,7 +30,7 @@ import {
   verifyPbxWebhookSignature,
   type PbxLiveEvent,
 } from '../integrations/pbx'
-import { normalizePhone, sendWhatsApp, waCompanyRelayConfigured } from '../integrations/whatsapp'
+import { CONFIDENTIAL_WA_ORIGINS, normalizePhone, sendWhatsApp, waCompanyRelayConfigured } from '../integrations/whatsapp'
 import { logIntegration } from '../integrations/log'
 import {
   canSeeUnmaskedVaultMatch,
@@ -697,7 +700,17 @@ export default async function (app: FastifyInstance) {
 
     let waThreads = 0
     if (canWa) {
-      const distinctWa = q.all<{ wa_id: string }>(`SELECT DISTINCT wa_id FROM whatsapp_messages WHERE deleted_at IS NULL`)
+      const topAdmin = Boolean(req.user && !req.user.party_id && (isOwnerSwkUser(req.user) || isAdminSwkUser(req.user)))
+      const confSql = CONFIDENTIAL_WA_ORIGINS.map(o => `'${o.replace(/'/g, "''")}'`).join(',')
+      const confClause = topAdmin ? '' : ` AND COALESCE(origin, '') NOT IN (${confSql})`
+      const scopeCond = recordScopeSql(req.user, 'whatsapp_messages')
+      const distinctWa = q.all<{ wa_id: string }>(
+        `SELECT DISTINCT wa_id FROM whatsapp_messages
+          WHERE deleted_at IS NULL
+            AND COALESCE(crm_synced, 1) = 1
+            AND COALESCE(origin, '') <> 'self_note'${confClause}
+            AND (wa_id LIKE 'vault:%'${scopeCond ? ` OR (${scopeCond})` : ' OR 1=1'})`,
+      )
       for (const row of distinctWa) {
         const vm = lookupVaultMatchByPhone(row.wa_id)
         if (!vm || canSeeUnmaskedVaultMatch(req.user, vm) || vm.assigned_user_id === uid) {
@@ -777,7 +790,7 @@ export default async function (app: FastifyInstance) {
     const waRows = q.all<any>(
       `SELECT id, direction, body, status, origin, error, at
        FROM whatsapp_messages
-       WHERE deleted_at IS NULL AND wa_id = ?
+       WHERE deleted_at IS NULL AND wa_id = ? AND COALESCE(crm_synced, 1) = 1
        ORDER BY id ASC LIMIT 120`,
       token,
     ).map(r => ({

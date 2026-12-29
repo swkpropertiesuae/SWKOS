@@ -15,6 +15,16 @@ function isVaultWaId(id: string | null | undefined): boolean {
   return String(id || '').toLowerCase().startsWith('vault:')
 }
 
+function normalizeNewChatDigits(raw: string): string {
+  const trimmed = raw.trim()
+  if (trimmed.startsWith('+')) return trimmed.slice(1).replace(/\D/g, '')
+  let d = trimmed.replace(/\D/g, '')
+  if (d.startsWith('00')) d = d.slice(2)
+  if (d.startsWith('0') && d.length === 10) return '971' + d.slice(1)
+  if (d.length === 9 && d.startsWith('5')) return '971' + d
+  return d
+}
+
 export function WhatsAppPage() {
   const { can } = useMeta()
   const toast = useToast()
@@ -114,6 +124,8 @@ export function WhatsAppPage() {
   const cur = (th.data?.threads ?? []).find((t: any) => t.wa_id === sel)
   const selIsVault = isVaultWaId(sel) || Boolean(cur?.is_vault_masked)
   const canReply = th.data?.can_reply !== false
+  const canReplyHere = canReply || (scope === 'company' && selIsVault)
+  const canMessageAnyNumber = th.data?.can_message_any_number !== false
   const isSessionScope = scope.startsWith('session:')
   const inspectedSession = isSessionScope
     ? [...teamSessions, ...(baileysStatus.data?.allSessions ?? [])].find(s => s.id === Number(scope.slice('session:'.length)))
@@ -198,7 +210,7 @@ export function WhatsAppPage() {
 
           <div className="card grid md:grid-cols-[330px_1fr] min-h-[540px] overflow-hidden">
             <div className="border-b md:border-b-0 md:border-r border-line overflow-auto max-h-[70vh]">
-              {canReply && (
+              {canMessageAnyNumber && (
                 <div className="p-2 flex gap-2 border-b border-line">
                   <input
                     className="input !min-h-[34px]"
@@ -210,9 +222,9 @@ export function WhatsAppPage() {
                   <button
                     type="button"
                     className="btn outline sm"
-                    disabled={busy || newNo.replace(/\D/g, '').length < 7}
+                    disabled={busy || normalizeNewChatDigits(newNo).length < 7}
                     onClick={() => {
-                      choose(newNo.replace(/\D/g, ''))
+                      choose(normalizeNewChatDigits(newNo))
                       setNewNo('')
                     }}
                     aria-label="Open new WhatsApp chat"
@@ -335,10 +347,14 @@ export function WhatsAppPage() {
                     <div ref={end} />
                   </div>
 
-                  {!canReply ? (
+                  {!canReplyHere ? (
                     <div className="p-3.5 border-t border-line bg-soft flex items-center gap-2 text-[13px] text-muted">
                       <Eye size={15} className="shrink-0 text-sky-600" />
-                      <span>View-only oversight mode — only Owner & Admin can reply directly from a staff member’s Company SIM.</span>
+                      <span>
+                        {isSessionScope
+                          ? 'View-only oversight mode — only Owner & Admin can reply directly from a staff member’s Company SIM.'
+                          : 'You have view-only access on this line. Switch to My WhatsApp or open an assigned Vault Lead to reply.'}
+                      </span>
                     </div>
                   ) : (
                     <>

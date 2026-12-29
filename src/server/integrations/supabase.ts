@@ -109,12 +109,16 @@ export async function syncToSupabase(): Promise<{ ok: boolean; rows: number; tab
     for (const j of jobs) {
       for (let guard = 0; guard < 200; guard++) {
         const cur = cursors[j.table]
+        // Never mirror private personal WhatsApp chats (crm_synced=0), self-notes, confidential Owner briefings, or Vault messages to external BI Supabase
+        const extraWhere = j.table === 'whatsapp_messages'
+          ? ` AND COALESCE(crm_synced, 1) = 1 AND wa_id NOT LIKE 'vault:%' AND COALESCE(origin, '') NOT IN ('morning_briefing','night_briefing','attendance_1030','daily report','staff','staff command','owner_alert','agent_owner','self_note')`
+          : ''
         const list = j.ts === 'updated_at'
           ? (() => {
               const c = parseCompositeCursor(cur)
-              return q.all(`SELECT ${j.cols.map(col => `"${col}"`).join(',')} FROM "${j.table}" WHERE (updated_at > ? OR (updated_at = ? AND id > ?)) ORDER BY updated_at, id LIMIT 400`, c.ts, c.ts, c.id)
+              return q.all(`SELECT ${j.cols.map(col => `"${col}"`).join(',')} FROM "${j.table}" WHERE (updated_at > ? OR (updated_at = ? AND id > ?))${extraWhere} ORDER BY updated_at, id LIMIT 400`, c.ts, c.ts, c.id)
             })()
-          : q.all(`SELECT ${j.cols.map(col => `"${col}"`).join(',')} FROM "${j.table}" WHERE id > ? ORDER BY id LIMIT 400`, Number(cur) || 0)
+          : q.all(`SELECT ${j.cols.map(col => `"${col}"`).join(',')} FROM "${j.table}" WHERE id > ?${extraWhere} ORDER BY id LIMIT 400`, Number(cur) || 0)
         if (!list.length) break
         const r = await http(`${targetBase}/rest/v1/${j.table}?on_conflict=id`, { method: 'POST', headers: { ...hdr(), Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(list), timeoutMs: 60000, label: 'Supabase URL' })
         if (!r.ok) { errors.push(`${j.table}: HTTP ${r.status} ${r.data?.message ?? r.text.slice(0, 120)}`); break }

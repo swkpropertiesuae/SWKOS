@@ -16,6 +16,16 @@ function isVaultWaId(id: string | null | undefined): boolean {
   return String(id || '').toLowerCase().startsWith('vault:')
 }
 
+function normalizeNewChatDigits(raw: string): string {
+  const trimmed = raw.trim()
+  if (trimmed.startsWith('+')) return trimmed.slice(1).replace(/\D/g, '')
+  let d = trimmed.replace(/\D/g, '')
+  if (d.startsWith('00')) d = d.slice(2)
+  if (d.startsWith('0') && d.length === 10) return '971' + d.slice(1)
+  if (d.length === 9 && d.startsWith('5')) return '971' + d
+  return d
+}
+
 /**
  * Native WhatsApp 2-pane workspace embedded cleanly inside the Standalone Inside App.
  * Supports Linked-Device Baileys QR phones (Personal SIM / Company SIM), Meta Cloud API,
@@ -117,6 +127,8 @@ export function InsideWhatsAppPanel({
   const cur = (th.data?.threads ?? []).find((t: any) => t.wa_id === sel)
   const selIsVault = isVaultWaId(sel) || Boolean(cur?.is_vault_masked)
   const canReply = th.data?.can_reply !== false
+  const canReplyHere = canReply || (scope === 'company' && selIsVault)
+  const canMessageAnyNumber = th.data?.can_message_any_number !== false
   const isSessionScope = scope.startsWith('session:')
 
   return (
@@ -193,20 +205,20 @@ export function InsideWhatsAppPanel({
             )}
           </div>
 
-          {canReply && (
+          {canMessageAnyNumber && (
             <div className="flex gap-1.5">
               <input
                 value={newNo}
                 inputMode="tel"
                 onChange={e => setNewNo(e.target.value)}
-                placeholder="New chat: 97150…"
+                placeholder="New chat: 0501234567"
                 className="h-9 min-w-0 flex-1 rounded-xl border border-[#dce7ee] dark:border-[#273037] bg-[#FAFAF8] dark:bg-[#182632] px-3 text-[13px] text-[#1d2932] dark:text-[#f1f3f5] outline-none"
               />
               <button
                 type="button"
-                disabled={newNo.replace(/\D/g, '').length < 7}
+                disabled={normalizeNewChatDigits(newNo).length < 7}
                 onClick={() => {
-                  setSel(newNo.replace(/\D/g, ''))
+                  setSel(normalizeNewChatDigits(newNo))
                   setNewNo('')
                 }}
                 className="inline-flex h-9 items-center gap-1 rounded-xl border-0 bg-[#166534] px-3 text-[12.5px] font-semibold text-white cursor-pointer disabled:opacity-45"
@@ -219,7 +231,15 @@ export function InsideWhatsAppPanel({
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {th.isLoading && <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[#6B7280]" /></div>}
-          {!th.isLoading && (th.data?.threads ?? []).length === 0 && (
+          {th.error && (
+            <div role="alert" className="m-3 rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-3 text-[12.5px] text-rose-800 dark:text-rose-200 space-y-2">
+              <div>{(th.error as any)?.message || 'Could not load WhatsApp conversations.'}</div>
+              <button type="button" onClick={() => void th.refetch()} className="rounded-lg border border-rose-300 dark:border-rose-700 bg-transparent px-2.5 py-1 text-[11.5px] font-semibold cursor-pointer">
+                Retry
+              </button>
+            </div>
+          )}
+          {!th.isLoading && !th.error && (th.data?.threads ?? []).length === 0 && (
             <div className="p-6 text-center text-[13px] text-[#6B7280]">
               {scope === 'mine' ? 'Link your WhatsApp above to view and reply to chats here.' : 'No conversations yet.'}
             </div>
@@ -315,6 +335,14 @@ export function InsideWhatsAppPanel({
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-2">
+              {msgs.error && (
+                <div role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-3 text-[12.5px] text-rose-800 dark:text-rose-200 flex items-center justify-between gap-2">
+                  <span>{(msgs.error as any)?.message || 'Could not load messages.'}</span>
+                  <button type="button" onClick={() => void msgs.refetch()} className="rounded-lg border border-rose-300 dark:border-rose-700 bg-transparent px-2.5 py-1 text-[11.5px] font-semibold cursor-pointer">
+                    Retry
+                  </button>
+                </div>
+              )}
               {(msgs.data ?? []).map((m: any) => (
                 <div key={m.id} className={`flex ${m.direction === 'out' ? 'justify-end' : 'justify-start'}`}>
                   <div
@@ -338,10 +366,14 @@ export function InsideWhatsAppPanel({
               <div ref={endRef} />
             </div>
 
-            {!canReply ? (
+            {!canReplyHere ? (
               <div className="flex items-center gap-2 border-t border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] p-3.5 text-[13px] text-[#6B7280]">
                 <Eye size={15} className="shrink-0 text-sky-600" />
-                <span>View-only oversight mode — only Owner & Admin can reply from a staff member’s Company SIM.</span>
+                <span>
+                  {isSessionScope
+                    ? 'View-only oversight mode — only Owner & Admin can reply from a staff member’s Company SIM.'
+                    : 'You have view-only access here. Switch to My WhatsApp or select an assigned Vault Lead to reply.'}
+                </span>
               </div>
             ) : (
               <form onSubmit={e => void send(e)} className="flex items-end gap-2 border-t border-[#dce7ee] dark:border-[#21282e] bg-white dark:bg-[#1d2d3b] p-3">

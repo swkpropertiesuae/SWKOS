@@ -7,9 +7,9 @@
  * "Message Yourself" chat) or Meta Cloud API.
  */
 import { q, tableExists } from '../db'
-import { notifyLeadership } from '../notify'
+import { notify } from '../notify'
 import { getSetting, setSettings } from '../settings'
-import { isExemptFromOperationalTracking } from '../staff-access'
+import { isAdminSwkUser, isExemptFromOperationalTracking, isOwnerSwkUser } from '../staff-access'
 import { addDays, bad, fromCents, r2, todayStr } from '../util'
 import { computeDubaiShiftInfo, waitingToday } from '../domain/check-in'
 import { ownerDecisionCounts } from '../domain/owner-approvals'
@@ -99,14 +99,14 @@ export function buildOwnerMorningBrief(day?: string): { text: string; date: stri
   const availableProperties = safeVal('properties', `SELECT COUNT(*) FROM properties WHERE status IN ('Available','Active') AND deleted_at IS NULL`)
   const activeInventory = availableUnits || availableProperties
 
-  // Leads & enquiries
+  // Leads & enquiries (include reopened 'In progress' enquiries waiting on staff)
   const newLeads = Number(snap.new_leads ?? 0)
   const unassignedLeads = safeVal('leads', `SELECT COUNT(*) FROM leads WHERE status = 'New' AND owner_id IS NULL AND deleted_at IS NULL`)
-  const openEnquiries = safeVal('enquiries', `SELECT COUNT(*) FROM enquiries WHERE status IN ('New','Open','Waiting')`)
+  const openEnquiries = safeVal('enquiries', `SELECT COUNT(*) FROM enquiries WHERE status IN ('New','Open','Waiting','In progress') AND (waiting_since IS NOT NULL OR first_response_at IS NULL)`)
   const oneHourAgo = new Date(Date.now() - 3600_000).toISOString()
   const overdueEnquiries = safeVal(
     'enquiries',
-    `SELECT COUNT(*) FROM enquiries WHERE status IN ('New','Open','Waiting') AND first_response_at IS NULL AND COALESCE(waiting_since, created_at) <= ?`,
+    `SELECT COUNT(*) FROM enquiries WHERE status IN ('New','Open','Waiting','In progress') AND (waiting_since IS NOT NULL OR first_response_at IS NULL) AND COALESCE(waiting_since, created_at) <= ?`,
     oneHourAgo,
   )
 
@@ -282,7 +282,7 @@ export function buildOwnerNightBrief(day?: string): { text: string; date: string
   const leadsToday = safeVal('leads', `SELECT COUNT(*) FROM leads WHERE dubai_day(created_at) = ? AND deleted_at IS NULL`, date)
   const enquiriesToday = safeVal('enquiries', `SELECT COUNT(*) FROM enquiries WHERE dubai_day(created_at) = ?`, date)
   const enquiriesAnsweredToday = safeVal('enquiries', `SELECT COUNT(*) FROM enquiries WHERE first_response_at IS NOT NULL AND dubai_day(first_response_at) = ?`, date)
-  const enquiriesStillWaiting = safeVal('enquiries', `SELECT COUNT(*) FROM enquiries WHERE status IN ('New','Open','Waiting') AND first_response_at IS NULL`)
+  const enquiriesStillWaiting = safeVal('enquiries', `SELECT COUNT(*) FROM enquiries WHERE status IN ('New','Open','Waiting','In progress') AND (waiting_since IS NOT NULL OR first_response_at IS NULL)`)
   const viewingsCompletedToday = safeVal('viewings', `SELECT COUNT(*) FROM viewings WHERE substr(scheduled_at, 1, 10) = ? AND status = 'Completed' AND deleted_at IS NULL`, date)
   const viewingsCancelledToday = safeVal('viewings', `SELECT COUNT(*) FROM viewings WHERE substr(scheduled_at, 1, 10) = ? AND status IN ('Cancelled','No-Show','No show') AND deleted_at IS NULL`, date)
   const dealsTouchedToday = safeVal('jobs', `SELECT COUNT(*) FROM jobs WHERE (dubai_day(created_at) = ? OR dubai_day(updated_at) = ?) AND deleted_at IS NULL`, date, date)
@@ -370,6 +370,20 @@ export function buildOwnerNightBrief(day?: string): { text: string; date: string
   }
 }
 
+/** Notify ONLY Owner & Admin users (never Manager Haseeb or staff) for confidential company briefs. */
+function notifyOwnerAndAdminOnly(title: string, body: string, link: string, dedupeKey?: string) {
+  const users = q.all<{ id: number; email: string; role_name: string | null }>(
+    `SELECT u.id, u.email, r.name AS role_name
+       FROM users u LEFT JOIN roles r ON r.id = u.role_id
+      WHERE u.deleted_at IS NULL AND u.active = 1 AND u.party_id IS NULL`,
+  )
+  for (const u of users) {
+    if (isOwnerSwkUser(u) || isAdminSwkUser(u)) {
+      notify(Number(u.id), title, body, link, 'info', dedupeKey)
+    }
+  }
+}
+
 /** Compile and send the Morning or Night Complete Company Brief to Owner(s). */
 export async function sendOwnerCompleteBrief(
   kind: BriefKind,
@@ -378,7 +392,7 @@ export async function sendOwnerCompleteBrief(
   const built = kind === 'morning' ? buildOwnerMorningBrief(opts.day) : buildOwnerNightBrief(opts.day)
   const title = kind === 'morning' ? 'SWK Complete Morning Brief — Owner Summary' : 'SWK Complete Night Brief — Owner Summary'
   const dedupeKey = opts.manual ? undefined : `owner-complete-${kind}-${built.date}`
-  notifyLeadership(title, built.text.replace(/\*/g, ''), '/dashboard', 'info', dedupeKey)
+  notifyOwnerAndAdminOnly(title, built.text.replace(/\*/g, ''), '/dashboard', dedupeKey)
 
   const origin = kind === 'morning' ? 'morning_briefing' : 'night_briefing'
   const res = await deliverToOwners(built.text, { origin, tpl: 'wa_tpl_report', name: 'Shabib Siraj' })

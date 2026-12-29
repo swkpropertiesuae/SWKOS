@@ -3,7 +3,8 @@
  * The engine applies it to every generic list and record; routes with their own SQL read through scopedDb(user).
  */
 import { q } from '../db'
-import { INDEPENDENT_EMAILS, isAdminSwkUser, isOwnerSwkUser, OWNER_EMAILS, recordVisibility } from '../staff-access'
+import { ADMIN_EMAILS, INDEPENDENT_EMAILS, isAdminSwkUser, isOwnerSwkUser, OWNER_EMAILS, recordVisibility } from '../staff-access'
+import { CONFIDENTIAL_WA_ORIGINS } from '../integrations/whatsapp'
 
 type User = { id: number; email?: string | null; role_name?: string | null; party_id?: number | null; permissions?: unknown } | null | undefined
 /** users / agents / employees = columns naming the person responsible; via = visible when the linked record is. */
@@ -52,7 +53,7 @@ export const agentsOf = (uids: number[]) => q.all<{ id: number }>(
   `SELECT id FROM agents WHERE deleted_at IS NULL AND (lower(email) IN (SELECT lower(email) FROM users WHERE id IN (${list(uids)})) OR employee_id IN (SELECT id FROM employees WHERE user_id IN (${list(uids)}) AND deleted_at IS NULL))`,
 ).map(r => Number(r.id))
 
-const CONFIDENTIAL_WA_ORIGINS_SQL = `'morning_briefing','night_briefing','attendance_1030','daily report','staff','staff command','self_note'`
+const CONFIDENTIAL_WA_ORIGINS_SQL = CONFIDENTIAL_WA_ORIGINS.map(o => `'${o.replace(/'/g, "''")}'`).join(',')
 
 /** The filter for one table as SQL with ids already inlined (all integers), or null when the user may see every row. */
 function condition(user: User, table: string): string | null {
@@ -62,20 +63,21 @@ function condition(user: User, table: string): string | null {
 
   if (table === 'whatsapp_messages') {
     const privateGuard = `(owner_user_id = ${uid} OR COALESCE(crm_synced, 1) = 1)`
+    const selfNoteGuard = `(COALESCE(origin, '') <> 'self_note' OR owner_user_id = ${uid})`
     const isOwnerOrAdmin = Boolean(user && !user.party_id && (isOwnerSwkUser(user) || isAdminSwkUser(user)))
     const confGuard = isOwnerOrAdmin ? null : `COALESCE(origin, '') NOT IN (${CONFIDENTIAL_WA_ORIGINS_SQL})`
+    const baseParts = [privateGuard, selfNoteGuard, ...(confGuard ? [confGuard] : [])]
     if (mode === 'all') {
-      return confGuard ? `(${privateGuard} AND ${confGuard})` : privateGuard
+      return `(${baseParts.join(' AND ')})`
     }
-    const baseParts = [privateGuard, ...(confGuard ? [confGuard] : [])]
     if (mode === 'own') {
       const or = [`owner_user_id = ${uid}`, `created_by = ${uid}`]
       for (const [c, t] of rule.via ?? []) or.push(`${c} IN (SELECT id FROM ${t} WHERE ${condition(user, t)})`)
       return `(${baseParts.join(' AND ')} AND (${or.join(' OR ')}))`
     }
-    // Manager ('team'): sees shared company/Cloud API + managed staff CRM rows; NEVER Owner Shabib or Independent Rex
+    // Manager ('team'): sees shared company/Cloud API + managed staff CRM rows; NEVER Owner Shabib, Admin, or Independent Rex
     const independent = userIds([...INDEPENDENT_EMAILS])
-    const outside = [...userIds([...OWNER_EMAILS]), ...independent]
+    const outside = [...userIds([...OWNER_EMAILS]), ...userIds([...ADMIN_EMAILS]), ...independent]
     const via = (rule.via ?? []).map(([c, t]) => `(${c} IS NULL OR ${c} IN (SELECT id FROM ${t} WHERE ${condition(user, t)}))`)
     const teamGuard = `(owner_user_id = ${uid} OR created_by = ${uid} OR (COALESCE(owner_user_id, 0) NOT IN (${list(outside)}) AND COALESCE(created_by, 0) NOT IN (${list(independent)}) AND ${via.join(' AND ')}))`
     return `(${baseParts.join(' AND ')} AND ${teamGuard})`

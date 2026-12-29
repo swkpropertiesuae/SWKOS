@@ -39,9 +39,9 @@ export interface BaileysSessionDto {
   status: 'disconnected' | 'connecting' | 'qr' | 'connected' | 'sleeping' | 'logged_out' | 'error'
   last_error: string | null
   last_connected_at: string | null
-  last_activity_at: string | null
+  last_active_at: string | null
   qrDataUrl?: string | null
-  qrExpiresAt?: string | null
+  qrExpiresAt?: number | null
   pairingCode?: string | null
   owner_name?: string | null
   owner_email?: string | null
@@ -74,7 +74,7 @@ export interface BaileysStatusDto {
   is_manager: boolean
   mySession: BaileysSessionDto | null
   qrDataUrl: string | null
-  qrExpiresAt: string | null
+  qrExpiresAt: number | null
   pairingCode: string | null
   teamSessions: BaileysSessionDto[]
   allSessions?: BaileysSessionDto[]
@@ -209,11 +209,13 @@ export function WhatsAppLinkManager({
   const [privacyDraft, setPrivacyDraft] = useState<'personal_crm' | 'company_full'>('personal_crm')
   const [busyAction, setBusyAction] = useState<string | null>(null)
   const [confirmUnlink, setConfirmUnlink] = useState(false)
+  const [confirmUnlinkRowId, setConfirmUnlinkRowId] = useState<number | null>(null)
   const [copiedCode, setCopiedCode] = useState(false)
 
-  // Owner briefings draft form
+  // Owner briefings draft form (hydrated ONLY on modal open transition so background polling never wipes user edits or feedback)
   const [briefForm, setBriefForm] = useState<Partial<BriefingsConfigDto>>({})
   const [sendFeedback, setSendFeedback] = useState<{ kind: string; ok: boolean; detail: string } | null>(null)
+  const wasBriefingsOpenRef = useRef(false)
 
   const statusQ = useWhatsAppBaileysStatus(connectModal.open)
   const data = statusQ.data
@@ -230,7 +232,13 @@ export function WhatsAppLinkManager({
   }, [connectModal.open, connectModal.slot, mySess?.privacy_mode])
 
   useEffect(() => {
-    if (briefingsOpen && data?.briefings) {
+    if (!briefingsOpen) {
+      wasBriefingsOpenRef.current = false
+      setConfirmUnlinkRowId(null)
+      return
+    }
+    if (!wasBriefingsOpenRef.current && data?.briefings) {
+      wasBriefingsOpenRef.current = true
       setBriefForm({
         morning_enabled: data.briefings.morning_enabled,
         morning_time: data.briefings.morning_time,
@@ -255,7 +263,8 @@ export function WhatsAppLinkManager({
     try {
       await post('/api/whatsapp/baileys/connect', {
         slot,
-        privacy_mode: slot === 'company' ? 'company_full' : (opts?.mode ?? privacyDraft),
+        // Never send stale privacyDraft on connect/reconnect — preserve existing session mode unless explicitly changed
+        ...(slot === 'company' ? { privacy_mode: 'company_full' } : opts?.mode ? { privacy_mode: opts.mode } : {}),
         pairing_phone: opts?.pairingPhone?.trim() || undefined,
       })
       await refreshAll()
@@ -478,20 +487,36 @@ export function WhatsAppLinkManager({
           {/* Link method tabs (shown whenever not actively connected, or on user refresh) */}
           {activeTargetSess?.status !== 'connected' && (
             <div className="space-y-4">
-              <div className="flex gap-2 border-b border-line pb-2" role="tablist" aria-label="WhatsApp linking method">
+              <div
+                className="flex gap-2 border-b border-line pb-2"
+                role="tablist"
+                aria-label="WhatsApp linking method"
+                onKeyDown={e => {
+                  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                    e.preventDefault()
+                    setConnectTab(t => (t === 'qr' ? 'pairing' : 'qr'))
+                  }
+                }}
+              >
                 <button
+                  id="wa-tab-qr"
                   type="button"
                   role="tab"
                   aria-selected={connectTab === 'qr'}
+                  aria-controls="wa-panel-qr"
+                  tabIndex={connectTab === 'qr' ? 0 : -1}
                   className={cls('btn sm', connectTab === 'qr' ? 'green' : 'outline')}
                   onClick={() => setConnectTab('qr')}
                 >
                   <QrCode size={14} /> Scan QR Code
                 </button>
                 <button
+                  id="wa-tab-pairing"
                   type="button"
                   role="tab"
                   aria-selected={connectTab === 'pairing'}
+                  aria-controls="wa-panel-pairing"
+                  tabIndex={connectTab === 'pairing' ? 0 : -1}
                   className={cls('btn sm', connectTab === 'pairing' ? 'green' : 'outline')}
                   onClick={() => setConnectTab('pairing')}
                 >
@@ -500,7 +525,7 @@ export function WhatsAppLinkManager({
               </div>
 
               {connectTab === 'qr' ? (
-                <div className="grid sm:grid-cols-[210px_1fr] gap-4 items-center">
+                <div id="wa-panel-qr" role="tabpanel" aria-labelledby="wa-tab-qr" className="grid sm:grid-cols-[210px_1fr] gap-4 items-center">
                   <div className="flex flex-col items-center justify-center rounded-2xl border border-line bg-white p-3 min-h-[200px]">
                     {activeTargetSess?.qrDataUrl ? (
                       <img
@@ -545,7 +570,7 @@ export function WhatsAppLinkManager({
                   </div>
                 </div>
               ) : (
-                <div className="space-y-3 rounded-xl border border-line bg-soft p-4">
+                <div id="wa-panel-pairing" role="tabpanel" aria-labelledby="wa-tab-pairing" className="space-y-3 rounded-xl border border-line bg-soft p-4">
                   <label className="block text-[13px] font-semibold" htmlFor="wa-pairing-phone">
                     Your WhatsApp Phone Number (with country code, no +)
                   </label>
@@ -967,13 +992,14 @@ export function WhatsAppLinkManager({
                       <th className="px-3 py-2 font-semibold">SIM Mode</th>
                       <th className="px-3 py-2 font-semibold">Lock</th>
                       <th className="px-3 py-2 font-semibold">Brief Sender</th>
+                      <th className="px-3 py-2 font-semibold">Company Default</th>
                       <th className="px-3 py-2 font-semibold text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {(data?.allSessions ?? []).length === 0 && (
                       <tr>
-                        <td colSpan={6} className="px-4 py-6 text-center text-muted">
+                        <td colSpan={7} className="px-4 py-6 text-center text-muted">
                           No WhatsApp phones linked yet. Click “Connect My WhatsApp (QR)” or “Link Dedicated Company SIM (QR)”.
                         </td>
                       </tr>
@@ -1031,6 +1057,16 @@ export function WhatsAppLinkManager({
                               onChange={e => void handleUpdateSession(s.id, { is_brief_sender: e.target.checked })}
                             />
                           </td>
+                          <td className="px-3 py-2.5">
+                            <input
+                              type="checkbox"
+                              aria-label={`Use ${s.label} as Company default relay`}
+                              checked={Boolean(s.is_company_default)}
+                              disabled={!isCompanySlot || busyAction === `patch-${s.id}`}
+                              title={isCompanySlot ? 'Dedicated Company Desk relay' : 'Only the shared Company Desk slot can serve as the Company default relay'}
+                              onChange={e => void handleUpdateSession(s.id, { is_company_default: e.target.checked })}
+                            />
+                          </td>
                           <td className="px-3 py-2.5 text-right whitespace-nowrap space-x-1.5">
                             {s.can_view && (
                               <button
@@ -1044,14 +1080,37 @@ export function WhatsAppLinkManager({
                                 <Send size={12} /> Open Inbox
                               </button>
                             )}
-                            <button
-                              type="button"
-                              className="btn outline sm !text-rose-600 dark:!text-rose-400"
-                              disabled={busyAction !== null}
-                              onClick={() => void handleDisconnect(s.id, true)}
-                            >
-                              Unlink
-                            </button>
+                            {confirmUnlinkRowId === s.id ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn sm !bg-rose-600 !text-white"
+                                  disabled={busyAction !== null}
+                                  onClick={() => {
+                                    setConfirmUnlinkRowId(null)
+                                    void handleDisconnect(s.id, true)
+                                  }}
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn outline sm"
+                                  onClick={() => setConfirmUnlinkRowId(null)}
+                                >
+                                  Cancel
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn outline sm !text-rose-600 dark:!text-rose-400"
+                                disabled={busyAction !== null}
+                                onClick={() => setConfirmUnlinkRowId(s.id)}
+                              >
+                                Unlink
+                              </button>
+                            )}
                           </td>
                         </tr>
                       )

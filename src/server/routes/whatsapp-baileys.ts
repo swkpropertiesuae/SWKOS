@@ -12,7 +12,7 @@
  */
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { q } from '../db'
+import { inDemo, q } from '../db'
 import { can, type SessionUser } from '../engine'
 import { notify } from '../notify'
 import { getSetting } from '../settings'
@@ -209,9 +209,33 @@ export function listScopedWhatsAppThreads(user: SessionUser, scope: ParsedScope,
       sess.id,
       uid,
     )
-    const threads = rows.map(r => {
+    const threads: any[] = []
+    for (const r of rows) {
+      if (isOpaqueVaultToken(r.wa_id)) {
+        const vm = lookupVaultMatchByRef(r.wa_id)
+        if (!vm) continue
+        const allowUnmasked = canSeeUnmaskedVaultMatch(user, vm)
+        if (!allowUnmasked && vm.assigned_user_id !== uid) continue
+        const secrets = vm.kind === 'inside_vault_lead' ? getVaultLeadSecretsForServerMemory(vm.id) : null
+        threads.push({
+          wa_id: `${VAULT_REF_PREFIX}${vm.vault_ref}`,
+          name: `Vault Lead ${vm.vault_ref}`,
+          party: '',
+          direction: r.direction,
+          last: allowUnmasked ? r.body : scrubLeadSecretsFromText(r.body, secrets),
+          at: r.at,
+          is_vault_masked: !allowUnmasked,
+          vault_lead_id: vm.kind === 'inside_vault_lead' ? vm.id : null,
+          vault_ref: vm.vault_ref,
+          crm_synced: true,
+          session_id: sess.id,
+          line_label: sess.label,
+          can_sync_to_crm: false,
+        })
+        continue
+      }
       const synced = r.crm_synced === undefined || r.crm_synced === null ? true : Number(r.crm_synced) === 1
-      return {
+      threads.push({
         wa_id: r.wa_id,
         name: r.contact_name || r.party_name || '',
         party: r.party_name || '',
@@ -223,8 +247,8 @@ export function listScopedWhatsAppThreads(user: SessionUser, scope: ParsedScope,
         session_id: sess.id,
         line_label: sess.label,
         can_sync_to_crm: sess.privacy_mode === 'personal_crm' && !synced && !isOpaqueVaultToken(r.wa_id),
-      }
-    })
+      })
+    }
     return {
       scope: 'mine',
       configured: sess.status === 'connected' || sess.status === 'sleeping',
@@ -244,7 +268,7 @@ export function listScopedWhatsAppThreads(user: SessionUser, scope: ParsedScope,
       throw forbidden('You are not authorized to inspect this WhatsApp line')
     }
     const isOwn = Boolean(sess.owner_user_id && Number(sess.owner_user_id) === uid)
-    const syncClause = isOwn ? '' : ` AND COALESCE(crm_synced, 1) = 1`
+    const syncClause = isOwn ? '' : ` AND COALESCE(crm_synced, 1) = 1 AND COALESCE(origin, '') <> 'self_note'`
     const confClause = topAdmin ? '' : ` AND COALESCE(origin, '') NOT IN (${CONFIDENTIAL_SQL})`
     const rows = q.all<any>(
       `SELECT m.wa_id, m.contact_name, m.party_id, p.name AS party_name, m.direction, m.body, m.at, m.crm_synced, m.session_id, m.transport
@@ -321,7 +345,8 @@ export function listScopedWhatsAppThreads(user: SessionUser, scope: ParsedScope,
   const visibleSubquery = `
     SELECT * FROM whatsapp_messages
      WHERE deleted_at IS NULL
-       AND COALESCE(crm_synced, 1) = 1${confClause}
+       AND COALESCE(crm_synced, 1) = 1
+       AND COALESCE(origin, '') <> 'self_note'${confClause}
        AND (wa_id LIKE 'vault:%'${scopeCond ? ` OR (${scopeCond})` : ' OR 1=1'})
   `
   const rows = q.all<any>(
@@ -393,7 +418,28 @@ export function listScopedWhatsAppMessages(user: SessionUser, rawWaId: string, s
   if (scope.kind === 'mine') {
     const sess = getUserSession(uid)
     if (!sess) return []
-    const waId = isOpaqueVaultToken(cleanRaw) ? cleanRaw : normalizePhone(cleanRaw)
+    if (isOpaqueVaultToken(cleanRaw)) {
+      const vm = lookupVaultMatchByRef(cleanRaw)
+      if (!vm) return []
+      const allowUnmasked = canSeeUnmaskedVaultMatch(user, vm)
+      if (!allowUnmasked && vm.assigned_user_id !== uid) throw forbidden('This Vault Lead WhatsApp thread is not shared with your account.')
+      const secrets = vm.kind === 'inside_vault_lead' ? getVaultLeadSecretsForServerMemory(vm.id) : null
+      return q.all<any>(
+        `SELECT m.id, m.direction, m.body, m.status, m.origin, m.error, m.at, m.session_id, m.transport, m.crm_synced
+           FROM whatsapp_messages m
+          WHERE m.deleted_at IS NULL AND m.session_id = ? AND m.owner_user_id = ? AND m.wa_id = ?
+          ORDER BY m.id DESC LIMIT 200`,
+        sess.id,
+        uid,
+        `${VAULT_REF_PREFIX}${vm.vault_ref}`,
+      ).reverse().map(m => ({
+        ...m,
+        body: allowUnmasked ? m.body : scrubLeadSecretsFromText(m.body, secrets),
+        error: m.error ? scrubUpstreamError(m.error) : m.error,
+        line_label: sess.label,
+      }))
+    }
+    const waId = normalizePhone(cleanRaw)
     const confClause = topAdmin ? '' : ` AND COALESCE(m.origin, '') NOT IN (${CONFIDENTIAL_SQL})`
     return q.all<any>(
       `SELECT m.id, m.direction, m.body, m.status, m.origin, m.error, m.at, m.session_id, m.transport, m.crm_synced
@@ -412,7 +458,7 @@ export function listScopedWhatsAppMessages(user: SessionUser, rawWaId: string, s
     if (!sess) throw notFound('WhatsApp session not found')
     if (!canViewBaileysSession(user, sess)) throw forbidden('You are not authorized to inspect this WhatsApp line')
     const isOwn = Boolean(sess.owner_user_id && Number(sess.owner_user_id) === uid)
-    const syncClause = isOwn ? '' : ` AND COALESCE(m.crm_synced, 1) = 1`
+    const syncClause = isOwn ? '' : ` AND COALESCE(m.crm_synced, 1) = 1 AND COALESCE(m.origin, '') <> 'self_note'`
     const confClause = topAdmin ? '' : ` AND COALESCE(m.origin, '') NOT IN (${CONFIDENTIAL_SQL})`
     const lineLabel = formatLineLabel({
       session_id: sess.id,
@@ -506,7 +552,9 @@ export function listScopedWhatsAppMessages(user: SessionUser, rawWaId: string, s
             s.label AS session_label, s.slot_key AS session_slot, s.privacy_mode AS session_privacy
        FROM (
          SELECT * FROM whatsapp_messages
-          WHERE deleted_at IS NULL AND COALESCE(crm_synced, 1) = 1${confClause}${scopeCond ? ` AND (${scopeCond})` : ''}
+          WHERE deleted_at IS NULL
+            AND COALESCE(crm_synced, 1) = 1
+            AND COALESCE(origin, '') <> 'self_note'${confClause}${scopeCond ? ` AND (${scopeCond})` : ''}
        ) m
        LEFT JOIN wa_baileys_sessions s ON s.id = m.session_id
       WHERE m.wa_id = ?
@@ -598,8 +646,20 @@ export async function sendScopedWhatsAppMessage(
       throw forbidden('You are not authorized to send messages from this WhatsApp line')
     }
     const vaultMatch = lookupVaultMatchByPhone(input.to)
-    if (vaultMatch && !canSeeUnmaskedVaultMatch(user, vaultMatch)) {
-      throw forbidden('This number is protected in Leads Vault. Send messages through your shared Vault Lead card.')
+    if (vaultMatch) {
+      if (!canSeeUnmaskedVaultMatch(user, vaultMatch)) {
+        throw forbidden('This number is protected in Leads Vault. Send messages through your shared Vault Lead card.')
+      }
+      // Never leak a Vault Lead's real phone onto a staff member's physical WhatsApp device unless that SIM owner is also authorized unmasked
+      if (sess.slot_key !== 'company' && sess.owner_user_id && Number(sess.owner_user_id) !== uid) {
+        const simOwner = q.get<any>(
+          `SELECT u.id, u.email, u.party_id, r.name AS role_name FROM users u LEFT JOIN roles r ON r.id = u.role_id WHERE u.id = ?`,
+          sess.owner_user_id,
+        )
+        if (!simOwner || !canSeeUnmaskedVaultMatch(simOwner, vaultMatch)) {
+          throw forbidden('Vault Lead messages cannot be routed through a staff member’s physical phone — use the dedicated Company Desk SIM or Meta Cloud API.')
+        }
+      }
     }
     assertMayContact(input.to)
     const isProxySend = Boolean(sess.owner_user_id && Number(sess.owner_user_id) !== uid)
@@ -628,6 +688,7 @@ export async function sendScopedWhatsAppMessage(
   if (vaultMatch && !canSeeUnmaskedVaultMatch(user, vaultMatch)) {
     throw forbidden('This number is protected in Leads Vault. Send messages through your shared Vault Lead card.')
   }
+  assertMayContact(input.to)
   const res = await sendWhatsApp(input.to, input.text, {
     origin: user.name,
     vaultMask: vaultMatch?.kind === 'inside_vault_lead' ? { vaultRef: vaultMatch.vault_ref, vaultLeadId: vaultMatch.id } : null,
@@ -671,7 +732,7 @@ export default async function whatsappBaileysRoutes(app: FastifyInstance) {
 
     const payload: Record<string, any> = {
       enabled: Boolean(getSetting('wa_baileys_enabled')),
-      maxActive: Number(getSetting('wa_baileys_max_active') ?? 6),
+      maxActive: Number(getSetting('wa_baileys_max_active') ?? 8),
       cloudApiConfigured: waConfigured(),
       companyRelayConfigured: waCompanyRelayConfigured(),
       anyConfigured: waAnyConfigured(uid),
@@ -695,6 +756,9 @@ export default async function whatsappBaileysRoutes(app: FastifyInstance) {
   app.post('/api/whatsapp/baileys/connect', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
     const uid = requireStaff(req)
     const user = req.user!
+    if (inDemo()) {
+      throw forbidden('WhatsApp Linked Devices are disabled in the demo workspace.')
+    }
     if (!getSetting('wa_baileys_enabled')) {
       throw forbidden('WhatsApp QR linking is currently disabled in settings.')
     }
@@ -745,6 +809,9 @@ export default async function whatsappBaileysRoutes(app: FastifyInstance) {
   app.post('/api/whatsapp/baileys/disconnect', async (req) => {
     const uid = requireStaff(req)
     const user = req.user!
+    if (inDemo()) {
+      throw forbidden('WhatsApp Linked Devices are disabled in the demo workspace.')
+    }
     const b = z.object({
       sessionId: z.number().int().positive(),
       logout: z.boolean().optional(),
@@ -858,13 +925,13 @@ export default async function whatsappBaileysRoutes(app: FastifyInstance) {
     }
 
     const party = findPartyByPhone(waId)
-    const lead = q.get<{ id: number }>(
-      `SELECT id FROM leads
-        WHERE deleted_at IS NULL
-          AND replace(replace(replace(replace(replace(phone,'+',''),' ',''),'-',''),'(',''),')','') = ?
-        ORDER BY id DESC LIMIT 1`,
-      waId,
-    )
+    let lead: { id: number } | null = null
+    for (const row of q.all<{ id: number; phone: string | null }>(`SELECT id, phone FROM leads WHERE deleted_at IS NULL AND phone IS NOT NULL ORDER BY id DESC`)) {
+      if (row.phone && normalizePhone(row.phone) === waId) {
+        lead = { id: Number(row.id) }
+        break
+      }
+    }
     if (!party && !lead) {
       throw bad(`Create a Lead or Client Contact for +${waId} before syncing this thread to CRM.`)
     }
@@ -874,7 +941,12 @@ export default async function whatsappBaileysRoutes(app: FastifyInstance) {
           SET crm_synced = 1,
               party_id = COALESCE(party_id, ?),
               lead_id = COALESCE(lead_id, ?)
-        WHERE session_id = ? AND owner_user_id = ? AND wa_id = ? AND deleted_at IS NULL AND COALESCE(crm_synced, 0) = 0`,
+        WHERE session_id = ?
+          AND owner_user_id = ?
+          AND wa_id = ?
+          AND deleted_at IS NULL
+          AND COALESCE(crm_synced, 0) = 0
+          AND COALESCE(origin, '') NOT IN (${CONFIDENTIAL_SQL}, 'self_note')`,
       party?.party_id ?? null,
       lead?.id ?? null,
       mySess.id,

@@ -26,7 +26,7 @@ import { decryptSecret, encryptSecret, getSetting } from '../settings'
 import { createRecord, getDef, insertRow, SYSTEM_CTX } from '../engine'
 import { HttpError, nowIso, nowLocal } from '../util'
 import { notify, notifyRole } from '../notify'
-import { isAdminSwkUser, isOwnerSwkUser, OWNER_EMAILS } from '../staff-access'
+import { ADMIN_EMAILS, INDEPENDENT_EMAILS, isAdminSwkUser, isOwnerSwkUser, OWNER_EMAILS } from '../staff-access'
 import { leadByPhone } from '../ai/tools'
 import {
   getVaultLeadSecretsForServerMemory,
@@ -35,7 +35,7 @@ import {
   VAULT_REF_PREFIX,
 } from '../domain/lead-vault'
 import { logIntegration } from './log'
-import { findPartyByPhone, handleStaffCommand, normalizePhone, ownerNumbers } from './whatsapp'
+import { findPartyByPhone, handleCustomerCommand, handleStaffCommand, normalizePhone, ownerNumbers } from './whatsapp'
 
 export type BaileysPrivacyMode = 'personal_crm' | 'company_full'
 export type BaileysSessionStatus = 'disconnected' | 'connecting' | 'qr' | 'connected' | 'sleeping' | 'logged_out' | 'error'
@@ -110,29 +110,44 @@ interface LiveRuntime {
   pairingCode: string | null
   pairingExpiresAt: number | null
   pairingTimer: ReturnType<typeof setTimeout> | null
-  reconnectTimer: ReturnType<typeof setTimeout> | null
-  reconnectAttempts: number
   intentionalClose: boolean
   lastActiveMs: number
   openWaiters: Array<(ok: boolean) => void>
+  readyWaiters: Array<(ok: boolean) => void>
+  ready: boolean
 }
 
 const liveMap = new Map<number, LiveRuntime>()
 const connectingMap = new Map<number, Promise<BaileysSessionView>>()
+const reconnectAttemptsMap = new Map<number, number>()
+const reconnectTimersMap = new Map<number, ReturnType<typeof setTimeout>>()
 const sendTimestamps = new Map<number, number[]>()
 const botSentIds = new Set<string>()
 let testFactory: BaileysSocketFactory | null = null
 let cachedWaVersion: { version: [number, number, number]; fetchedAt: number } | null = null
+let versionInFlight: Promise<[number, number, number] | undefined> | null = null
 let idleSweepTimer: ReturnType<typeof setInterval> | null = null
 let shuttingDown = false
+
+function clearReconnectTimer(sessionId: number) {
+  const t = reconnectTimersMap.get(sessionId)
+  if (t) {
+    clearTimeout(t)
+    reconnectTimersMap.delete(sessionId)
+  }
+}
 
 export function setBaileysFactoryForTest(factory: BaileysSocketFactory | null) {
   testFactory = factory
   if (!factory) {
+    for (const t of reconnectTimersMap.values()) clearTimeout(t)
+    reconnectTimersMap.clear()
+    reconnectAttemptsMap.clear()
     for (const rt of liveMap.values()) {
       rt.intentionalClose = true
       if (rt.pairingTimer) clearTimeout(rt.pairingTimer)
-      if (rt.reconnectTimer) clearTimeout(rt.reconnectTimer)
+      for (const w of rt.openWaiters.splice(0)) w(false)
+      for (const w of rt.readyWaiters.splice(0)) w(false)
       try { rt.socket.end(undefined) } catch { /* ignore */ }
     }
     liveMap.clear()
@@ -258,7 +273,7 @@ export function getOrCreateCompanySession(label?: string): BaileysSessionRow {
 }
 
 function toView(row: BaileysSessionRow): BaileysSessionView {
-  const rt = liveMap.get(row.id)
+  const rt = inDemo() ? undefined : liveMap.get(row.id)
   const nowMs = Date.now()
   const qrValid = rt?.qrDataUrl && rt.qrExpiresAt && rt.qrExpiresAt > nowMs
   const pairValid = rt?.pairingCode && rt.pairingExpiresAt && rt.pairingExpiresAt > nowMs
@@ -480,10 +495,17 @@ function digitsFromJid(jid: string | null | undefined): string {
   const bare = String(jid).split('@')[0] || ''
   const userPart = bare.split(':')[0] || ''
   const digits = userPart.replace(/\D/g, '')
-  return digits.length >= 7 ? normalizePhone(digits) : ''
+  return digits.length >= 7 ? normalizePhone('+' + digits) : ''
 }
 
-async function resolvePeerPhoneDigits(sock: WASocket, key: any): Promise<string> {
+function bareLid(lid: string | null | undefined): string {
+  const s = String(lid || '').trim().toLowerCase()
+  if (!s) return ''
+  const [left, domain] = s.split('@')
+  return domain ? `${(left || '').split(':')[0]}@${domain}` : left || ''
+}
+
+async function resolvePeerPhoneDigits(sock: WASocket, key: any, session?: BaileysSessionRow | null): Promise<string> {
   const jid = String(key?.remoteJid || '')
   if (!jid || jid.endsWith('@g.us') || jid.endsWith('@broadcast') || jid.endsWith('@newsletter') || jid === 'status@broadcast') {
     return ''
@@ -500,6 +522,10 @@ async function resolvePeerPhoneDigits(sock: WASocket, key: any): Promise<string>
       const pn = await (sock as any)?.signalRepository?.lidMapping?.getPNForLID?.(jid)
       if (pn) return digitsFromJid(String(pn))
     } catch { /* ignore */ }
+    // Fallback for self-chat ("Message Yourself") when @lid matches the session's own persisted LID
+    if (session?.lid && session.phone_digits && bareLid(jid) === bareLid(session.lid)) {
+      return session.phone_digits
+    }
   }
   return ''
 }
@@ -600,7 +626,7 @@ async function handleBaileysUpsert(sessionId: number, sock: WASocket, upsert: { 
     try {
       const key = msg?.key
       if (!key?.remoteJid) continue
-      const peerDigits = await resolvePeerPhoneDigits(sock, key)
+      const peerDigits = await resolvePeerPhoneDigits(sock, key, session)
       if (!peerDigits) continue
 
       const msgId = String(key.id || '')
@@ -682,7 +708,7 @@ async function handleBaileysUpsert(sessionId: number, sock: WASocket, upsert: { 
             lead_id: null,
             origin: token,
             session_id: sessionId,
-            owner_user_id: session.owner_user_id,
+            owner_user_id: null,
             crm_synced: 1,
             transport: 'baileys',
           })
@@ -700,18 +726,23 @@ async function handleBaileysUpsert(sessionId: number, sock: WASocket, upsert: { 
         }
       }
 
-      // 3. Privacy mode & CRM matching (immutable at ingestion time)
-      const knownParty = findPartyByPhone(peerDigits)
-      const knownLead = leadByPhone(peerDigits)
-      let unmaskedAssignedVault = false
-      if (!isCompanyLine && session.owner_user_id) {
-        const vm = lookupVaultMatchByPhone(peerDigits)
-        if (vm && vm.assigned_user_id === session.owner_user_id && vm.share_mode === 'unmasked') {
-          unmaskedAssignedVault = true
-        }
-      }
+      // 3. Privacy mode & CRM matching (immutable at ingestion time; suppress masked/unassigned Vault matches on personal_crm)
+      const personalVaultMatch = !isCompanyLine ? lookupVaultMatchByPhone(peerDigits) : null
+      const unmaskedAssignedVault = Boolean(
+        personalVaultMatch &&
+          session.owner_user_id &&
+          personalVaultMatch.assigned_user_id === session.owner_user_id &&
+          personalVaultMatch.share_mode === 'unmasked',
+      )
+      const blockedPersonalVault = Boolean(personalVaultMatch && !unmaskedAssignedVault)
+      const knownParty = blockedPersonalVault ? null : findPartyByPhone(peerDigits)
+      const knownLead = blockedPersonalVault ? null : leadByPhone(peerDigits)
       const isOwnerSender = isCompanyLine && !fromMe && ownerNumbers().includes(peerDigits)
-      const crmSynced = isCompanyLine ? 1 : (knownParty || knownLead || unmaskedAssignedVault ? 1 : 0)
+      const crmSynced = blockedPersonalVault
+        ? 0
+        : isCompanyLine
+          ? 1
+          : (knownParty || knownLead || unmaskedAssignedVault ? 1 : 0)
 
       const rowId = insertRow(getDef('whatsapp_messages'), {
         at: nowLocal(),
@@ -736,7 +767,7 @@ async function handleBaileysUpsert(sessionId: number, sock: WASocket, upsert: { 
 
       if (fromMe) continue
 
-      // 4. Company-line-only Staff Bot, Auto-Lead capture & notifications
+      // 4. Company-line-only Staff Bot, Customer Bot, Auto-Lead capture & strictly-scoped notifications
       if (isOwnerSender && getSetting('wa_staff_bot')) {
         const answer = await handleStaffCommand(text)
         const sendRes = await sendViaBaileys(sessionId, peerDigits, answer, { trackBotEcho: true })
@@ -760,7 +791,38 @@ async function handleBaileysUpsert(sessionId: number, sock: WASocket, upsert: { 
         continue
       }
 
-      if (isCompanyLine && !knownParty && !knownLead && getSetting('wa_auto_leads')) {
+      if (isCompanyLine && !isOwnerSender && knownParty && getSetting('wa_customer_bot')) {
+        const custAnswer = handleCustomerCommand(text, knownParty.party_id)
+        if (custAnswer) {
+          const sendRes = await sendViaBaileys(sessionId, peerDigits, custAnswer, { trackBotEcho: true })
+          insertRow(getDef('whatsapp_messages'), {
+            at: nowLocal(),
+            direction: 'out',
+            wa_id: peerDigits,
+            contact_name: profileName || knownParty.contact || null,
+            body: custAnswer,
+            status: sendRes.ok ? 'sent' : 'failed',
+            error: sendRes.ok ? null : (sendRes.error ?? 'Failed'),
+            wa_message_id: sendRes.messageId ?? null,
+            party_id: knownParty.party_id,
+            lead_id: null,
+            origin: 'bot',
+            session_id: sessionId,
+            owner_user_id: session.owner_user_id,
+            crm_synced: 1,
+            transport: 'baileys',
+          })
+          continue
+        }
+      }
+
+      const ownerMeta = loadUserMeta(session.owner_user_id)
+      const ownerEmailLower = String(ownerMeta?.email || '').trim().toLowerCase()
+      const isIsolatedOwnerSession = Boolean(
+        ownerEmailLower && (OWNER_EMAILS.has(ownerEmailLower) || ADMIN_EMAILS.has(ownerEmailLower) || INDEPENDENT_EMAILS.has(ownerEmailLower)),
+      )
+
+      if (isCompanyLine && !isOwnerSender && !knownParty && !knownLead && getSetting('wa_auto_leads')) {
         const lead = createRecord(getDef('leads'), {
           company: profileName || `WhatsApp ${peerDigits}`,
           contact_name: profileName || null,
@@ -770,13 +832,18 @@ async function handleBaileysUpsert(sessionId: number, sock: WASocket, upsert: { 
           notes: `First message: ${text.slice(0, 500)}`,
         }, SYSTEM_CTX)
         q.run(`UPDATE whatsapp_messages SET lead_id = ? WHERE id = ?`, lead.id, rowId)
-        notifyRole('crm', `New WhatsApp lead: ${profileName || peerDigits}`, text.slice(0, 160), `/e/leads/${lead.id}`, 'info')
+        if (session.slot_key === 'company') {
+          notifyRole('crm', `New WhatsApp lead: ${profileName || peerDigits}`, text.slice(0, 160), `/e/leads/${lead.id}`, 'info')
+        } else if (session.owner_user_id) {
+          notify(session.owner_user_id, `New WhatsApp lead: ${profileName || peerDigits}`, text.slice(0, 160), `/e/leads/${lead.id}`, 'info')
+        }
       } else {
         if (session.owner_user_id) {
           notify(session.owner_user_id, `WhatsApp from ${profileName || '+' + peerDigits}`, text.slice(0, 160), '/whatsapp', 'info')
         }
-        if (crmSynced === 1) {
-          notifyRole('crm', `WhatsApp CRM from ${profileName || '+' + peerDigits}`, text.slice(0, 160), '/whatsapp', 'info')
+        // Only broadcast to crm:approve role for shared Company Desk non-Vault chats (NEVER Owner/Admin/Rex or Vault Leads)
+        if (session.slot_key === 'company' && !personalVaultMatch && !isOwnerSender && !isIsolatedOwnerSession && crmSynced === 1) {
+          notifyRole('crm', `WhatsApp from ${profileName || '+' + peerDigits}`, text.slice(0, 160), '/whatsapp', 'info')
         }
       }
     } catch (e: any) {
@@ -791,13 +858,28 @@ async function resolveWaVersion(): Promise<[number, number, number] | undefined>
   if (cachedWaVersion && Date.now() - cachedWaVersion.fetchedAt < 6 * 3600_000) {
     return cachedWaVersion.version
   }
-  try {
-    const res = await fetchLatestBaileysVersion()
-    cachedWaVersion = { version: res.version, fetchedAt: Date.now() }
-    return res.version
-  } catch {
-    return cachedWaVersion?.version
+  if (!versionInFlight) {
+    versionInFlight = fetchLatestBaileysVersion()
+      .then(res => {
+        cachedWaVersion = { version: res.version, fetchedAt: Date.now() }
+        return res.version
+      })
+      .catch(() => cachedWaVersion?.version)
+      .finally(() => { versionInFlight = null })
   }
+  return versionInFlight
+}
+
+function waitForSocketReady(rt: LiveRuntime, timeoutMs = 15_000): Promise<boolean> {
+  if (rt.ready) return Promise.resolve(true)
+  return new Promise<boolean>(resolve => {
+    const timer = setTimeout(() => resolve(false), timeoutMs)
+    timer.unref()
+    rt.readyWaiters.push(ok => {
+      clearTimeout(timer)
+      resolve(ok)
+    })
+  })
 }
 
 export async function connectSession(sessionId: number, opts?: { pairingPhone?: string }): Promise<BaileysSessionView> {
@@ -810,17 +892,28 @@ export async function connectSession(sessionId: number, opts?: { pairingPhone?: 
   const existing = getSessionById(sessionId)
   if (!existing) throw new HttpError(404, 'WhatsApp session not found')
 
+  // Validate pairing phone upfront BEFORE evicting any socket or creating a new socket
+  let normalizedPairingPhone: string | null = null
+  if (opts?.pairingPhone) {
+    const digits = normalizePhone(opts.pairingPhone)
+    if (!digits || digits.length < 8) {
+      throw new HttpError(400, 'Enter a valid WhatsApp phone number with country code (e.g. 9715XXXXXXXX).')
+    }
+    normalizedPairingPhone = digits
+  }
+
   const inflight = connectingMap.get(sessionId)
   if (inflight) return inflight
 
   const run = (async (): Promise<BaileysSessionView> => {
+    clearReconnectTimer(sessionId)
     const alreadyLive = liveMap.get(sessionId)
-    if (alreadyLive && existing.status === 'connected' && !opts?.pairingPhone) {
+    if (alreadyLive && existing.status === 'connected' && !normalizedPairingPhone) {
       alreadyLive.lastActiveMs = Date.now()
       return getSessionView(sessionId)!
     }
 
-    // Load encrypted auth state before evicting anyone so corrupt creds fail cleanly
+    // Load encrypted auth state & WA version before evicting anyone so corrupt creds or network errors fail cleanly
     let auth: Awaited<ReturnType<typeof useEncryptedDbAuthState>>
     try {
       auth = await useEncryptedDbAuthState(sessionId)
@@ -831,20 +924,22 @@ export async function connectSession(sessionId: number, opts?: { pairingPhone?: 
       }
       throw e
     }
+    const version = await resolveWaVersion()
 
     // Close stale live socket for this session if reconnecting
     if (alreadyLive) {
       alreadyLive.intentionalClose = true
       if (alreadyLive.pairingTimer) clearTimeout(alreadyLive.pairingTimer)
-      if (alreadyLive.reconnectTimer) clearTimeout(alreadyLive.reconnectTimer)
+      for (const w of alreadyLive.openWaiters.splice(0)) w(false)
+      for (const w of alreadyLive.readyWaiters.splice(0)) w(false)
       try { alreadyLive.socket.end(undefined) } catch { /* ignore */ }
       liveMap.delete(sessionId)
     }
 
+    // Enforce socket cap AFTER all async awaits and right before synchronous liveMap.set() to prevent TOCTOU races
     await enforceSocketCap(sessionId)
     setSessionStatus(sessionId, 'connecting', { lastError: null })
 
-    const version = await resolveWaVersion()
     const socketConfig: Parameters<typeof makeWASocket>[0] = {
       auth: {
         creds: auth.state.creds,
@@ -869,11 +964,11 @@ export async function connectSession(sessionId: number, opts?: { pairingPhone?: 
       pairingCode: null,
       pairingExpiresAt: null,
       pairingTimer: null,
-      reconnectTimer: null,
-      reconnectAttempts: 0,
       intentionalClose: false,
       lastActiveMs: Date.now(),
       openWaiters: [],
+      readyWaiters: [],
+      ready: Boolean(testFactory),
     }
     liveMap.set(sessionId, rt)
     ensureIdleSweeper()
@@ -894,6 +989,10 @@ export async function connectSession(sessionId: number, opts?: { pairingPhone?: 
 
     sock.ev.on('connection.update', (update: any) => {
       if (liveMap.get(sessionId) !== rt) return
+      if (update.qr || update.connection === 'open') {
+        rt.ready = true
+        for (const w of rt.readyWaiters.splice(0)) w(true)
+      }
       if (update.qr) {
         void QRCode.toDataURL(String(update.qr), { width: 280, margin: 2 })
           .then(url => {
@@ -905,7 +1004,8 @@ export async function connectSession(sessionId: number, opts?: { pairingPhone?: 
           .catch(() => {})
       }
       if (update.connection === 'open') {
-        rt.reconnectAttempts = 0
+        reconnectAttemptsMap.delete(sessionId)
+        clearReconnectTimer(sessionId)
         rt.qrDataUrl = null
         rt.qrExpiresAt = null
         rt.pairingCode = null
@@ -926,12 +1026,15 @@ export async function connectSession(sessionId: number, opts?: { pairingPhone?: 
       if (update.connection === 'close') {
         if (rt.pairingTimer) { clearTimeout(rt.pairingTimer); rt.pairingTimer = null }
         for (const w of rt.openWaiters.splice(0)) w(false)
+        for (const w of rt.readyWaiters.splice(0)) w(false)
         liveMap.delete(sessionId)
         if (rt.intentionalClose || shuttingDown) return
 
         const statusCode = Number(update.lastDisconnect?.error?.output?.statusCode ?? update.lastDisconnect?.error?.statusCode ?? 0)
         const errMsg = String(update.lastDisconnect?.error?.message || `Disconnected (${statusCode || 'closed'})`).slice(0, 200)
         if (statusCode === DisconnectReason.loggedOut || statusCode === 401) {
+          reconnectAttemptsMap.delete(sessionId)
+          clearReconnectTimer(sessionId)
           wipeSessionAuthKeys(sessionId)
           setSessionStatus(sessionId, 'logged_out', { lastError: 'WhatsApp was unlinked on your phone. Scan QR to connect again.' })
           if (existing.owner_user_id) {
@@ -939,15 +1042,24 @@ export async function connectSession(sessionId: number, opts?: { pairingPhone?: 
           }
           return
         }
-        if (rt.reconnectAttempts < RECONNECT_BACKOFF_MS.length) {
-          const delay = RECONNECT_BACKOFF_MS[rt.reconnectAttempts++]!
+        const attempts = reconnectAttemptsMap.get(sessionId) ?? 0
+        if (attempts < RECONNECT_BACKOFF_MS.length) {
+          const delay = RECONNECT_BACKOFF_MS[attempts]!
+          reconnectAttemptsMap.set(sessionId, attempts + 1)
           setSessionStatus(sessionId, 'connecting', { lastError: errMsg })
-          rt.reconnectTimer = setTimeout(() => {
+          clearReconnectTimer(sessionId)
+          const timer = setTimeout(() => {
+            reconnectTimersMap.delete(sessionId)
+            if (shuttingDown) return
+            const cur = getSessionById(sessionId)
+            if (!cur || cur.status === 'disconnected' || cur.status === 'logged_out' || cur.status === 'sleeping') return
             void connectSession(sessionId).catch(() => {})
           }, delay)
-          rt.reconnectTimer.unref()
+          timer.unref()
+          reconnectTimersMap.set(sessionId, timer)
         } else {
-          setSessionStatus(sessionId, 'error', { lastError: errMsg })
+          reconnectAttemptsMap.delete(sessionId)
+          setSessionStatus(sessionId, 'error', { lastError: `${errMsg} (stopped after ${RECONNECT_BACKOFF_MS.length} retries — click Reconnect)` })
         }
       }
     })
@@ -957,15 +1069,28 @@ export async function connectSession(sessionId: number, opts?: { pairingPhone?: 
       void handleBaileysUpsert(sessionId, sock, upsert)
     })
 
-    if (opts?.pairingPhone && !auth.state.creds.registered) {
-      const phoneDigits = normalizePhone(opts.pairingPhone)
-      if (!phoneDigits || phoneDigits.length < 8) {
-        throw new HttpError(400, 'Enter a valid WhatsApp phone number with country code (e.g. 9715XXXXXXXX).')
+    if (normalizedPairingPhone && !auth.state.creds.registered) {
+      try {
+        if (!testFactory) {
+          // Baileys v7 requires WebSocket + Noise handshake open before requestPairingCode()
+          const ready = await waitForSocketReady(rt, 15_000)
+          if (!ready) throw new Error('Timed out waiting for WhatsApp connection before generating pairing code.')
+        }
+        const code = await sock.requestPairingCode(normalizedPairingPhone)
+        rt.pairingCode = String(code || '').trim()
+        rt.pairingExpiresAt = Date.now() + QR_PAIRING_TIMEOUT_MS
+        setSessionStatus(sessionId, 'qr', { lastError: null, phoneDigits: normalizedPairingPhone })
+      } catch (e: any) {
+        rt.intentionalClose = true
+        if (rt.pairingTimer) { clearTimeout(rt.pairingTimer); rt.pairingTimer = null }
+        for (const w of rt.openWaiters.splice(0)) w(false)
+        for (const w of rt.readyWaiters.splice(0)) w(false)
+        liveMap.delete(sessionId)
+        try { sock.end(undefined) } catch { /* ignore */ }
+        const msg = String(e?.message ?? 'Could not generate 8-digit pairing code').slice(0, 200)
+        setSessionStatus(sessionId, 'error', { lastError: msg })
+        throw new HttpError(502, msg)
       }
-      const code = await sock.requestPairingCode(phoneDigits)
-      rt.pairingCode = String(code || '').trim()
-      rt.pairingExpiresAt = Date.now() + QR_PAIRING_TIMEOUT_MS
-      setSessionStatus(sessionId, 'qr', { lastError: null, phoneDigits })
     }
 
     return getSessionView(sessionId)!
@@ -980,14 +1105,19 @@ export async function connectSession(sessionId: number, opts?: { pairingPhone?: 
 }
 
 export async function disconnectSession(sessionId: number, opts?: { logout?: boolean; sleep?: boolean }): Promise<BaileysSessionView | null> {
+  if (inDemo()) {
+    throw new HttpError(403, 'WhatsApp Linked Devices are disabled in the demo workspace.')
+  }
   const row = getSessionById(sessionId)
   if (!row) return null
+  clearReconnectTimer(sessionId)
+  reconnectAttemptsMap.delete(sessionId)
   const rt = liveMap.get(sessionId)
   if (rt) {
     rt.intentionalClose = true
     if (rt.pairingTimer) { clearTimeout(rt.pairingTimer); rt.pairingTimer = null }
-    if (rt.reconnectTimer) { clearTimeout(rt.reconnectTimer); rt.reconnectTimer = null }
     for (const w of rt.openWaiters.splice(0)) w(false)
+    for (const w of rt.readyWaiters.splice(0)) w(false)
     liveMap.delete(sessionId)
     try {
       if (opts?.logout) await rt.socket.logout().catch(() => rt.socket.end(undefined))
@@ -1018,7 +1148,7 @@ function checkRateLimit(sessionId: number): boolean {
   return true
 }
 
-async function waitUntilOpen(sessionId: number, timeoutMs = 8_000): Promise<boolean> {
+async function waitUntilOpen(sessionId: number, timeoutMs = 15_000): Promise<boolean> {
   const row = getSessionById(sessionId)
   if (row?.status === 'connected' && liveMap.has(sessionId)) return true
   const rt = liveMap.get(sessionId)
@@ -1049,8 +1179,17 @@ export async function sendViaBaileys(
   if (!liveMap.has(sessionId) && row.status === 'sleeping') {
     try {
       await connectSession(sessionId)
-      const opened = await waitUntilOpen(sessionId, 8_000)
+      const opened = await waitUntilOpen(sessionId, 15_000)
       if (!opened) return { ok: false, error: 'Linked WhatsApp line is waking up. Please retry in a few seconds.' }
+    } catch (e: any) {
+      return { ok: false, error: String(e?.message ?? e) }
+    }
+  } else if (row.status === 'connecting' || connectingMap.has(sessionId)) {
+    try {
+      const pending = connectingMap.get(sessionId)
+      if (pending) await pending
+      const opened = await waitUntilOpen(sessionId, 15_000)
+      if (!opened) return { ok: false, error: 'Linked WhatsApp line is still connecting. Please retry in a few seconds.' }
     } catch (e: any) {
       return { ok: false, error: String(e?.message ?? e) }
     }
@@ -1100,6 +1239,9 @@ export async function bootBaileysSessions(): Promise<void> {
                s.id ASC`,
   ).map(normalizeRow)
 
+  // Prioritize pinned sessions (Company Desk, Brief Sender, Company Default, Owner Shabib) ahead of staff personal lines
+  rows.sort((a, b) => Number(isPinnedSession(b)) - Number(isPinnedSession(a)))
+
   let started = 0
   for (const r of rows) {
     const pinned = isPinnedSession(r)
@@ -1115,10 +1257,14 @@ export async function bootBaileysSessions(): Promise<void> {
 export async function shutdownBaileysSessions(): Promise<void> {
   shuttingDown = true
   if (idleSweepTimer) { clearInterval(idleSweepTimer); idleSweepTimer = null }
+  for (const t of reconnectTimersMap.values()) clearTimeout(t)
+  reconnectTimersMap.clear()
+  reconnectAttemptsMap.clear()
   for (const rt of liveMap.values()) {
     rt.intentionalClose = true
     if (rt.pairingTimer) clearTimeout(rt.pairingTimer)
-    if (rt.reconnectTimer) clearTimeout(rt.reconnectTimer)
+    for (const w of rt.openWaiters.splice(0)) w(false)
+    for (const w of rt.readyWaiters.splice(0)) w(false)
     try { rt.socket.end(undefined) } catch { /* ignore */ }
   }
   liveMap.clear()

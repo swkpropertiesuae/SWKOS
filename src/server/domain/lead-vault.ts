@@ -446,6 +446,7 @@ export function stampExistingCommsForVaultLead(vaultLeadId: number, vaultRef: st
        LEFT JOIN wa_baileys_sessions s ON s.id = w.session_id
       WHERE w.deleted_at IS NULL
         AND w.wa_id NOT LIKE 'vault:%'
+        AND COALESCE(w.crm_synced, 1) = 1
         AND (w.session_id IS NULL OR s.slot_key = 'company' OR s.privacy_mode = 'company_full')`,
   )
   for (const w of waRows) {
@@ -1415,12 +1416,14 @@ export function sanitizeCrudRowsForVault(entityKey: string, rows: any[], user: S
   if (entityKey !== 'whatsapp_messages' && entityKey !== 'voice_calls') return rows
 
   const isTopOwnerOrAdmin = Boolean(user && !user.party_id && (isOwnerSwkUser(user) || isAdminSwkUser(user)))
-  const confidentialOrigins = new Set(['morning_briefing', 'night_briefing', 'attendance_1030', 'daily report', 'staff', 'staff command', 'self_note'])
+  const confidentialOrigins = new Set(['morning_briefing', 'night_briefing', 'attendance_1030', 'daily report', 'staff', 'staff command', 'owner_alert', 'agent_owner'])
   const prefiltered = entityKey === 'whatsapp_messages'
     ? rows.filter(r => {
         const crmSynced = r.crm_synced === undefined || r.crm_synced === null ? 1 : Number(r.crm_synced)
         if (crmSynced === 0 && (!user || Number(r.owner_user_id) !== user.id)) return false
-        if (!isTopOwnerOrAdmin && confidentialOrigins.has(String(r.origin || ''))) return false
+        const orig = String(r.origin || '')
+        if (orig === 'self_note' && (!user || Number(r.owner_user_id) !== user.id)) return false
+        if (!isTopOwnerOrAdmin && confidentialOrigins.has(orig)) return false
         return true
       })
     : rows
