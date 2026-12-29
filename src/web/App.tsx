@@ -496,7 +496,7 @@ export default function App() {
           <Route path="/admin/audit" element={<Guard module="admin"><AuditPage /></Guard>} />
           <Route path="/admin/integrations" element={<Guard module="admin"><IntegrationsPage /></Guard>} />
           <Route path="/ai" element={<Guard module="ai"><AiPage /></Guard>} />
-          <Route path="/whatsapp" element={<Guard module="crm"><WhatsAppPage /></Guard>} />
+          <Route path="/whatsapp" element={<StaffGuard><WhatsAppPage /></StaffGuard>} />
           <Route path="/finance/bank-import" element={<Guard module="finance"><BankImportPage /></Guard>} />
           <Route path="/finance/year-end" element={<Guard module="finance"><YearEndPage /></Guard>} />
           <Route path="/hr/wps" element={<Guard module="hr"><WpsPage /></Guard>} />

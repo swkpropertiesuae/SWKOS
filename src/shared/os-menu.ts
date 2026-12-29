@@ -124,7 +124,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Property owners list', to: '/crm-vault', icon: 'ShieldCheck', module: 'admin', desc: 'Private owner database; hand out leads with numbers hidden' },
       { label: 'Partner agencies (A2A)', to: '/partner-agents', icon: 'Handshake', module: 'admin', desc: 'Other agencies we work with: approvals, referrals and payouts' },
       { label: 'My deals', to: '/my-deals', icon: 'Briefcase', desc: 'Deals given to me; call without seeing the number' },
-      { label: 'WhatsApp', to: '/whatsapp', icon: 'MessageCircle', module: 'crm', desc: 'Client WhatsApp chats' },
+      { label: 'WhatsApp', to: '/whatsapp', icon: 'MessageCircle', desc: 'My WhatsApp & client chats' },
       { label: 'Email', to: '/email', icon: 'Mail', module: 'crm', desc: 'Client emails' },
       { label: 'Client requirements', to: '/e/opportunities', icon: 'Target', module: 'crm', desc: 'What each buyer or tenant is looking for' },
       { label: 'Lead sharing rules', to: '/e/lead_routing_rules', icon: 'History', module: 'crm', desc: 'Who gets which new lead automatically' },

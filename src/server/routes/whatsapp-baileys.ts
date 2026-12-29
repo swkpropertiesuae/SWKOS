@@ -800,7 +800,13 @@ export default async function whatsappBaileysRoutes(app: FastifyInstance) {
       }
     }
 
-    const updated = updateSessionConfig(sess.id, b)
+    const updated = updateSessionConfig(sess.id, {
+      ...(b.label !== undefined ? { label: b.label } : {}),
+      ...(b.privacy_mode !== undefined ? { privacy_mode: b.privacy_mode } : {}),
+      ...(b.mode_locked !== undefined ? { mode_locked: b.mode_locked ? 1 : 0 } : {}),
+      ...(b.is_company_default !== undefined ? { is_company_default: b.is_company_default ? 1 : 0 } : {}),
+      ...(b.is_brief_sender !== undefined ? { is_brief_sender: b.is_brief_sender ? 1 : 0 } : {}),
+    })
     if (!updated) throw notFound('WhatsApp session not found')
 
     const govChanged =

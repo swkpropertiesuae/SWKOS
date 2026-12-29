@@ -148,6 +148,8 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     '/social-media',
     // Bayut & Portal Inventory + Simple Inventory Quick-Add (submission needs Manager, then Owner approval).
     '/portals',
+    // Personal WhatsApp QR linking & inbox (every staff member sees their own linked WhatsApp; Company CRM stays gated).
+    '/whatsapp',
   ])
   if (exactAllowed.has(clean)) return true
   if (
