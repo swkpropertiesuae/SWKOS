@@ -15,11 +15,33 @@ import {
   VAULT_REF_PREFIX,
 } from '../domain/lead-vault'
 
+import {
+  findBriefSenderSession,
+  findDedicatedCompanySession,
+  findOwnerConnectedSession,
+  getSessionById,
+  getUserSession,
+  sendViaBaileys,
+} from './whatsapp-baileys'
+import { leadByPhone } from '../ai/tools'
+
 const GRAPH = process.env.WA_GRAPH_URL || 'https://graph.facebook.com/v21.0'
 const WA_PHONE_ID_RE = /^\d{6,25}$/
 const MAX_ACK_ENTRIES = 5000
 const ACK_TTL_MS = 6 * 3600_000
 const STATUS_RANK: Record<string, number> = { queued: 0, sent: 1, failed: 1, delivered: 2, read: 3 }
+
+export const CONFIDENTIAL_WA_ORIGINS = [
+  'morning_briefing',
+  'night_briefing',
+  'attendance_1030',
+  'daily report',
+  'staff',
+  'staff command',
+  'self_note',
+] as const
+
+export type WhatsAppTransportScope = 'default' | 'company_only' | 'owner_briefing'
 
 const escapeLike = (s: unknown) => String(s ?? '').replace(/[\\%_]/g, '\\$&')
 
@@ -28,7 +50,21 @@ function validatedPhoneNumberId(): string | null {
   return WA_PHONE_ID_RE.test(id) ? id : null
 }
 
+/** Strictly Meta Cloud API configuration status (preserved for existing Cloud API checks). */
 export const waConfigured = () => !!getSetting('wa_enabled') && !!validatedPhoneNumberId() && !!getSetting('wa_access_token')
+
+/** True when either Meta Cloud API or a dedicated shared Company Baileys SIM is connected. */
+export const waCompanyRelayConfigured = () => waConfigured() || Boolean(findDedicatedCompanySession())
+
+/** True when any usable WhatsApp line (Cloud API, dedicated Company SIM, caller's linked line, or Owner line) is ready. */
+export function waAnyConfigured(userId?: number): boolean {
+  if (waCompanyRelayConfigured()) return true
+  if (userId) {
+    const mine = getUserSession(userId)
+    if (mine && (mine.status === 'connected' || mine.status === 'sleeping')) return true
+  }
+  return Boolean(findBriefSenderSession() || findOwnerConnectedSession())
+}
 
 /** Digits only, international format, using the default country code for local numbers. */
 export function normalizePhone(raw: string | null | undefined): string {
@@ -50,15 +86,37 @@ interface SendOpts {
   name?: string | null
   template?: boolean
   vaultMask?: { vaultRef: string; vaultLeadId?: number } | null
+  sessionId?: number | null
+  userId?: number | null
+  transportScope?: WhatsAppTransportScope
 }
 const tplSafe = (t: string) => t.replace(/[\r\n\t]+/g, ' | ').replace(/ {4,}/g, '   ').slice(0, 1000)
 
-/** Send a WhatsApp message. Business-initiated messages outside the 24h window need an approved template (configure its name in Integrations). */
-export async function sendWhatsApp(toRaw: string, text: string, o: SendOpts & { tpl?: string } = {}): Promise<{ ok: boolean; error?: string }> {
+function resolveBaileysTargetSession(scope: WhatsAppTransportScope, explicitSessionId?: number | null) {
+  if (explicitSessionId) return getSessionById(explicitSessionId)
+  if (scope === 'owner_briefing') {
+    return findBriefSenderSession() || findDedicatedCompanySession() || findOwnerConnectedSession()
+  }
+  // Both 'company_only' and 'default' strictly require a dedicated Company SIM (never Owner's personal phone or a staff SIM)
+  return findDedicatedCompanySession()
+}
+
+/** Send a WhatsApp message via explicit Baileys session, scoped Baileys line, or Meta Cloud API. */
+export async function sendWhatsApp(
+  toRaw: string,
+  text: string,
+  o: SendOpts & { tpl?: string } = {},
+): Promise<{ ok: boolean; error?: string; transport?: 'cloud_api' | 'baileys'; sessionId?: number | null }> {
   const to = normalizePhone(toRaw)
+  const scope: WhatsAppTransportScope = o.transportScope ?? 'default'
+  const explicitSess = o.sessionId ? getSessionById(o.sessionId) : null
+  const isPersonalExplicit = Boolean(explicitSess && explicitSess.slot_key !== 'company' && explicitSess.privacy_mode === 'personal_crm')
+
   const detectedVault = o.vaultMask
     ? { vault_ref: o.vaultMask.vaultRef }
-    : lookupVaultMatchByPhone(to)
+    : isPersonalExplicit
+      ? null
+      : lookupVaultMatchByPhone(to)
   const storedWaId = detectedVault ? `${VAULT_REF_PREFIX}${detectedVault.vault_ref}` : to
   const storedName = detectedVault ? `Vault Lead ${detectedVault.vault_ref}` : (o.name ?? null)
   const base = {
@@ -72,40 +130,163 @@ export async function sendWhatsApp(toRaw: string, text: string, o: SendOpts & { 
     lead_id: detectedVault ? null : (o.lead_id ?? null),
   }
   if (!to) return { ok: false, error: 'No valid phone number' }
-  const phoneNumberId = validatedPhoneNumberId()
-  if (!getSetting('wa_enabled') || !phoneNumberId || !getSetting('wa_access_token')) {
-    const err = !phoneNumberId && getSetting('wa_phone_number_id') ? 'Invalid WhatsApp phone number ID' : 'WhatsApp is not configured'
-    insertRow(getDef('whatsapp_messages'), { ...base, status: 'failed', error: err })
-    return { ok: false, error: err }
-  }
-  const tplName = o.tpl ? String(getSetting(o.tpl) || '') : ''
-  const payload: any = tplName
-    ? { messaging_product: 'whatsapp', to, type: 'template', template: { name: tplName, language: { code: getSetting('wa_template_lang') || 'en' }, components: [{ type: 'body', parameters: [{ type: 'text', text: tplSafe(text) }] }] } }
-    : { messaging_product: 'whatsapp', to, type: 'text', text: { body: text.slice(0, 4000), preview_url: true } }
-  try {
-    const r = await http(`${GRAPH}/${phoneNumberId}/messages`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${getSetting('wa_access_token')}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      label: 'WhatsApp Graph API',
-    })
-    if (!r.ok) {
-      const err = scrubUpstreamError(r.data?.error?.message ?? r.text.slice(0, 200))
-      insertRow(getDef('whatsapp_messages'), { ...base, status: 'failed', error: err })
-      logIntegration('whatsapp', 'send', false, `Send to ${storedWaId} failed: ${err}`, detectedVault ? undefined : (r.data ?? r.text))
-      return { ok: false, error: err }
+
+  const sendOverBaileys = async (sessId: number) => {
+    const sess = getSessionById(sessId)
+    if (!sess) {
+      const err = 'Linked WhatsApp line not found'
+      insertRow(getDef('whatsapp_messages'), { ...base, status: 'failed', error: err, session_id: sessId, transport: 'baileys', crm_synced: 1 })
+      return { ok: false, error: err, transport: 'baileys' as const, sessionId: sessId }
     }
-    insertRow(getDef('whatsapp_messages'), { ...base, status: 'sent', wa_message_id: r.data?.messages?.[0]?.id ?? null })
-    return { ok: true }
-  } catch (e: any) {
-    const err = scrubUpstreamError(e?.message ?? e)
-    insertRow(getDef('whatsapp_messages'), { ...base, status: 'failed', error: err })
-    return { ok: false, error: err }
+    const isComp = sess.slot_key === 'company' || sess.privacy_mode === 'company_full'
+    const matchedParty = base.party_id ? { party_id: base.party_id } : findPartyByPhone(to)
+    const matchedLead = base.lead_id ? { id: base.lead_id } : leadByPhone(to)
+    const crmSynced = isComp || Boolean(detectedVault) || Boolean(matchedParty) || Boolean(matchedLead) || scope === 'owner_briefing' ? 1 : 0
+    const r = await sendViaBaileys(sess.id, to, text)
+    if (!r.ok) {
+      const err = scrubUpstreamError(r.error ?? 'Linked WhatsApp send failed')
+      insertRow(getDef('whatsapp_messages'), {
+        ...base,
+        party_id: detectedVault ? null : (matchedParty?.party_id ?? base.party_id),
+        lead_id: detectedVault ? null : (matchedLead?.id ?? base.lead_id),
+        status: 'failed',
+        error: err,
+        session_id: sess.id,
+        owner_user_id: sess.owner_user_id,
+        crm_synced: crmSynced,
+        transport: 'baileys',
+      })
+      return { ok: false, error: err, transport: 'baileys' as const, sessionId: sess.id }
+    }
+    insertRow(getDef('whatsapp_messages'), {
+      ...base,
+      party_id: detectedVault ? null : (matchedParty?.party_id ?? base.party_id),
+      lead_id: detectedVault ? null : (matchedLead?.id ?? base.lead_id),
+      status: 'sent',
+      wa_message_id: r.messageId ?? null,
+      session_id: sess.id,
+      owner_user_id: sess.owner_user_id,
+      crm_synced: crmSynced,
+      transport: 'baileys',
+    })
+    return { ok: true, transport: 'baileys' as const, sessionId: sess.id }
   }
+
+  // 1. Explicit Baileys sessionId requested
+  if (o.sessionId) {
+    return sendOverBaileys(o.sessionId)
+  }
+
+  // 2. Owner briefings prefer linked Baileys briefing/company/owner line first, then Cloud API
+  if (scope === 'owner_briefing') {
+    const bSess = resolveBaileysTargetSession('owner_briefing')
+    if (bSess) return sendOverBaileys(bSess.id)
+  }
+
+  // 3. Meta Cloud API (preferred when configured for company_only & default, or fallback for owner_briefing)
+  const phoneNumberId = validatedPhoneNumberId()
+  if (getSetting('wa_enabled') && phoneNumberId && getSetting('wa_access_token')) {
+    const tplName = o.tpl ? String(getSetting(o.tpl) || '') : ''
+    const payload: any = tplName
+      ? { messaging_product: 'whatsapp', to, type: 'template', template: { name: tplName, language: { code: getSetting('wa_template_lang') || 'en' }, components: [{ type: 'body', parameters: [{ type: 'text', text: tplSafe(text) }] }] } }
+      : { messaging_product: 'whatsapp', to, type: 'text', text: { body: text.slice(0, 4000), preview_url: true } }
+    try {
+      const r = await http(`${GRAPH}/${phoneNumberId}/messages`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${getSetting('wa_access_token')}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        label: 'WhatsApp Graph API',
+      })
+      if (!r.ok) {
+        const err = scrubUpstreamError(r.data?.error?.message ?? r.text.slice(0, 200))
+        insertRow(getDef('whatsapp_messages'), { ...base, status: 'failed', error: err, crm_synced: 1, transport: 'cloud_api' })
+        logIntegration('whatsapp', 'send', false, `Send to ${storedWaId} failed: ${err}`, detectedVault ? undefined : (r.data ?? r.text))
+        return { ok: false, error: err, transport: 'cloud_api', sessionId: null }
+      }
+      insertRow(getDef('whatsapp_messages'), { ...base, status: 'sent', wa_message_id: r.data?.messages?.[0]?.id ?? null, crm_synced: 1, transport: 'cloud_api' })
+      return { ok: true, transport: 'cloud_api', sessionId: null }
+    } catch (e: any) {
+      const err = scrubUpstreamError(e?.message ?? e)
+      insertRow(getDef('whatsapp_messages'), { ...base, status: 'failed', error: err, crm_synced: 1, transport: 'cloud_api' })
+      return { ok: false, error: err, transport: 'cloud_api', sessionId: null }
+    }
+  }
+
+  // 4. Dedicated Company Baileys SIM fallback (ONLY for dedicated shared Company slot — never personal/staff phones)
+  const dedicatedCompany = resolveBaileysTargetSession(scope)
+  if (dedicatedCompany) {
+    return sendOverBaileys(dedicatedCompany.id)
+  }
+
+  const err = !phoneNumberId && getSetting('wa_phone_number_id')
+    ? 'Invalid WhatsApp phone number ID'
+    : scope === 'company_only'
+      ? 'Connect a dedicated Company WhatsApp SIM or Meta Cloud API to send blind Vault or automated client messages.'
+      : 'WhatsApp is not connected. Link WhatsApp by QR code or configure Meta Cloud API.'
+  insertRow(getDef('whatsapp_messages'), { ...base, status: 'failed', error: err, crm_synced: 1, transport: 'none' })
+  return { ok: false, error: err }
+}
+
+function splitWhatsAppChunks(text: string, maxLen = 3800): string[] {
+  if (text.length <= maxLen) return [text]
+  const chunks: string[] = []
+  let rest = text
+  while (rest.length > maxLen) {
+    let cut = rest.lastIndexOf('\n', maxLen)
+    if (cut < maxLen * 0.5) cut = maxLen
+    chunks.push(rest.slice(0, cut).trimEnd())
+    rest = rest.slice(cut).trimStart()
+  }
+  if (rest) chunks.push(rest)
+  return chunks
+}
+
+/** Resolve all Owner WhatsApp recipients (wa_owner_numbers + Owner's linked phone for "Message Yourself" self-delivery). */
+export function resolveOwnerBriefRecipients(): string[] {
+  const out = new Set<string>(ownerNumbers())
+  if (getSetting('wa_brief_send_to_owner_self')) {
+    const ownerSess = findOwnerConnectedSession()
+    if (ownerSess?.phone_digits) out.add(normalizePhone(ownerSess.phone_digits))
+  }
+  return [...out].filter(Boolean)
+}
+
+/** Shared Owner delivery path used by Morning Brief, Night Brief, 10:30 Attendance, and messageOwners() alerts. */
+export async function deliverToOwners(
+  text: string,
+  opts: { origin?: string; tpl?: string; name?: string } = {},
+): Promise<{ ok: boolean; sentTo: string[]; transport: string | null; errors: string[] }> {
+  const recipients = resolveOwnerBriefRecipients()
+  if (!recipients.length) {
+    return { ok: false, sentTo: [], transport: null, errors: ['No Owner WhatsApp linked and no Owner / manager numbers configured.'] }
+  }
+  const chunks = splitWhatsAppChunks(text)
+  const sentTo: string[] = []
+  const errors: string[] = []
+  let transport: string | null = null
+  for (const num of recipients) {
+    let allOk = true
+    for (const chunk of chunks) {
+      const r = await sendWhatsApp(num, chunk, {
+        origin: opts.origin ?? 'automation',
+        tpl: opts.tpl,
+        name: opts.name ?? 'Shabib Siraj',
+        transportScope: 'owner_briefing',
+      })
+      if (r.transport) transport = r.transport
+      if (!r.ok) {
+        allOk = false
+        errors.push(`${num}: ${r.error ?? 'failed'}`)
+        break
+      }
+    }
+    if (allOk) sentTo.push(num)
+  }
+  return { ok: sentTo.length > 0, sentTo, transport, errors }
 }
 
 export async function messageOwners(text: string, origin = 'automation', tpl = 'wa_tpl_report') {
-  for (const n of ownerNumbers()) await sendWhatsApp(n, text, { origin, tpl })
+  await deliverToOwners(text, { origin, tpl })
 }
 
 // ------------------------------------------------------------------ lookup helpers
@@ -306,27 +487,40 @@ async function onMessage(m: any, profile: string) {
 
 // ------------------------------------------------------------------ automations (called from scheduler / hooks)
 export async function ownerDailyReport() {
-  if (!waConfigured() || !getSetting('wa_owner_daily_report')) return
+  if (!waAnyConfigured() || !getSetting('wa_owner_daily_report')) return
   await messageOwners(businessSnapshot().text, 'daily report', 'wa_tpl_report')
 }
+function automationTransportReady(): boolean {
+  if (waConfigured()) return true
+  return Boolean(getSetting('wa_baileys_allow_automations')) && waCompanyRelayConfigured()
+}
 export async function overdueReminders() {
-  if (!waConfigured() || !getSetting('wa_auto_overdue')) return
+  if (!automationTransportReady() || !getSetting('wa_auto_overdue')) return
   const today = todayStr(), cut = addDays(today, -7)
   const rows = q.all(`SELECT i.id, i.invoice_no, i.due_date, i.balance, i.currency, i.party_id, pr.name FROM invoices i JOIN parties pr ON pr.id = i.party_id WHERE i.status IN ('Posted','Partially paid') AND i.doc_type IN ('Tax Invoice','Debit Note') AND i.balance > 0 AND i.due_date < ? AND i.deleted_at IS NULL LIMIT 40`, today)
+  let sentOverBaileys = 0
   for (const i of rows) {
     const last = q.val<string>(`SELECT MAX(at) FROM whatsapp_messages WHERE origin = ? AND direction = 'out'`, `reminder:${i.id}`)
     if (last && last.slice(0, 10) > cut) continue
     const text = `Dear ${i.name}, a friendly reminder that invoice ${i.invoice_no} for ${i.currency} ${fromCents(i.balance).toLocaleString('en-US')} was due on ${i.due_date}. Please arrange payment or reply if you need a copy. Thank you – SWK Properties.`
-    for (const ph of phonesForParty(i.party_id).slice(0, 2)) await sendWhatsApp(ph, text, { origin: `reminder:${i.id}`, party_id: i.party_id, tpl: 'wa_tpl_reminder' })
+    for (const ph of phonesForParty(i.party_id).slice(0, 2)) {
+      if (sentOverBaileys > 0 && !waConfigured() && process.env.NODE_ENV === 'production') {
+        await new Promise(r => setTimeout(r, 1500))
+      }
+      const res = await sendWhatsApp(ph, text, { origin: `reminder:${i.id}`, party_id: i.party_id, tpl: 'wa_tpl_reminder', transportScope: 'company_only' })
+      if (res.transport === 'baileys') sentOverBaileys++
+    }
   }
 }
 export async function notifyMilestone(jobId: number, type: string, location?: string | null) {
   try {
-    if (!waConfigured() || !getSetting('wa_auto_milestones')) return
+    if (!automationTransportReady() || !getSetting('wa_auto_milestones')) return
     const j = q.get(`SELECT job_no, client_id FROM jobs WHERE id = ?`, jobId)
     if (!j?.client_id) return
     const text = `Update on job ${j.job_no}: ${type}${location ? ' – ' + location : ''}. Reply "track ${j.job_no}" for the latest status.`
-    for (const ph of phonesForParty(j.client_id).slice(0, 2)) await sendWhatsApp(ph, text, { origin: 'milestone', party_id: j.client_id, tpl: 'wa_tpl_notify' })
+    for (const ph of phonesForParty(j.client_id).slice(0, 2)) {
+      await sendWhatsApp(ph, text, { origin: 'milestone', party_id: j.client_id, tpl: 'wa_tpl_notify', transportScope: 'company_only' })
+    }
   } catch { /* never block the job */ }
 }
 export async function testWhatsApp(): Promise<{ ok: boolean; error?: string }> {

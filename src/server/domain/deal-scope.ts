@@ -3,7 +3,7 @@
  * The engine applies it to every generic list and record; routes with their own SQL read through scopedDb(user).
  */
 import { q } from '../db'
-import { INDEPENDENT_EMAILS, OWNER_EMAILS, recordVisibility } from '../staff-access'
+import { INDEPENDENT_EMAILS, isAdminSwkUser, isOwnerSwkUser, OWNER_EMAILS, recordVisibility } from '../staff-access'
 
 type User = { id: number; email?: string | null; role_name?: string | null; party_id?: number | null; permissions?: unknown } | null | undefined
 /** users / agents / employees = columns naming the person responsible; via = visible when the linked record is. */
@@ -52,12 +52,36 @@ export const agentsOf = (uids: number[]) => q.all<{ id: number }>(
   `SELECT id FROM agents WHERE deleted_at IS NULL AND (lower(email) IN (SELECT lower(email) FROM users WHERE id IN (${list(uids)})) OR employee_id IN (SELECT id FROM employees WHERE user_id IN (${list(uids)}) AND deleted_at IS NULL))`,
 ).map(r => Number(r.id))
 
+const CONFIDENTIAL_WA_ORIGINS_SQL = `'morning_briefing','night_briefing','attendance_1030','daily report','staff','staff command','self_note'`
+
 /** The filter for one table as SQL with ids already inlined (all integers), or null when the user may see every row. */
 function condition(user: User, table: string): string | null {
   const rule = RULES[table]
   const mode = recordVisibility(user)
-  if (!rule || mode === 'all') return null
   const uid = Number(user?.id ?? 0)
+
+  if (table === 'whatsapp_messages') {
+    const privateGuard = `(owner_user_id = ${uid} OR COALESCE(crm_synced, 1) = 1)`
+    const isOwnerOrAdmin = Boolean(user && !user.party_id && (isOwnerSwkUser(user) || isAdminSwkUser(user)))
+    const confGuard = isOwnerOrAdmin ? null : `COALESCE(origin, '') NOT IN (${CONFIDENTIAL_WA_ORIGINS_SQL})`
+    if (mode === 'all') {
+      return confGuard ? `(${privateGuard} AND ${confGuard})` : privateGuard
+    }
+    const baseParts = [privateGuard, ...(confGuard ? [confGuard] : [])]
+    if (mode === 'own') {
+      const or = [`owner_user_id = ${uid}`, `created_by = ${uid}`]
+      for (const [c, t] of rule.via ?? []) or.push(`${c} IN (SELECT id FROM ${t} WHERE ${condition(user, t)})`)
+      return `(${baseParts.join(' AND ')} AND (${or.join(' OR ')}))`
+    }
+    // Manager ('team'): sees shared company/Cloud API + managed staff CRM rows; NEVER Owner Shabib or Independent Rex
+    const independent = userIds([...INDEPENDENT_EMAILS])
+    const outside = [...userIds([...OWNER_EMAILS]), ...independent]
+    const via = (rule.via ?? []).map(([c, t]) => `(${c} IS NULL OR ${c} IN (SELECT id FROM ${t} WHERE ${condition(user, t)}))`)
+    const teamGuard = `(owner_user_id = ${uid} OR created_by = ${uid} OR (COALESCE(owner_user_id, 0) NOT IN (${list(outside)}) AND COALESCE(created_by, 0) NOT IN (${list(independent)}) AND ${via.join(' AND ')}))`
+    return `(${baseParts.join(' AND ')} AND ${teamGuard})`
+  }
+
+  if (!rule || mode === 'all') return null
   if (mode === 'own') {
     const or = [`created_by = ${uid}`]
     for (const c of rule.users ?? []) or.push(`${c} = ${uid}`)
@@ -98,13 +122,14 @@ const TABLES = new RegExp(`\\b(FROM|JOIN)\\s+(${Object.keys(RULES).join('|')})\\
 
 /** Rewrites a SELECT so every lead / deal table in it holds only the rows this user may see. */
 export function scopeSql(user: User, sql: string): string {
-  if (recordVisibility(user) === 'all') return sql
-  return sql.replace(TABLES, (_m, kw: string, table: string, alias?: string) => `${kw} (SELECT * FROM ${table} WHERE ${condition(user, table.toLowerCase())}) ${alias ?? table}`)
+  return sql.replace(TABLES, (m, kw: string, table: string, alias?: string) => {
+    const cond = condition(user, table.toLowerCase())
+    return cond ? `${kw} (SELECT * FROM ${table} WHERE ${cond}) ${alias ?? table}` : m
+  })
 }
 
 /** The database reader limited to what this user may see. Reads only: use the engine for changes. */
 export function scopedDb(user: User): Pick<typeof q, 'all' | 'get' | 'val'> {
-  if (recordVisibility(user) === 'all') return q
   return {
     all: ((sql: string, ...a: any[]) => q.all(scopeSql(user, sql), ...a)) as typeof q.all,
     get: ((sql: string, ...a: any[]) => q.get(scopeSql(user, sql), ...a)) as typeof q.get,

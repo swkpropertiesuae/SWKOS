@@ -27,7 +27,7 @@ import {
   verifyPbxWebhookSignature,
   type PbxLiveEvent,
 } from '../integrations/pbx'
-import { normalizePhone, sendWhatsApp, waConfigured } from '../integrations/whatsapp'
+import { normalizePhone, sendWhatsApp, waCompanyRelayConfigured } from '../integrations/whatsapp'
 import { logIntegration } from '../integrations/log'
 import {
   canSeeUnmaskedVaultMatch,
@@ -722,7 +722,7 @@ export default async function (app: FastifyInstance) {
       vault_total_count: vaultTotalCount,
       pbx_configured: pbxConfigured(),
       pbx_webrtc_enabled: Boolean(getSetting('pbx_webrtc_enabled')),
-      whatsapp_configured: waConfigured(),
+      whatsapp_configured: waCompanyRelayConfigured(),
       sip_configured: Boolean(getSetting('sip_enabled') && getSetting('sip_ws_url')),
       my_extension: cleanExtRow(myExt),
       permissions: {
@@ -921,6 +921,7 @@ export default async function (app: FastifyInstance) {
     const res = await sendWhatsApp(phoneDigits, signedMessage, {
       origin: `vault:${lead.vault_ref}`,
       vaultMask: { vaultRef: lead.vault_ref, vaultLeadId: lead.id },
+      transportScope: 'company_only',
     })
     const now = nowIso()
     if (!res.ok) {

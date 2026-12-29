@@ -119,7 +119,7 @@ export async function sendDraft(id: number) {
   let ok = true, error = ''
   try {
     if (d.channel === 'WhatsApp') {
-      const r = await sendWhatsApp(d.to_phone, d.body, { origin: 'draft', lead_id: d.lead_id ?? undefined, name: d.to_name })
+      const r = await sendWhatsApp(d.to_phone, d.body, { origin: 'draft', lead_id: d.lead_id ?? undefined, name: d.to_name, transportScope: 'company_only' })
       ok = r.ok; error = r.error ?? ''
     } else {
       queueEmail({ to: d.to_email, subject: d.subject || 'Message from SWK Properties', body: d.body, link_entity: 'leads', link_id: d.lead_id ?? undefined })

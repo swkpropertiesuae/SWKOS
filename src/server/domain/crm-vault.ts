@@ -14,7 +14,7 @@ import { bad, forbidden, HttpError, notFound, nowIso, safeJson } from '../util'
 import { notify } from '../notify'
 import { logIntegration } from '../integrations/log'
 import { cloudGet, cloudList, cloudPut, cloudReady } from '../integrations/storage'
-import { sendWhatsApp, normalizePhone } from '../integrations/whatsapp'
+import { sendWhatsApp, normalizePhone, waCompanyRelayConfigured } from '../integrations/whatsapp'
 import { assertMayCall, assertMayContact } from './telemarketing'
 import { assertSafeExternalUrl, readBoundedText, safeFetch } from '../lib/net-guard'
 import { SWK_STAFF_ACCOUNTS, canAccessCrmVault } from '../staff-access'
@@ -811,7 +811,7 @@ export function getVaultSummary(user: SessionUser) {
     masked_calls_count: callCount,
     bridge_provider: bridgeProvider,
     bridge_configured: bridgeConfigured,
-    whatsapp_relay_configured: Boolean(getSetting('wa_enabled') && getSetting('wa_access_token') && getSetting('wa_phone_number_id')),
+    whatsapp_relay_configured: waCompanyRelayConfigured(),
   }
 }
 
@@ -1333,7 +1333,7 @@ export async function sendMaskedWhatsAppRelay(user: SessionUser, propertyId: num
   assertMayContact(ownerPhone)
   const now = nowIso()
   const signedMessage = `${text}\n\n— ${user.name}, SWK Properties LLC (Dubai)`
-  const res = await sendWhatsApp(ownerPhone, signedMessage)
+  const res = await sendWhatsApp(ownerPhone, signedMessage, { transportScope: 'company_only' })
   const logId = q.insert(
     `INSERT INTO crm_masked_call_logs(vault_property_id, agent_user_id, agent_name, channel, provider, provider_call_sid, status, notes, created_at)
      VALUES (?,?,?,?,?,?,?,?,?)`,

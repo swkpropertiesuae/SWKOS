@@ -441,7 +441,12 @@ export function stampExistingCommsForVaultLead(vaultLeadId: number, vaultRef: st
   }
 
   const waRows = q.all<{ id: number; wa_id: string }>(
-    `SELECT id, wa_id FROM whatsapp_messages WHERE deleted_at IS NULL AND wa_id NOT LIKE 'vault:%'`,
+    `SELECT w.id, w.wa_id
+       FROM whatsapp_messages w
+       LEFT JOIN wa_baileys_sessions s ON s.id = w.session_id
+      WHERE w.deleted_at IS NULL
+        AND w.wa_id NOT LIKE 'vault:%'
+        AND (w.session_id IS NULL OR s.slot_key = 'company' OR s.privacy_mode = 'company_full')`,
   )
   for (const w of waRows) {
     if (normSet.has(normalizePhone(w.wa_id))) {
@@ -1408,10 +1413,22 @@ export function redactPbxEventForUser<T extends { call?: any; sms?: any }>(evt: 
 export function sanitizeCrudRowsForVault(entityKey: string, rows: any[], user: SessionUser | null | undefined): any[] {
   if (!rows.length) return rows
   if (entityKey !== 'whatsapp_messages' && entityKey !== 'voice_calls') return rows
-  if (isLeadVaultCustodian(user)) return rows
+
+  const isTopOwnerOrAdmin = Boolean(user && !user.party_id && (isOwnerSwkUser(user) || isAdminSwkUser(user)))
+  const confidentialOrigins = new Set(['morning_briefing', 'night_briefing', 'attendance_1030', 'daily report', 'staff', 'staff command', 'self_note'])
+  const prefiltered = entityKey === 'whatsapp_messages'
+    ? rows.filter(r => {
+        const crmSynced = r.crm_synced === undefined || r.crm_synced === null ? 1 : Number(r.crm_synced)
+        if (crmSynced === 0 && (!user || Number(r.owner_user_id) !== user.id)) return false
+        if (!isTopOwnerOrAdmin && confidentialOrigins.has(String(r.origin || ''))) return false
+        return true
+      })
+    : rows
+
+  if (isLeadVaultCustodian(user)) return prefiltered
 
   const out: any[] = []
-  for (const r of rows) {
+  for (const r of prefiltered) {
     if (entityKey === 'whatsapp_messages') {
       const match = lookupVaultMatchByPhone(r.wa_id)
       if (!match) {
