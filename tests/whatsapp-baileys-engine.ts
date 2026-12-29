@@ -62,7 +62,7 @@ class FakeBaileysSocket {
 }
 
 async function main() {
-  const { q, runInDb, openDatabase } = await import('../src/server/db')
+  const { q, runInDb, openDatabase, isPg, openPg } = await import('../src/server/db')
   const { syncSchema } = await import('../src/server/schema')
   const { seedReference } = await import('../src/server/seed')
   const { setSettings } = await import('../src/server/settings')
@@ -172,17 +172,27 @@ async function main() {
   // 4. Demo workspace guard
   {
     const demoPath = path.join(os.tmpdir(), `swk-demo-wa-${Date.now()}.db`)
-    const demoDb = openDatabase(demoPath)
+    const demoDb = isPg ? openPg(`swk_demo_wa_${Date.now()}`) : openDatabase(demoPath)
     let demoBlocked = false
-    await runInDb(demoDb, async () => {
-      syncSchema()
-      try {
-        await mod.connectSession(testSess.id)
-      } catch (e: any) {
-        demoBlocked = /demo/i.test(String(e?.message ?? e))
+    try {
+      await runInDb(demoDb, async () => {
+        syncSchema()
+        try {
+          await mod.connectSession(testSess.id)
+        } catch (e: any) {
+          demoBlocked = /demo/i.test(String(e?.message ?? e))
+        }
+      })
+    } finally {
+      if (isPg) {
+        try { (demoDb as any).dropSchema?.() } catch { /* ignore */ }
+      } else {
+        demoDb.close()
+        for (const p of [demoPath, `${demoPath}-wal`, `${demoPath}-shm`]) {
+          try { fs.rmSync(p, { force: true }) } catch { /* ignore */ }
+        }
       }
-    })
-    demoDb.close()
+    }
     assert.equal(demoBlocked, true, 'Baileys connect blocked in demo workspace')
   }
 
@@ -249,7 +259,7 @@ async function main() {
   assert.equal(fareedMsgs.length, 2, 'only the 2 1-to-1 chats stored (groups/broadcasts/newsletters ignored)')
   assert.equal(fareedMsgs[0].wa_id, '971551112222')
   assert.equal(Number(fareedMsgs[0].crm_synced), 0, 'unknown personal sender is crm_synced=0')
-  assert.equal(q.val<number>(`SELECT COUNT(*) FROM leads WHERE phone LIKE '%551112222%'`), 0, 'personal_crm NEVER auto-creates junk leads')
+  assert.equal(Number(q.val<number>(`SELECT COUNT(*) FROM leads WHERE phone LIKE '%551112222%'`) ?? 0), 0, 'personal_crm NEVER auto-creates junk leads')
   assert.equal(fareedMsgs[1].wa_id, '971501234567', 'LID resolved via remoteJidAlt')
   assert.equal(Number(fareedMsgs[1].crm_synced), 1, 'CRM-matched lead (050 123 4567) is crm_synced=1')
   assert.equal(Number(fareedMsgs[1].lead_id), leadId)
@@ -277,7 +287,7 @@ async function main() {
     send_chat_dm: false,
   })
   // Owner chats with VIP on Owner's personal_crm line -> must NOT become vault:VL-... and must NOT notify Talha
-  const talhaNotifsBefore = q.val<number>(`SELECT COUNT(*) FROM notifications WHERE user_id = ?`, talha.id) ?? 0
+  const talhaNotifsBefore = Number(q.val<number>(`SELECT COUNT(*) FROM notifications WHERE user_id = ?`, talha.id) ?? 0)
   ownerSock.emit('messages.upsert', {
     type: 'notify',
     messages: [
@@ -288,7 +298,7 @@ async function main() {
   const ownerVipRow = q.get<any>(`SELECT wa_id, crm_synced FROM whatsapp_messages WHERE wa_message_id = 'owner-vip-1'`)
   assert.equal(ownerVipRow.wa_id, '971529998877', 'Owner personal line does NOT vault-intercept VIP')
   assert.equal(Number(ownerVipRow.crm_synced), 0, 'Owner personal VIP chat stays private')
-  assert.equal(q.val<number>(`SELECT COUNT(*) FROM notifications WHERE user_id = ?`, talha.id), talhaNotifsBefore, 'assigned agent NOT notified of Owner private chat')
+  assert.equal(Number(q.val<number>(`SELECT COUNT(*) FROM notifications WHERE user_id = ?`, talha.id) ?? 0), talhaNotifsBefore, 'assigned agent NOT notified of Owner private chat')
 
   // Same VIP texts Company Desk SIM -> MUST be vault-intercepted and notify Talha
   compSock.emit('messages.upsert', {
@@ -301,7 +311,7 @@ async function main() {
   const compVipRow = q.get<any>(`SELECT wa_id, crm_synced FROM whatsapp_messages WHERE wa_message_id = 'comp-vip-1'`)
   assert.equal(compVipRow.wa_id, `vault:${vault.vault_ref}`, 'Company line intercepts Vault Lead as masked token')
   assert.equal(Number(compVipRow.crm_synced), 1)
-  assert.equal((q.val<number>(`SELECT COUNT(*) FROM notifications WHERE user_id = ?`, talha.id) ?? 0) > talhaNotifsBefore, true, 'assigned agent notified on Company line')
+  assert.equal(Number(q.val<number>(`SELECT COUNT(*) FROM notifications WHERE user_id = ?`, talha.id) ?? 0) > talhaNotifsBefore, true, 'assigned agent notified on Company line')
 
   // 9. Owner self-chat: plain personal notes ignored; explicit command triggers 1 reply; echoed bot msg ID does NOT loop (Review Focus #3)
   const sentBefore = ownerSock.sent.length
