@@ -58,8 +58,31 @@ export function effectiveRbacFor(user: SessionUser | null | undefined): Record<s
  * user's role or for the user. The Owner, API keys and client-portal users are never handled here
  * (their own rules apply elsewhere).
  */
-export function assertRbacAllowsRequest(user: SessionUser | null | undefined, method: string, path: string): void {
+export function assertRbacAllowsRequest(
+  user: SessionUser | null | undefined,
+  method: string,
+  path: string,
+  fullUrl?: string,
+  body?: unknown,
+): void {
   if (!user || user.apiKey || user.party_id || isOwnerSwkUser(user)) return
+  // Personal WhatsApp QR linking, briefings (own Owner/Admin checks), and caller's own scope=mine inbox
+  // remain accessible even if the Owner switches off Company CRM WhatsApp (`crm.whatsapp`) in the matrix.
+  if (
+    path === '/api/whatsapp/baileys' || path.startsWith('/api/whatsapp/baileys/') ||
+    path === '/api/whatsapp/briefings' || path.startsWith('/api/whatsapp/briefings/')
+  ) {
+    return
+  }
+  if (path === '/api/whatsapp/threads' || path.startsWith('/api/whatsapp/thread/')) {
+    const scopeParam = fullUrl ? new URL(fullUrl, 'http://localhost').searchParams.get('scope') : null
+    if (scopeParam === 'mine') return
+  }
+  if (path === '/api/whatsapp/send' && method.toUpperCase() === 'POST') {
+    const scopeParam = fullUrl ? new URL(fullUrl, 'http://localhost').searchParams.get('scope') : null
+    const bodyObj = body && typeof body === 'object' ? (body as Record<string, unknown>) : null
+    if ((scopeParam === 'mine' || bodyObj?.scope === 'mine') && !bodyObj?.session_id) return
+  }
   const perm = permissionForApiPath(method, path)
   if (!perm) return
   if (effectiveRbacFor(user)[perm.key] === false) {

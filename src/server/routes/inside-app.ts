@@ -23,7 +23,8 @@ import { pbxConfigured } from '../integrations/pbx'
 import { ackLiveDelivery, dispatchPushToUser, markLiveServiceStream } from '../integrations/push'
 import { config } from '../config'
 import { asksForUpdates, publishedAndroidBuild } from './app-download'
-import { normalizePhone, sendWhatsApp, waConfigured } from '../integrations/whatsapp'
+import { waAnyConfigured } from '../integrations/whatsapp'
+import { listScopedWhatsAppMessages, listScopedWhatsAppThreads, parseWhatsAppScope, sendScopedWhatsAppMessage } from './whatsapp-baileys'
 import {
   VAULT_LEAD_CATEGORIES,
   VAULT_LEAD_STATUSES,
@@ -171,7 +172,7 @@ export default async function (app: FastifyInstance) {
       line: {
         pbx_configured: pbxConfigured(),
         extension: ext ? { number: ext.extension_no, caller_id: ext.caller_id || '', online: Boolean(ext.is_online) } : null,
-        whatsapp_configured: waConfigured(),
+        whatsapp_configured: waAnyConfigured(uid),
         sms_enabled: pbxConfigured() && Boolean(getSetting('pbx_sms_sender_id') || getSetting('pbx_default_did')),
       },
       counts: { chat_unread: chatUnread, leads_open: leadsOpen, follow_ups_due: followUpsDue },
@@ -472,96 +473,36 @@ export default async function (app: FastifyInstance) {
     return out
   })
 
-  // ------------------------------------------------------------------ WhatsApp (scoped)
+  // ------------------------------------------------------------------ WhatsApp (multi-scope + unscoped mobile-inside compatibility)
   app.get('/api/inside/whatsapp/threads', async (req) => {
     const uid = staffId(req)
-    const seeAll = can(req.user, 'crm', 'view')
-    const rows = q.all<any>(
-      `SELECT m.wa_id, m.contact_name, p.name AS party_name, m.direction, m.body, m.at
-       FROM whatsapp_messages m LEFT JOIN parties p ON p.id = m.party_id
-       WHERE m.deleted_at IS NULL AND m.id IN (SELECT MAX(id) FROM whatsapp_messages WHERE deleted_at IS NULL GROUP BY wa_id)
-       ORDER BY m.id DESC LIMIT 150`,
-    )
-    const threads: any[] = []
-    for (const r of rows) {
-      const match = lookupVaultMatchByPhone(r.wa_id)
-      if (!match) {
-        if (!seeAll) continue
-        threads.push({ wa_id: r.wa_id, name: r.contact_name || r.party_name || `+${r.wa_id}`, direction: r.direction, last: r.body, at: r.at, is_vault_masked: false })
-        continue
-      }
-      const unmasked = canSeeUnmaskedVaultMatch(req.user, match)
-      if (!unmasked && match.assigned_user_id !== uid) continue
-      const secrets = match.kind === 'inside_vault_lead' ? getVaultLeadSecretsForServerMemory(match.id) : null
-      threads.push({
-        wa_id: `${VAULT_REF_PREFIX}${match.vault_ref}`,
-        name: unmasked && secrets?.client_name ? secrets.client_name : `Lead ${match.vault_ref}`,
-        direction: r.direction,
-        last: unmasked ? r.body : scrubLeadSecretsFromText(r.body, secrets),
-        at: r.at,
-        is_vault_masked: !unmasked,
-        vault_lead_id: match.kind === 'inside_vault_lead' ? match.id : null,
-        vault_ref: match.vault_ref,
-      })
+    const rawScope = (req.query as any)?.scope
+    // Shipped mobile-inside APKs call without ?scope and expect assigned Vault Leads + CRM threads
+    const scope = rawScope ? parseWhatsAppScope(rawScope, req.user!) : ({ kind: 'company' } as const)
+    const out = listScopedWhatsAppThreads(req.user!, scope, { insideStyle: true })
+    return {
+      ...out,
+      configured: rawScope ? out.configured : waAnyConfigured(uid),
     }
-    return { configured: waConfigured(), can_message_any_number: can(req.user, 'crm', 'edit'), threads }
   })
 
   app.get('/api/inside/whatsapp/thread/:waId', async (req) => {
-    const uid = staffId(req)
-    const raw = String((req.params as any).waId ?? '').trim()
-    if (isOpaqueVaultToken(raw)) {
-      const match = lookupVaultMatchByRef(raw)
-      if (!match) return { messages: [] }
-      const unmasked = canSeeUnmaskedVaultMatch(req.user, match)
-      if (!unmasked && match.assigned_user_id !== uid) throw forbidden('This conversation is not assigned to you')
-      const secrets = match.kind === 'inside_vault_lead' ? getVaultLeadSecretsForServerMemory(match.id) : null
-      const tokenRows = q.all<any>(
-        `SELECT id, direction, body, status, error, at FROM whatsapp_messages WHERE wa_id = ? AND deleted_at IS NULL ORDER BY id DESC LIMIT 200`,
-        `${VAULT_REF_PREFIX}${match.vault_ref}`,
-      )
-      return {
-        messages: tokenRows.reverse().map(m => ({
-          ...m,
-          body: unmasked ? m.body : scrubLeadSecretsFromText(m.body, secrets),
-          error: m.error ? scrubUpstreamError(m.error) : null,
-        })),
-      }
-    }
-    if (!can(req.user, 'crm', 'view')) throw forbidden('You can open WhatsApp conversations of your assigned leads only')
-    const waId = normalizePhone(raw)
-    const match = lookupVaultMatchByPhone(waId)
-    if (match && !canSeeUnmaskedVaultMatch(req.user, match)) throw forbidden('This number is protected in the Leads Vault')
-    const rows = q.all<any>(
-      `SELECT id, direction, body, status, error, at FROM whatsapp_messages WHERE wa_id = ? AND deleted_at IS NULL ORDER BY id DESC LIMIT 200`,
-      waId,
-    )
-    return { messages: rows.reverse() }
+    staffId(req)
+    const rawScope = (req.query as any)?.scope
+    const scope = rawScope ? parseWhatsAppScope(rawScope, req.user!) : ({ kind: 'company' } as const)
+    const messages = listScopedWhatsAppMessages(req.user!, String((req.params as any).waId ?? ''), scope)
+    return { messages }
   })
 
   app.post('/api/inside/whatsapp/send', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (req) => {
     staffId(req)
-    const b = z.object({ to: z.string().trim().min(5).max(80), text: z.string().trim().min(1).max(4096) }).parse(req.body ?? {})
-    if (isOpaqueVaultToken(b.to)) {
-      const { lead, phoneDigits } = resolveVaultTargetForUser(req.user!, b.to)
-      assertMayContact(phoneDigits)
-      const res = await sendWhatsApp(phoneDigits, b.text, {
-        origin: `${VAULT_REF_PREFIX}${lead.vault_ref}`,
-        vaultMask: { vaultRef: lead.vault_ref, vaultLeadId: lead.id },
-      })
-      logVaultLeadActivity(lead.id, req.user!, 'whatsapp', res.ok ? 'Sent' : 'Failed', `WhatsApp from SWK Inside (${b.text.length} chars)`)
-      if (!res.ok) throw new HttpError(409, scrubUpstreamError(res.error || 'WhatsApp is not connected'))
-      q.run(`UPDATE inside_vault_leads SET last_contacted_at = ?, updated_at = ? WHERE id = ?`, nowIso(), nowIso(), lead.id)
-      return { ok: true }
-    }
-    if (!can(req.user, 'crm', 'edit')) throw forbidden('You can message your assigned leads only')
-    const match = lookupVaultMatchByPhone(b.to)
-    if (match && !canSeeUnmaskedVaultMatch(req.user, match)) throw forbidden('This number is protected in the Leads Vault')
-    const res = await sendWhatsApp(b.to, b.text, {
-      origin: req.user!.name,
-      vaultMask: match?.kind === 'inside_vault_lead' ? { vaultRef: match.vault_ref, vaultLeadId: match.id } : null,
-    })
-    if (!res.ok) throw new HttpError(409, scrubUpstreamError(res.error || 'WhatsApp is not connected'))
-    return { ok: true }
+    const b = z.object({
+      to: z.string().trim().min(5).max(80),
+      text: z.string().trim().min(1).max(4096),
+      scope: z.string().max(40).optional(),
+      session_id: z.number().int().positive().optional(),
+    }).parse(req.body ?? {})
+    const res = await sendScopedWhatsAppMessage(req, b, { fromInside: true })
+    return { ok: true, transport: (res as any).transport ?? null, sessionId: (res as any).sessionId ?? null }
   })
 }
