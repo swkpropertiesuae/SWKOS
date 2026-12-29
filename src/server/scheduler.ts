@@ -72,11 +72,19 @@ async function periodic() {
   if (hhmm >= '02:00' && hhmm < '05:00' && once('checkin-retention', day)) await safe('checkin-retention', async () => { (await import('./domain/office-network')).purgeOldTries(); await (await import('./domain/check-in')).purgeOldCheckinPhotos() })
   if (process.uptime() >= 60 && hhmm >= '01:00' && hhmm < '06:00' && oncePerDayPersistent('permit-night', day)) await safe('permit-night', async () => (await import('./domain/permit-night')).nightCheck())
   if (hhmm >= '07:00' && hhmm < '12:00') await safe('permit-morning', async () => (await import('./domain/permit-night')).morningNote())
-  // Morning messages are only sent in the morning: if the server starts later in the day they are skipped, not sent at night.
+  // Morning & Night Complete Company Briefings (Dubai time, configurable by Owner)
   const officeClosed = new Date(`${day}T12:00:00Z`).getUTCDay() === 0 // Sunday: office closed (Mon–Fri 10–7, Sat 10–4)
-  if (hhmm >= '07:30' && hhmm < '12:00' && oncePerDayPersistent('wa-report', day)) await safe('wa-report', async () => (await import('./integrations/whatsapp')).ownerDailyReport())
-  if (hhmm >= '08:30' && hhmm < '12:00' && oncePerDayPersistent('swk-morning-brief', day)) await safe('swk-morning-brief', async () => (await import('./routes/swk-ops')).sendOwnerMorningBriefing())
-  if (!officeClosed && hhmm >= '10:30' && hhmm < '13:00' && oncePerDayPersistent('swk-att-1030', day)) await safe('swk-att-1030', async () => (await import('./routes/swk-ops')).sendOwner1030AttendanceReport())
+  const morningTime = String(getSetting('wa_brief_morning_time') || '08:30').trim()
+  const nightTime = String(getSetting('wa_brief_night_time') || '20:30').trim()
+  if (getSetting('wa_brief_morning_enabled') && hhmm >= morningTime && hhmm < '12:00' && oncePerDayPersistent('wa-complete-morning', day)) {
+    await safe('wa-complete-morning', async () => (await import('./integrations/owner-briefings')).sendOwnerCompleteBrief('morning'))
+  }
+  if (getSetting('wa_brief_night_enabled') && hhmm >= nightTime && hhmm <= '23:55' && oncePerDayPersistent('wa-complete-night', day)) {
+    await safe('wa-complete-night', async () => (await import('./integrations/owner-briefings')).sendOwnerCompleteBrief('night'))
+  }
+  if (!officeClosed && getSetting('wa_brief_include_1030_attendance') && hhmm >= '10:30' && hhmm < '13:00' && oncePerDayPersistent('swk-att-1030', day)) {
+    await safe('swk-att-1030', async () => (await import('./routes/swk-ops')).sendOwner1030AttendanceReport())
+  }
   if (hhmm >= '06:00' && once('swk-dld-daily', day)) await safe('swk-dld-daily', async () => (await import('./routes/swk-ops')).syncDailyDldTransactionsAndNews())
   if (hhmm >= '10:00' && oncePerDayPersistent('wa-overdue', day)) await safe('wa-overdue', async () => (await import('./integrations/whatsapp')).overdueReminders())
   if (process.uptime() >= 60 && hhmm >= '02:30' && hhmm < '05:00' && once('swk-daily-full-backup', day)) await safe('swk-daily-full-backup', async () => {

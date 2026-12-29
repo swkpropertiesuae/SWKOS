@@ -3,7 +3,8 @@ import { inDemo, q, tx } from '../db'
 import { can, createRecord, deleteRecord, getDef, getRecord, listRecords, patchRecord, SYSTEM_CTX, updateRecord, type Ctx, type SessionUser } from '../engine'
 import { HttpError, fromCents, nowIso, nowLocal, toCents, todayStr } from '../util'
 import { notify, notifyLeadership } from '../notify'
-import { sendWhatsApp, ownerNumbers } from '../integrations/whatsapp'
+import { deliverToOwners } from '../integrations/whatsapp'
+import { sendOwnerCompleteBrief } from '../integrations/owner-briefings'
 import { getSetting, setSettings } from '../settings'
 import { attemptLogin, createSession, destroyDeviceSessions, destroyUserSessions, hashPassword, loadUser, validatePasswordStrength } from '../auth'
 import { COOKIE } from '../app'
@@ -127,32 +128,13 @@ function actorLabel(req: any): string {
 }
 
 export async function sendOwnerMorningBriefing() {
-  const today = todayStr()
-  const offplanDeals = q.val<number>(`SELECT COUNT(*) FROM jobs WHERE department_division = 'Sales of Off-Plan Projects' AND job_status NOT IN ('Completed','Cancelled') AND deleted_at IS NULL`) ?? 0
-  const secondaryDeals = q.val<number>(`SELECT COUNT(*) FROM jobs WHERE department_division = 'Secondary Projects' AND job_status NOT IN ('Completed','Cancelled') AND deleted_at IS NULL`) ?? 0
-  const leasingDeals = q.val<number>(`SELECT COUNT(*) FROM jobs WHERE department_division = 'Leasing' AND job_status NOT IN ('Completed','Cancelled') AND deleted_at IS NULL`) ?? 0
-  const newLeads = q.val<number>(`SELECT COUNT(*) FROM leads WHERE status = 'New' AND deleted_at IS NULL`) ?? 0
-  const todayVisits = q.val<number>(`SELECT COUNT(*) FROM viewings WHERE substr(scheduled_at, 1, 10) = ? AND status NOT IN ('Cancelled') AND deleted_at IS NULL`, today) ?? 0
-  const owner = ownerDecisionCounts()
-
-  const text = [
-    `*SWK PROPERTIES — OWNER MORNING BRIEF (${today})*`,
-    `Assalamu Alaikum Shabib Siraj (Owner), here is today's operational snapshot:`,
-    `• *Off-Plan Pipeline*: ${offplanDeals} active deals`,
-    `• *Secondary Pipeline*: ${secondaryDeals} active deals`,
-    `• *Leasing Pipeline*: ${leasingDeals} active deals`,
-    `• *Unassigned / New Leads*: ${newLeads}`,
-    `• *Site Visits Scheduled Today*: ${todayVisits}`,
-    `• *Awaiting Your Decision (${owner.total})*: ${owner.master_log} Company record changes | ${owner.seals} Seal/Signature requests | ${owner.deletes} Delete requests | ${owner.admin_decisions} Manager decisions | ${owner.withdrawals} Deal withdrawals${owner.withdrawals_in_review ? ` (+${owner.withdrawals_in_review} still with the Manager)` : ''}`,
-    `• *Next Automated Report*: 10:30 AM attendance report (late after 10:05 AM).`,
-  ].join('\n')
-
-  notifyLeadership('SWK Morning Briefing — Owner Summary', text.replace(/\*/g, ''), '/dashboard', 'info', `owner-morning-${today}`)
-  const nums = ownerNumbers()
-  for (const n of nums) {
-    await sendWhatsApp(n, text, { origin: 'morning_briefing', name: 'Shabib Siraj' })
+  const res = await sendOwnerCompleteBrief('morning')
+  return {
+    ok: res.ok,
+    text: res.text,
+    sentTo: res.sentTo,
+    briefing: { recipient: 'Shabib Siraj (Owner)', text: res.text, sentTo: res.sentTo },
   }
-  return { ok: true, text, sentTo: nums, briefing: { recipient: 'Shabib Siraj (Owner)', text, sentTo: nums } }
 }
 
 export async function sendOwner1030AttendanceReport() {
@@ -219,9 +201,7 @@ export async function sendOwner1030AttendanceReport() {
   ].join('\n')
 
   notifyLeadership('10:30 AM attendance report: late and absent', text.replace(/\*/g, ''), '/check-ins', lateAfter1005.length || absentOrUnaccounted.length ? 'warn' : 'info', `att-1030-${today}`)
-  for (const n of ownerNumbers()) {
-    await sendWhatsApp(n, text, { origin: 'attendance_1030', name: 'Shabib Siraj' })
-  }
+  await deliverToOwners(text, { origin: 'attendance_1030', name: 'Shabib Siraj' })
 
   return {
     ok: true,

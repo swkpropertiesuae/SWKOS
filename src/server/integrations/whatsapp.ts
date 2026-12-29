@@ -396,6 +396,8 @@ export async function handleStaffCommand(rawText: string): Promise<string> {
     return 'Commands:\n• report – business brief\n• morning – complete morning brief\n• night – complete night brief\n• overdue – overdue invoices\n• leads – new leads\n• deal <reference>\n• task <text> – create a task\nOr ask Jarvis anything (prefix with "jarvis " in self-chat).'
   }
   if (/^(report|brief|today|status)$/.test(cmd)) return businessSnapshot().text
+  if (/^morning(?:\s+brief)?$/.test(cmd)) return (await import('./owner-briefings')).buildOwnerMorningBrief().text
+  if (/^night(?:\s+brief)?$/.test(cmd)) return (await import('./owner-briefings')).buildOwnerNightBrief().text
   if (/^(overdue|ar|outstanding|receivable)/.test(cmd)) return overdueSummary()
   if (/^leads?$/.test(cmd)) return leadsSummary()
   if (/^(?:track|deal)\s+/.test(cmd)) return trackSummary(text.replace(/^(?:track|deal)\s+/i, ''))
