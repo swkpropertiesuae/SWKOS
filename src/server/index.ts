@@ -28,10 +28,11 @@ async function main() {
   const app = await buildApp()
   await app.listen({ port: config.port, host: config.host })
   startScheduler()
+  void (await import('./integrations/whatsapp-baileys')).bootBaileysSessions().catch(e => console.error('baileys boot', e))
   void vault.cleanVaultNumbersInBackups()
   // Draws the NOC pages that are not on disk yet, so the first person at a building does not wait for them.
   void (await import('./domain/nocs')).listNocs(true)
-  const shutdown = async (sig: string) => { app.log.info(`${sig} received, shutting down`); await app.close(); db.close(); process.exit(0) }
+  const shutdown = async (sig: string) => { app.log.info(`${sig} received, shutting down`); try { await (await import('./integrations/whatsapp-baileys')).shutdownBaileysSessions() } catch { /* ignore */ } await app.close(); db.close(); process.exit(0) }
   process.on('SIGTERM', () => void shutdown('SIGTERM'))
   process.on('SIGINT', () => void shutdown('SIGINT'))
   console.log(`SWK OS listening on http://${config.host}:${config.port} (${config.env}) in ${Date.now() - t0} ms`)

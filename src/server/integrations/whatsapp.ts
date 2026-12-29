@@ -208,6 +208,30 @@ export async function handleWebhook(body: any) {
   }
 }
 
+export async function handleStaffCommand(rawText: string): Promise<string> {
+  const text = rawText.trim()
+  const cmd = text.toLowerCase()
+  if (/^(help|\?|menu)$/.test(cmd)) {
+    return 'Commands:\n• report – business brief\n• morning – complete morning brief\n• night – complete night brief\n• overdue – overdue invoices\n• leads – new leads\n• deal <reference>\n• task <text> – create a task\nOr ask Jarvis anything (prefix with "jarvis " in self-chat).'
+  }
+  if (/^(report|brief|today|status)$/.test(cmd)) return businessSnapshot().text
+  if (/^(overdue|ar|outstanding|receivable)/.test(cmd)) return overdueSummary()
+  if (/^leads?$/.test(cmd)) return leadsSummary()
+  if (/^(?:track|deal)\s+/.test(cmd)) return trackSummary(text.replace(/^(?:track|deal)\s+/i, ''))
+  if (/^task\s+/.test(cmd)) {
+    const r = createRecord(getDef('tasks'), { title: text.replace(/^task\s+/i, '').slice(0, 200), kind: 'Follow-up', priority: 'Medium', description: 'Created from WhatsApp' }, SYSTEM_CTX)
+    return `Task created: ${r._title}`
+  }
+  const { aiConfigured } = await import('../ai/llm')
+  if (aiConfigured()) {
+    const { chatWithAgent } = await import('../ai/agents')
+    const ownerCaller = findCanonicalElevatedUser(true)
+    const out = await chatWithAgent('Jarvis', text, { channel: 'whatsapp' }, ownerCaller)
+    return out.slice(0, 1500)
+  }
+  return 'AI is not configured. Type "help" for commands.'
+}
+
 async function onMessage(m: any, profile: string) {
   const from = normalizePhone(String(m.from ?? ''))
   if (!from) return
@@ -230,6 +254,8 @@ async function onMessage(m: any, profile: string) {
       party_id: null,
       lead_id: null,
       origin: token,
+      crm_synced: 1,
+      transport: 'cloud_api',
     })
     if (vaultMatch.assigned_user_id) {
       const secrets = vaultMatch.kind === 'inside_vault_lead' ? getVaultLeadSecretsForServerMemory(vaultMatch.id) : null
@@ -245,26 +271,13 @@ async function onMessage(m: any, profile: string) {
   }
 
   const known = staff ? null : findPartyByPhone(from)
-  const rowBase = { at: nowLocal(), direction: 'in', wa_id: from, contact_name: profile || known?.contact || null, body: text, status: 'received', wa_message_id: m.id, party_id: known?.party_id ?? null, origin: staff ? 'staff' : known ? 'customer' : 'unknown' }
+  const rowBase = { at: nowLocal(), direction: 'in', wa_id: from, contact_name: profile || known?.contact || null, body: text, status: 'received', wa_message_id: m.id, party_id: known?.party_id ?? null, origin: staff ? 'staff' : known ? 'customer' : 'unknown', crm_synced: 1, transport: 'cloud_api' }
   const rowId = insertRow(getDef('whatsapp_messages'), rowBase)
   const cmd = text.trim().toLowerCase()
   const reply = (t: string) => sendWhatsApp(from, t, { origin: staff ? 'staff command' : 'bot', party_id: known?.party_id ?? null, name: profile })
 
   if (staff && getSetting('wa_staff_bot')) {
-    if (/^(help|\?|menu)$/.test(cmd)) return void (await reply('Commands:\n• report – business brief\n• overdue – overdue invoices\n• leads – new leads\n• deal <reference>\n• task <text> – create a task\nOr just ask a question.'))
-    if (/^(report|brief|today|status)$/.test(cmd)) return void (await reply(businessSnapshot().text))
-    if (/^(overdue|ar|outstanding|receivable)/.test(cmd)) return void (await reply(overdueSummary()))
-    if (/^leads?$/.test(cmd)) return void (await reply(leadsSummary()))
-    if (/^(?:track|deal)\s+/.test(cmd)) return void (await reply(trackSummary(text.replace(/^(?:track|deal)\s+/i, ''))))
-    if (/^task\s+/.test(cmd)) { const r = createRecord(getDef('tasks'), { title: text.replace(/^task\s+/i, '').slice(0, 200), kind: 'Follow-up', priority: 'Medium', description: 'Created from WhatsApp' }, SYSTEM_CTX); return void (await reply(`Task created: ${r._title}`)) }
-    const { aiConfigured } = await import('../ai/llm')
-    if (aiConfigured()) {
-      const { chatWithAgent } = await import('../ai/agents')
-      const ownerCaller = findCanonicalElevatedUser(true)
-      const out = await chatWithAgent('Jarvis', text, { channel: 'whatsapp' }, ownerCaller)
-      return void (await reply(out.slice(0, 1500)))
-    }
-    return void (await reply('AI is not configured. Type "help" for commands.'))
+    return void (await reply(await handleStaffCommand(text)))
   }
 
   if (known && getSetting('wa_customer_bot')) {
