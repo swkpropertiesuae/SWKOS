@@ -1563,6 +1563,36 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
       PRIMARY KEY (user_id, work_date, network)
     );
   ` },
+  { id: '038_whatsapp_baileys_sessions', sql: `
+    CREATE TABLE IF NOT EXISTS wa_baileys_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      slot_key TEXT NOT NULL UNIQUE,
+      owner_user_id INTEGER,
+      label TEXT NOT NULL DEFAULT '',
+      phone_digits TEXT NOT NULL DEFAULT '',
+      jid TEXT NOT NULL DEFAULT '',
+      lid TEXT NOT NULL DEFAULT '',
+      privacy_mode TEXT NOT NULL DEFAULT 'personal_crm',
+      mode_locked INTEGER NOT NULL DEFAULT 0,
+      is_company_default INTEGER NOT NULL DEFAULT 0,
+      is_brief_sender INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'disconnected',
+      last_error TEXT,
+      last_connected_at TEXT,
+      last_active_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_wa_baileys_owner ON wa_baileys_sessions(owner_user_id);
+    CREATE TABLE IF NOT EXISTS wa_baileys_auth_keys (
+      session_id INTEGER NOT NULL,
+      key_type TEXT NOT NULL,
+      key_id TEXT NOT NULL,
+      value_enc TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (session_id, key_type, key_id)
+    );
+  ` },
 ]
 
 /** Translate SQLite-dialect DDL to PostgreSQL-compatible DDL. */

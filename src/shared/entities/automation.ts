@@ -57,6 +57,7 @@ export const automation: EntityDef[] = [
       DT('at', 'When', { list: true }), S('direction', 'Direction', ['in', 'out'], { list: true }), T('wa_id', 'Number', { list: true, search: true }), T('contact_name', 'Name', { list: true }),
       TA('body', 'Message', { list: true, search: true }), S('status', 'Status', ['received', 'queued', 'sent', 'delivered', 'read', 'failed'], { list: true }), T('wa_message_id', 'WhatsApp id', { hidden: true }),
       R('party_id', 'Customer', 'parties', { list: true }), R('lead_id', 'Lead', 'leads'), T('origin', 'Origin', { list: true, help: 'staff command, customer, automation, agent, manual' }), T('error', 'Error'),
+      I('session_id', 'Linked line', { hidden: true }), I('owner_user_id', 'Line owner', { hidden: true }), B('crm_synced', 'CRM synced', { default: true, hidden: true }), T('transport', 'Transport', { hidden: true }),
     ],
     defaultSort: { field: 'id', dir: 'desc' },
   },

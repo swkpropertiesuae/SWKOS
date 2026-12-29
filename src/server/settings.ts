@@ -45,10 +45,13 @@ export const SETTING_DEFAULTS: Record<string, any> = {
   storage_provider: 'local', s3_region: 'eu-north-1', s3_bucket: '', s3_access_key_id: '', s3_secret_access_key: '', r2_account_id: '', r2_access_key_id: '', r2_secret_access_key: '', r2_bucket: '', r2_backup_nightly: true,
   // --- Supabase (Postgres replica for BI / disaster recovery)
   supabase_url: '', supabase_service_key: '', supabase_sync: false, supabase_cursors: {},
-  // --- WhatsApp Cloud API
+  // --- WhatsApp Cloud API & Embedded Baileys QR Linked Devices
   wa_enabled: false, wa_phone_number_id: '', wa_access_token: '', wa_verify_token: '', wa_app_secret: '', wa_owner_numbers: '', wa_default_country_code: '971',
   wa_template_lang: 'en', wa_tpl_notify: '', wa_tpl_reminder: '', wa_tpl_report: '',
   wa_auto_leads: true, wa_auto_milestones: false, wa_auto_overdue: false, wa_owner_daily_report: false, wa_staff_bot: true, wa_customer_bot: true,
+  wa_baileys_enabled: true, wa_baileys_max_active: 8, wa_baileys_sleep_idle_personal: false, wa_baileys_allow_automations: true,
+  wa_brief_morning_enabled: true, wa_brief_morning_time: '08:30', wa_brief_night_enabled: true, wa_brief_night_time: '20:30',
+  wa_brief_send_to_owner_self: true, wa_brief_include_1030_attendance: true,
   // --- Voice (AI receptionist over a SIP trunk, e.g. du)
   // --- Review requests: when an opportunity is won, a message draft asking for a review is created for approval (only when this https link is set)
   review_request_link: '',
