@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');const fs=require('fs');const B=process.env.BASE||'http://localhost:8099/';
+(async()=>{const all=(process.env.ONLY||fs.readFileSync(process.env.LAUNCH_DIR+'/gen/all.txt','utf8')).trim().split(/\s+/);const b=await chromium.launch();let i=0,bad=0,ok=0;
+const work=async()=>{const m=await b.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true,reducedMotion:'reduce'}),d=await b.newContext({viewport:{width:1280,height:800},reducedMotion:'reduce'});
+ while(i<all.length){const s=all[i++];for(const [k,c] of [['m',m],['d',d]]){const p=await c.newPage(),er=[];p.on('pageerror',e=>er.push('JS '+e.message));p.on('response',r=>r.status()>=400&&er.push(r.status()+' '+r.url().split('/').slice(-1)));
+  await p.goto(B+s+'/',{waitUntil:'load'});const r=await p.evaluate(async()=>{const o=[],w=innerWidth;if(document.documentElement.scrollWidth>w)o.push('page wider '+document.documentElement.scrollWidth);
+   for(const e of document.querySelectorAll('h1,h2,h3,p,dd,.cost,.a,.tel,.btn,b,select,li')){if(e.closest('dialog,.plans,.toast')||!e.offsetParent)continue;const q=e.getBoundingClientRect();if(q.right>w+1||q.left<-1)o.push('cut '+e.tagName+' '+e.textContent.slice(0,30))}
+   for(const a of document.querySelectorAll('a[href^="https://wa.me"],a[href^="tel:"]'))if(!/^https:\/\/wa\.me\/971551554680(\?|$)|^tel:\+971551554680$/.test(a.getAttribute('href')))o.push('number '+a.href);
+   const t=document.body.innerText;const nums=(t.match(/(?:\+971|\b05\d)[\d ]{7,}/g)||[]).map(x=>x.replace(/\D/g,''));if(nums.some(n=>n!=='0551554680'))o.push('other number '+nums);if(/undefined|NaN|\[object|null\b/.test(t))o.push('bad word');if(!t.includes('Shabib Siraj'))o.push('no name');
+   const im=[...document.images].filter(x=>x.src&&!x.src.startsWith('data'));im.forEach(x=>x.loading='eager');await Promise.all(im.map(x=>x.complete?0:new Promise(r=>{x.onload=x.onerror=r})));im.forEach(x=>{if(!x.naturalWidth)o.push('image '+x.src.split('/').pop())});
+   const need=['brochure.pdf','presentation.pptx','film.mp4','reel.mp4'];if(document.querySelector('.steps'))need.push('payment-plan.pdf');for(const f of need)if(!document.querySelector('.files a[href="'+f+'"]'))o.push('no '+f);return o});
+  const L=[...er,...r];if(L.length){bad++;console.log(s,k,[...new Set(L)].join(' | '))}else ok++;await p.close()}}};
+await Promise.all([1,2,3].map(work));console.log('ok',ok,'bad',bad);await b.close()})()
