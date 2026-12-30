@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Copy,ExternalLink,Mail,Share2 } from 'lucide-react'
 import { post } from '../lib/api'
 import { useToast } from '../lib/toast'
+import { useMeta } from '../lib/meta'
+import { clientContact } from '@shared/client-contact'
 import { Modal } from '../ui/kit'
 import { CustomSelect } from './CustomSelect'
 
@@ -9,13 +11,13 @@ export const SHAREABLE_ENTITIES = new Set(['properties', 'units', 'website_listi
 
 /** Create a client dossier link for one or more projects, developers, or communities and send by WhatsApp, e-mail or copy. */
 export function ShareWithClient({ entity, ids, label, onClose }: { entity: string; ids: number[]; label: string; onClose: () => void }) {
-  const toast = useToast()
+  const toast = useToast(), contact = clientContact(useMeta().me?.name)
   const [client, setClient] = useState(''), [title, setTitle] = useState(label), [days, setDays] = useState(30)
   const [url, setUrl] = useState(''), [busy, setBusy] = useState(false)
   const [customMsg, setCustomMsg] = useState('')
   const noun = entity === 'developers' ? 'developer dossier' : entity === 'communities' ? 'community investment guide' : ids.length > 1 ? `${ids.length} projects` : 'the project'
   const buildDefaultMsg = (shareUrl: string) =>
-    `${client ? `Dear ${client}, ` : ''}please find ${noun} selected for you by SWK Properties (with Brochure PDF, Payment Plan, PPTX Deck & 3D Tour): ${shareUrl}`
+    `${client ? `Dear ${client}, ` : ''}please find ${noun} selected for you by SWK Properties (with Brochure PDF, Payment Plan, PPTX Deck & 3D Tour): ${shareUrl}\n\n${contact.name}, ${contact.phone}\nSWK Properties LLC`
   const create = async () => {
     setBusy(true)
     try {
@@ -32,8 +34,9 @@ export function ShareWithClient({ entity, ids, label, onClose }: { entity: strin
       {!url ? (
         <div className="grid gap-3">
           <p className="m-0 text-[13.5px] text-body leading-relaxed">
-            Generates an official SWK Properties client dossier where <strong>every photo is watermarked with the official SWK Logo &amp; Icon</strong>, complete with an interactive <strong>3D architectural model</strong>, <strong>voice-narrated cinema video tour</strong>, and UAE mortgage / DLD calculator. Owner PII, internal notes, and commission never leave the OS.
+            Generates an official SWK Properties client dossier where <strong>every photo is watermarked with the official SWK Logo &amp; Icon</strong>, complete with an interactive <strong>3D architectural model</strong>, <strong>voice-narrated cinema video tour</strong>, and UAE mortgage / DLD calculator. Internal notes and commission never leave the OS.
           </p>
+          <p className="m-0 text-[13.5px] text-body">The client sees <strong>{contact.name}, {contact.phone}</strong>.</p>
           <label><span className="label">Client name (optional)</span><input className="input" value={client} onChange={e => setClient(e.target.value)} placeholder="e.g. Mr Ahmed" /></label>
           <label><span className="label">Brochure title</span><input className="input" value={title} onChange={e => setTitle(e.target.value)} maxLength={120} /></label>
           <label><span className="label">Link valid for</span><CustomSelect className="select" value={days} onChange={e => setDays(Math.max(1, Number(e.target.value) || 30))}>{[7, 14, 30, 60, 90].map(d => <option key={d} value={d}>{d} days</option>)}</CustomSelect></label>

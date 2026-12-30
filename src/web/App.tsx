@@ -77,6 +77,7 @@ const NewInvoicePage = lazy(() => import('./pages/NewInvoicePage').then(m => ({ 
 const MarketPage = lazy(() => import('./pages/swk/MarketPage'))
 const ColdCallingPage = lazy(() => import('./pages/swk/ColdCallingPage'))
 const ToolkitPage = lazy(() => import('./pages/swk/ToolkitPage'))
+const ShareProjects = lazy(() => import('./pages/EcosystemPage').then(m => ({ default: m.ShareProjects })))
 const EcosystemList = lazy(() => import('./pages/EcosystemPage').then(m => ({ default: m.EcosystemList })))
 const EcosystemDetail = lazy(() => import('./pages/EcosystemPage').then(m => ({ default: m.EcosystemDetail })))
 const EcosystemOpen = lazy(() => import('./pages/EcosystemPage').then(m => ({ default: m.EcosystemOpen })))
@@ -451,6 +452,7 @@ export default function App() {
           <Route path="/open-data" element={<StaffGuard><OpenDataPage /></StaffGuard>} />
           <Route path="/toolkit" element={<ToolkitPage />} />
           <Route path="/qr-approve" element={<QrApprovePage />} />
+          <Route path="/share-projects" element={<StaffGuard><ShareProjects /></StaffGuard>} />
           <Route path="/ecosystem" element={<StaffGuard><EcosystemList /></StaffGuard>} />
           <Route path="/ecosystem/for/:entity/:id" element={<StaffGuard><EcosystemOpen /></StaffGuard>} />
           <Route path="/ecosystem/:id" element={<StaffGuard><EcosystemDetail key={loc.pathname} /></StaffGuard>} />

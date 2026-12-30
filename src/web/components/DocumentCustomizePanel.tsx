@@ -506,7 +506,6 @@ export function DocumentCustomizePanel({
             { key: 'addressLine1' as const, label: 'Address line 1', placeholder: base.addressLine1 },
             { key: 'addressLine2' as const, label: 'Address line 2', placeholder: base.addressLine2 },
             { key: 'website' as const, label: 'Website', placeholder: base.primaryWebsite },
-            { key: 'phone' as const, label: 'Direct phone', placeholder: base.phone },
             { key: 'email' as const, label: 'Direct email', placeholder: base.email },
             { key: 'tradeLicense' as const, label: 'DED License No.', placeholder: base.tradeLicense },
             { key: 'orn' as const, label: 'RERA ORN', placeholder: base.orn },

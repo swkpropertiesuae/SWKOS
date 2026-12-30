@@ -1,3 +1,4 @@
+import { clientSignOff } from '../../shared/client-contact'
 import type { FastifyInstance } from 'fastify'
 import { randomBytes } from 'crypto'
 import { z } from 'zod'
@@ -171,7 +172,7 @@ export default async function (app: FastifyInstance) {
       else if (b.template === 'handover') { subject ||= `Handover scheduled – ${j.job_no}`; text = `Dear Customer,\n\n${head}\nHandover has been scheduled.` }
       else { subject ||= `${j.job_no}`; text = '' }
       const safeSubject = assertNoHeaderInjection(subject!, 'subject')
-      const bodyText = `${b.message ? b.message + '\n\n' : ''}${text}\n\nBest regards,\n${req.user!.name}\n${co}`
+      const bodyText = `${b.message ? b.message + '\n\n' : ''}${text}\n\nBest regards,\n${clientSignOff(req.user!.name)}`
       if (b.preview) out.push({ job_id: jid, job_no: j.job_no, to: rawTo, subject: safeSubject, body: bodyText })
       else {
         if (!rawTo) { out.push({ job_id: jid, job_no: j.job_no, error: 'No e-mail address for this customer' }); continue }

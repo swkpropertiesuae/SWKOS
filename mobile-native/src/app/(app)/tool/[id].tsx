@@ -5,12 +5,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Button, Card, Chip, Divider, EmptyState, Field, Row, Txt } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { calcById } from '@/lib/calculators';
+import { clientSignOff } from '@/lib/config';
 import { humanize } from '@/lib/format';
 import { space, useTheme } from '@/lib/theme';
 
 export default function Tool() {
   const t = useTheme();
+  const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const def = calcById(id);
@@ -37,7 +40,7 @@ export default function Tool() {
   const share = () =>
     result &&
     Share.share({
-      message: [`SWK · ${def.title}`, `${result.headline.label}: ${result.headline.value}`, ...result.rows.map((r) => `${r.label}: ${r.value}`), result.note ?? '', 'Estimate only — lenders confirm in writing.']
+      message: [`SWK · ${def.title}`, `${result.headline.label}: ${result.headline.value}`, ...result.rows.map((r) => `${r.label}: ${r.value}`), result.note ?? '', 'Estimate only — lenders confirm in writing.', clientSignOff(user?.name)]
         .filter(Boolean)
         .join('\n'),
     });

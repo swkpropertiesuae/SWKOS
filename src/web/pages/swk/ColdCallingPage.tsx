@@ -19,8 +19,10 @@ import {
 } from 'lucide-react'
 import { COLD_CALL_STATUSES } from '@shared/entities/crm'
 import { del, get, post, put } from '../../lib/api'
+import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
 import { MetricTile, PageHeader, StatusPill } from '../../components/os/UiKit'
+import { clientSignOff } from '@shared/client-contact'
 import { dubaiDay } from '@shared/dates'
 
 /**
@@ -91,13 +93,14 @@ function rowHighlightClass(row: Row, today: string): string {
   return ''
 }
 
-function waLink(phone: string, contactName?: string): string {
+function waLink(phone: string, contactName?: string, staffName?: string): string {
   const digits = phone.replace(/\D/g, '')
-  const msg = `Hello ${contactName || ''}, this is SWK Properties L.L.C. (Dubai · RERA ORN 51517). We specialise in Dubai Off-Plan launches, Secondary villas/apartments, and Leasing. Would you like our latest available options?`
+  const msg = `Hello ${contactName || ''}, this is SWK Properties L.L.C. (Dubai · RERA ORN 51517). We specialise in Dubai Off-Plan launches, Secondary villas/apartments, and Leasing. Would you like our latest available options?\n\n${clientSignOff(staffName)}`
   return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`
 }
 
 export default function ColdCallingPage() {
+  const { me } = useMeta()
   const qc = useQueryClient()
   const toast = useToast()
   const [sp, setSp] = useSearchParams()
@@ -515,7 +518,7 @@ export default function ColdCallingPage() {
               <PhoneCall size={11} /> Call
             </a>
             <a
-              href={waLink(row.phone, row.contact_name)}
+              href={waLink(row.phone, row.contact_name, me?.name)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 rounded-full border border-[#059669]/35 bg-[#ecfdf5] px-2.5 py-1 text-[11px] font-bold text-[#047857] no-underline hover:bg-[#059669] hover:text-white transition"

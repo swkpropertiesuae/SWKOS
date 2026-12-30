@@ -1,0 +1,397 @@
+{
+ "arts": {
+  "slug": "the-arts-district-by-binghatti",
+  "name": "The Arts District",
+  "title": "The Arts District by Binghatti",
+  "dev": "Binghatti",
+  "devSlug": "binghatti",
+  "logo": null,
+  "area": "Dubai Silicon Oasis",
+  "kind": "Apartment",
+  "things": "Apartments",
+  "say": "A new launch, open for expressions of interest since 28/11/2026.",
+  "intro": "Homes around an open-air sculpture promenade, with a pavilion, galleries and an infinity pool. Handover is planned for Q4 2028.",
+  "tagline": "Apartments by Binghatti in Dubai Silicon Oasis, Dubai.",
+  "sales": 0,
+  "total": null,
+  "unitsWord": "Homes",
+  "built": null,
+  "builtAsOf": null,
+  "hand": {
+   "iso": "2028-12-31",
+   "q": "Q4 2028",
+   "text": "Q4 2028",
+   "src": "advertised"
+  },
+  "handfact": "Q4 2028",
+  "price": 525000,
+  "priceText": "From AED 525,000",
+  "priceKind": "launch price",
+  "priceNote": "Launch prices from Binghatti’s payment schedule of 24/11/2026. Confirm the price and the unit before you book.",
+  "start": 525000,
+  "few": [],
+  "prices": [],
+  "units": [],
+  "homes": [
+   {
+    "k": "studio",
+    "name": "Studio",
+    "sheetImg": "fp-studio",
+    "sqft": null,
+    "size": "385 to 460 sq ft",
+    "price": 525000,
+    "sales": null,
+    "schedule": [
+     {
+      "t": "31/12/2026",
+      "p": "20%",
+      "a": 105000
+     },
+     {
+      "t": "Each month, January to May 2027",
+      "p": "0.5%",
+      "a": 2500
+     },
+     {
+      "t": "30/06/2027",
+      "p": "5%",
+      "a": 26250
+     },
+     {
+      "t": "Each month, July to November 2027",
+      "p": "0.5%",
+      "a": 2500
+     },
+     {
+      "t": "31/12/2027",
+      "p": "10%",
+      "a": 52500
+     },
+     {
+      "t": "Each month, January to May 2028",
+      "p": "0.5%",
+      "a": 2625
+     },
+     {
+      "t": "30/06/2028",
+      "p": "10%",
+      "a": 52500
+     },
+     {
+      "t": "July and August 2028",
+      "p": "0.5% each",
+      "a": 2625
+     },
+     {
+      "t": "30/09/2028",
+      "p": "0.7%",
+      "a": 3875
+     },
+     {
+      "t": "31/10/2028",
+      "p": "6%",
+      "a": 31500
+     },
+     {
+      "t": "On completion, Q4 2028",
+      "p": "40%",
+      "a": 210000
+     }
+    ]
+   },
+   {
+    "k": "1",
+    "name": "1 bedroom",
+    "sheetImg": "fp-1br",
+    "sqft": null,
+    "size": "680 to 820 sq ft",
+    "price": 850000,
+    "sales": null,
+    "schedule": [
+     {
+      "t": "31/12/2026",
+      "p": "20%",
+      "a": 170000
+     },
+     {
+      "t": "Each month, January to May 2027",
+      "p": "0.5%",
+      "a": 4250
+     },
+     {
+      "t": "30/06/2027",
+      "p": "5%",
+      "a": 42500
+     },
+     {
+      "t": "Each month, July to November 2027",
+      "p": "0.5%",
+      "a": 4250
+     },
+     {
+      "t": "31/12/2027",
+      "p": "10%",
+      "a": 85000
+     },
+     {
+      "t": "Each month, January to May 2028",
+      "p": "0.5%",
+      "a": 4250
+     },
+     {
+      "t": "30/06/2028",
+      "p": "10%",
+      "a": 85000
+     },
+     {
+      "t": "Each month, July to September 2028",
+      "p": "0.5%",
+      "a": 4250
+     },
+     {
+      "t": "31/10/2028",
+      "p": "6%",
+      "a": 51000
+     },
+     {
+      "t": "On completion, Q4 2028",
+      "p": "40%",
+      "a": 340000
+     }
+    ]
+   },
+   {
+    "k": "2",
+    "name": "2 bedrooms, corner",
+    "sheetImg": "fp-2br",
+    "sqft": null,
+    "size": "1,120 to 1,350 sq ft",
+    "price": 1300000,
+    "sales": null,
+    "schedule": [
+     {
+      "t": "31/12/2026",
+      "p": "20%",
+      "a": 260000
+     },
+     {
+      "t": "Each month, January to May 2027",
+      "p": "0.4%",
+      "a": 5200
+     },
+     {
+      "t": "30/06/2027",
+      "p": "5%",
+      "a": 65000
+     },
+     {
+      "t": "Each month, July to November 2027",
+      "p": "0.4%",
+      "a": 5200
+     },
+     {
+      "t": "31/12/2027",
+      "p": "10%",
+      "a": 130000
+     },
+     {
+      "t": "Each month, January to May 2028",
+      "p": "0.5%",
+      "a": 6500
+     },
+     {
+      "t": "30/06/2028",
+      "p": "10%",
+      "a": 130000
+     },
+     {
+      "t": "Each month, July to September 2028",
+      "p": "0.5%",
+      "a": 6500
+     },
+     {
+      "t": "31/10/2028",
+      "p": "7%",
+      "a": 91000
+     },
+     {
+      "t": "On completion, Q4 2028",
+      "p": "40%",
+      "a": 520000
+     }
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "l": "On booking, 31/12/2026",
+    "p": 20,
+    "k": "book"
+   },
+   {
+    "l": "During construction",
+    "p": 40,
+    "k": "mid"
+   },
+   {
+    "l": "On handover",
+    "p": 40,
+    "k": "hand"
+   }
+  ],
+  "planLine": "20 / 40 / 40",
+  "alt": "",
+  "months": 0,
+  "own": -1,
+  "amen": [
+   [
+    "Art and culture",
+    [
+     "Open-air sculpture promenade",
+     "Art plazas",
+     "Exhibition pavilion",
+     "Gallery lobbies"
+    ]
+   ],
+   [
+    "Water and wellness",
+    [
+     "Infinity pool",
+     "Fitness studio",
+     "Spa"
+    ]
+   ],
+   [
+    "Work and social",
+    [
+     "Private lounges",
+     "Co-working studio",
+     "Cafés and gallery shops"
+    ]
+   ],
+   [
+    "Service",
+    [
+     "Concierge and valet",
+     "24-hour security",
+     "Electric car charging",
+     "Smart home system"
+    ]
+   ]
+  ],
+  "amenShared": null,
+  "pics": [
+   "p01",
+   "p02",
+   "p03",
+   "p04",
+   "p05",
+   "p06",
+   "p07",
+   "p08"
+  ],
+  "cuts": [
+   "p09",
+   "p10",
+   "p11"
+  ],
+  "note": "Developer’s image",
+  "illus": false,
+  "plans": [],
+  "drive": [
+   {
+    "n": "Global Village",
+    "m": 15,
+    "k": 13.2
+   },
+   {
+    "n": "IMG Worlds of Adventure",
+    "m": 17,
+    "k": 13.4
+   },
+   {
+    "n": "Dubai Creek Harbour",
+    "m": 18,
+    "k": 16.0
+   },
+   {
+    "n": "Burj Khalifa and Dubai Mall",
+    "m": 20,
+    "k": 19.4
+   },
+   {
+    "n": "Dubai Miracle Garden",
+    "m": 20,
+    "k": 20.0
+   },
+   {
+    "n": "Business Bay",
+    "m": 21,
+    "k": 22.7
+   },
+   {
+    "n": "DIFC",
+    "m": 21,
+    "k": 20.6
+   },
+   {
+    "n": "Dubai Hills Mall",
+    "m": 23,
+    "k": 23.9
+   },
+   {
+    "n": "Dubai International Airport",
+    "m": 25,
+    "k": 21.8
+   },
+   {
+    "n": "Mall of the Emirates",
+    "m": 28,
+    "k": 29.0
+   },
+   {
+    "n": "Burj Al Arab",
+    "m": 28,
+    "k": 30.3
+   },
+   {
+    "n": "Kite Beach",
+    "m": 30,
+    "k": 29.4
+   },
+   {
+    "n": "Dubai Marina",
+    "m": 32,
+    "k": 34.4
+   },
+   {
+    "n": "Palm Jumeirah",
+    "m": 35,
+    "k": 35.5
+   },
+   {
+    "n": "Expo City Dubai",
+    "m": 37,
+    "k": 37.2
+   },
+   {
+    "n": "Al Maktoum International Airport",
+    "m": 42,
+    "k": 47.4
+   }
+  ],
+  "geo": [
+   25.1286,
+   55.3792
+  ],
+  "geoOwn": true,
+  "secs": 65,
+  "files": [],
+  "custom": true,
+  "notes": [
+   "Prices and payment dates: Binghatti’s launch schedule of 24/11/2026. Plans and prices can change without notice, so confirm both before you book.",
+   "Pictures are the developer’s images. The finished building can be different.",
+   "Drive times are by road in clear traffic. Map data © OpenStreetMap contributors."
+  ]
+ }
+}

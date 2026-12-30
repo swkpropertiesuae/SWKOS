@@ -71,4 +71,20 @@ export async function runStartupDataTasks() {
   } catch (e) {
     console.warn('[uae-catalog] skipped:', (e as Error).message)
   }
+  if (config.offplanLaunches) {
+    try {
+      const t = (await import('./domain/trending')).seedTrendingProjects()
+      if (t.added || t.corrected) console.log(`Trending off-plan projects: ${t.added} added, ${t.corrected} corrected.`)
+    } catch (e) { console.warn('[trending] skipped:', (e as Error).message) }
+    try {
+      const { applyLaunchPages, retireOldOffPlan } = await import('./domain/launch-pages')
+      const n = applyLaunchPages(), old = retireOldOffPlan()
+      if (n) console.log(`Off-plan projects linked to their page on projects.swk.properties: ${n}.`)
+      if (old) console.log(`Old catalogue off-plan projects taken out: ${old.removed}. Kept because somebody changed or uses them: ${old.kept}.`)
+    } catch (e) { console.warn('[launch-pages] skipped:', (e as Error).message) }
+  }
+  // not awaited: drawing takes about a second for each file and the server can start meanwhile
+  void import('./domain/ecosystem').then(m => m.redrawOldContact())
+    .then(n => { if (n) console.log(`Posters and PDF packs with the old phone number drawn again: ${n}.`) })
+    .catch(e => console.warn('[contact] skipped:', (e as Error).message))
 }

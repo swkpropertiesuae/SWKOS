@@ -5,6 +5,8 @@ import { RefreshControl, ScrollView, Share, View } from 'react-native';
 import { KeyboardScroll } from '@/components/keyboard-scroll';
 import type { IconName } from '@/components/icon';
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, IconBubble, KpiTile, SectionHeader, Segmented, Skeleton, Txt, type Tone } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { clientSignOff } from '@/lib/config';
 import { BUSINESS_LINES, type BusinessLine } from '@/lib/shared/business-lines';
 import { space, useTheme } from '@/lib/theme';
 import { useApi } from '@/lib/use-api';
@@ -85,6 +87,7 @@ function EntryRow({ e, showAgent }: { e: DeskEntry; showAgent: boolean }) {
 }
 
 function InventoryCard({ r }: { r: InventoryRow }) {
+  const { user } = useAuth();
   const t = useTheme();
   const place = [r.project, r.community, r.unit_ref].filter(Boolean).join(' · ');
   const spec = [r.bedrooms ? (/^\d+$/.test(r.bedrooms) ? `${r.bedrooms} BR` : r.bedrooms) : '', r.property_type, r.size_sqft ? `${Math.round(r.size_sqft)} sq ft` : '', aed(r.price_aed) + (r.price_aed && r.line === 'Leasing' ? '/yr' : '')].filter(Boolean).join(' · ');
@@ -93,7 +96,7 @@ function InventoryCard({ r }: { r: InventoryRow }) {
       pathname: '/desk/[id]',
       params: { id: 'new', kind: 'deal', purpose: r.line, inventory_ref: r.ref, project: r.project, community: r.community, unit_ref: r.unit_ref, property_type: r.property_type, bedrooms: r.bedrooms, price_aed: r.price_aed ? String(r.price_aed) : '' },
     });
-  const promote = () => void Share.share({ message: [r.title, place, spec, 'SWK Properties'].filter(Boolean).join('\n') });
+  const promote = () => void Share.share({ message: [r.title, place, spec, clientSignOff(user?.name)].filter(Boolean).join('\n') });
   return (
     <Card onPress={r.source === 'Sales Desk' ? () => router.push({ pathname: '/desk/[id]', params: { id: String(r.id) } }) : undefined} style={{ gap: space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>

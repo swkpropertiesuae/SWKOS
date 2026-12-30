@@ -1,13 +1,13 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import { q } from '../db'
 import { fromCents, nowIso } from '../util'
-import { SWK_COMPANY_ADDRESS, SWK_COMPANY_EMAIL, SWK_COMPANY_NAME, SWK_COMPANY_PHONE, SWK_OFFICIAL_WEBSITES_TEXT, SWK_COMPANY_PRIMARY_WEBSITE, SWK_RERA_ORN, SWK_TRADE_LICENSE, splitAddressLines } from '../../shared/corporate-footer'
+import { SWK_COMPANY_ADDRESS, SWK_COMPANY_EMAIL, SWK_COMPANY_NAME, SWK_OFFICIAL_WEBSITES_TEXT, SWK_COMPANY_PRIMARY_WEBSITE, SWK_RERA_ORN, SWK_TRADE_LICENSE, splitAddressLines } from '../../shared/corporate-footer'
 import { normalizeMediaList } from '../../shared/media'
 import { generateSocialMediaKit, type SocialKitBundle } from '../../shared/social-templates'
 import { UAE_COMMUNITIES } from '../../shared/uae-catalog/communities'
 import { UAE_DEVELOPERS } from '../../shared/uae-catalog/developers'
 import { UAE_PROJECTS } from '../../shared/uae-catalog/projects'
-import { assertZeroShabibPublicPayload } from '../../shared/zero-shabib-guard'
+import { clientContact, ourContactOnly, type ClientContact } from '../../shared/client-contact'
 import {
   DEFAULT_BROCHURE_THEME,
   hexNoHash,
@@ -21,29 +21,8 @@ import { embedPdfLetterheadImages, type EmbeddedPdfLetterhead } from '../lib/let
 export type CatalogKitEntity = 'properties' | 'developers' | 'communities' | 'units'
 
 const DEFAULT_THEME_SETTING_KEY = 'catalog:default_brochure_theme'
-const EXTRA_OWNER_PII_RE = /(?:\+?971|0)?[\s-]?55[\s-]?155[\s-]?4680|شبيب/
-
-function assertCatalogPublicSafe(payload: unknown, label: string): void {
-  assertZeroShabibPublicPayload(payload, label)
-  const checkExtra = (val: unknown, loc: string): void => {
-    if (typeof val === 'string') {
-      if (EXTRA_OWNER_PII_RE.test(val)) {
-        throw new Error(`HARD LOCK BLOCKED: Public catalog content cannot expose restricted owner personal identity or phone (${loc}).`)
-      }
-      return
-    }
-    if (Array.isArray(val)) {
-      val.forEach((item, idx) => checkExtra(item, `${loc}[${idx}]`))
-      return
-    }
-    if (val && typeof val === 'object') {
-      for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
-        checkExtra(v, `${loc}.${k}`)
-      }
-    }
-  }
-  checkExtra(payload, label)
-}
+/** Who the client is told to call, next to the look of the brochure. */
+type KitTheme = BrochureThemeConfig & { contact: ClientContact }
 
 function safeCatalogUrl(raw: unknown): string | null {
   if (typeof raw !== 'string') return null
@@ -497,7 +476,7 @@ function drawFooter(
   bold: PDFFont,
   pageNo: number,
   totalPages: number,
-  theme: BrochureThemeConfig,
+  theme: KitTheme,
   lhImgs?: EmbeddedPdfLetterhead | null,
 ) {
   const { width } = page.getSize()
@@ -528,8 +507,8 @@ function drawFooter(
     const tw = f.widthOfTextAtSize(safe, size)
     page.drawText(safe, { x: (width - tw) / 2, y, size, font: f, color: col })
   }
-  drawCenter('DIRECT CONTACT', 42, 6.5, bold, primaryCol)
-  drawCenter(`${SWK_COMPANY_PHONE}  |  ${SWK_COMPANY_EMAIL}`, 32, 6.8, font, slateCol)
+  drawCenter(`DIRECT CONTACT: ${theme.contact.name.toUpperCase()}`, 42, 6.5, bold, primaryCol)
+  drawCenter(`${theme.contact.phone}  |  ${theme.contact.email}`, 32, 6.8, font, slateCol)
   drawCenter(theme.footerNote ? `${SWK_COMPANY_PRIMARY_WEBSITE}  |  ${theme.footerNote}`.slice(0, 62) : SWK_COMPANY_PRIMARY_WEBSITE, 23, 6.8, bold, accentCol)
 
   // Col 3: REGULATORY (right-aligned)
@@ -620,35 +599,13 @@ export async function buildCatalogBrochurePdf(
   entity: CatalogKitEntity,
   rec: Record<string, any>,
   themeOverride?: Partial<BrochureThemeConfig> | null,
+  staffName?: string | null,
 ): Promise<Buffer> {
-  const ctx = resolveEnrichedContext(entity, rec)
-  const theme = resolveEffectiveBrochureTheme(rec, themeOverride)
+  const ctx = ourContactOnly(resolveEnrichedContext(entity, rec))
+  const theme: KitTheme = { ...resolveEffectiveBrochureTheme(rec, themeOverride), contact: clientContact(staffName) }
   const effTitle = theme.customTitle || ctx.title
   const effSubtitle = theme.customSubtitle || ctx.subtitle
   const effPromoHeadline = theme.customPromoHeadline || ctx.promoHeadline
-  assertCatalogPublicSafe(
-    {
-      title: effTitle,
-      subtitle: effSubtitle,
-      projectName: ctx.projectName,
-      developerName: ctx.developerName,
-      communityName: ctx.communityName,
-      emirate: ctx.emirate,
-      priceLabel: ctx.priceLabel,
-      handover: ctx.handover,
-      unitMix: ctx.unitMix,
-      description: ctx.description,
-      promoHeadline: effPromoHeadline,
-      promoBadge: ctx.promoBadge,
-      promoBenefits: ctx.promoBenefits,
-      amenities: ctx.amenities,
-      features: ctx.features,
-      payment: ctx.payment,
-      relatedProjects: ctx.relatedProjects.map(rp => rp.title),
-      theme,
-    },
-    `Brochure PDF (${effTitle})`,
-  )
   const pdf = await PDFDocument.create({ updateMetadata: false })
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
@@ -745,7 +702,7 @@ export async function buildCatalogBrochurePdf(
   const advTextCol = advLightBg ? ink : rgb(0.88, 0.92, 0.96)
   const advHeadCol = advLightBg ? forest : lightAccent
   p1.drawText(toPdfSafeText(`Prepared exclusively by ${SWK_COMPANY_NAME}`), { x: 36, y: 122, size: 11, font: bold, color: advHeadCol })
-  p1.drawText(toPdfSafeText(`DED License: ${SWK_TRADE_LICENSE} | RERA ORN: ${SWK_RERA_ORN} | ${SWK_COMPANY_PHONE}`), { x: 36, y: 103, size: 9.2, font, color: advTextCol })
+  p1.drawText(toPdfSafeText(`DED License: ${SWK_TRADE_LICENSE} | RERA ORN: ${SWK_RERA_ORN} | ${theme.contact.name}, ${theme.contact.phone}`), { x: 36, y: 103, size: 9.2, font, color: advTextCol })
   p1.drawText(toPdfSafeText(`${SWK_COMPANY_ADDRESS}`), { x: 36, y: 87, size: 9, font, color: advTextCol })
   p1.drawText(toPdfSafeText(SWK_OFFICIAL_WEBSITES_TEXT), { x: 36, y: 69, size: 9.2, font: bold, color: advHeadCol })
 
@@ -890,7 +847,7 @@ export async function buildCatalogBrochurePdf(
       regPage.drawText(toPdfSafeText(`Transfer / Oqood Registration Fee (${ctx.fees.registrationFeePct}%): ${aed(ctx.fees.registrationFeeAed)}`), { x: 48, y: boxTop - 38, size: 9.5, font: bold, color: ink })
       regPage.drawText(toPdfSafeText(`Admin & Trustee Estimate: ${aed(ctx.fees.adminFeeAed + ctx.fees.trusteeFeeAed)}   |   Total Closing Fees: ${aed(ctx.fees.totalClosingFeesAed)}`), { x: 48, y: boxTop - 56, size: 9.5, font, color: muted })
       regPage.drawText(toPdfSafeText(`10-Year UAE Golden Visa (AED 2M+): ${ctx.fees.goldenVisaEligible ? 'ELIGIBLE' : 'Combine with portfolio to reach AED 2M'}`), { x: 48, y: boxTop - 76, size: 9.5, font: bold, color: gold })
-      regPage.drawText(toPdfSafeText(`Advisory Desk: ${SWK_COMPANY_NAME} · ${SWK_COMPANY_PHONE} · ${SWK_COMPANY_EMAIL}`), { x: 48, y: boxTop - 98, size: 9, font, color: muted })
+      regPage.drawText(toPdfSafeText(`Contact: ${theme.contact.name}, ${theme.contact.phone} · ${theme.contact.email}`), { x: 48, y: boxTop - 98, size: 9, font, color: muted })
     }
   }
 
@@ -906,27 +863,12 @@ export async function buildPaymentPlanPdf(
   rec: Record<string, any>,
   entity: 'properties' | 'units' = 'properties',
   themeOverride?: Partial<BrochureThemeConfig> | null,
+  staffName?: string | null,
 ): Promise<Buffer> {
-  const ctx = resolveEnrichedContext(entity, rec)
-  const theme = resolveEffectiveBrochureTheme(rec, themeOverride)
+  const ctx = ourContactOnly(resolveEnrichedContext(entity, rec))
+  const theme: KitTheme = { ...resolveEffectiveBrochureTheme(rec, themeOverride), contact: clientContact(staffName) }
   const effTitle = theme.customTitle || ctx.title
   const effSubtitle = theme.customSubtitle || ctx.subtitle
-  assertCatalogPublicSafe(
-    {
-      title: effTitle,
-      subtitle: effSubtitle,
-      projectName: ctx.projectName,
-      developerName: ctx.developerName,
-      communityName: ctx.communityName,
-      emirate: ctx.emirate,
-      priceLabel: ctx.priceLabel,
-      handover: ctx.handover,
-      unitMix: ctx.unitMix,
-      payment: ctx.payment,
-      theme,
-    },
-    `Payment Plan PDF (${effTitle})`,
-  )
   const pdf = await PDFDocument.create({ updateMetadata: false })
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
@@ -1042,13 +984,14 @@ export function buildCatalogDeckPptx(
   entity: CatalogKitEntity,
   rec: Record<string, any>,
   themeOverride?: Partial<BrochureThemeConfig> | null,
+  staffName?: string | null,
 ): Buffer {
-  const ctx = resolveEnrichedContext(entity, rec)
-  const theme = resolveEffectiveBrochureTheme(rec, themeOverride)
+  const ctx = ourContactOnly(resolveEnrichedContext(entity, rec))
+  const theme: KitTheme = { ...resolveEffectiveBrochureTheme(rec, themeOverride), contact: clientContact(staffName) }
   const effTitle = theme.customTitle || ctx.title
   const effSubtitle = theme.customSubtitle || ctx.subtitle
   const effPromoHeadline = theme.customPromoHeadline || ctx.promoHeadline
-  const footer = `${theme.footerNote ? `${theme.footerNote} · ` : ''}${SWK_COMPANY_NAME} · RERA ORN ${SWK_RERA_ORN} · ${SWK_COMPANY_PHONE} · ${SWK_OFFICIAL_WEBSITES_TEXT}`
+  const footer = `${theme.footerNote ? `${theme.footerNote} · ` : ''}${SWK_COMPANY_NAME} · RERA ORN ${SWK_RERA_ORN} · ${theme.contact.name}, ${theme.contact.phone} · ${SWK_OFFICIAL_WEBSITES_TEXT}`
 
   const slides: PptxSlideSpec[] = [
     {
@@ -1128,7 +1071,7 @@ export function buildCatalogDeckPptx(
       title: 'Reserve Your Priority Allocation Today',
       subtitle: `${SWK_COMPANY_NAME} — Your Trusted Dubai & Abu Dhabi Real Estate Partner`,
       bullets: [
-        `Direct Advisory Line & WhatsApp: ${SWK_COMPANY_PHONE}`,
+        `Call or WhatsApp ${theme.contact.name}: ${theme.contact.phone}`,
         `Official Email: ${SWK_COMPANY_EMAIL}`,
         `Head Office: ${SWK_COMPANY_ADDRESS}`,
         `RERA ORN: ${SWK_RERA_ORN} | DED License: ${SWK_TRADE_LICENSE}`,
@@ -1138,7 +1081,6 @@ export function buildCatalogDeckPptx(
     },
   ]
 
-  assertCatalogPublicSafe(slides, `PPTX Deck (${effTitle})`)
   return buildPptxBuffer(slides, {
     primary: hexNoHash(theme.primaryHex, '0A192F'),
     accent: hexNoHash(theme.accentHex, '144272'),
@@ -1147,8 +1089,8 @@ export function buildCatalogDeckPptx(
   })
 }
 
-export function buildCatalogSocialKit(entity: CatalogKitEntity, rec: Record<string, any>, shareUrl?: string): SocialKitBundle {
-  const ctx = resolveEnrichedContext(entity, rec)
+export function buildCatalogSocialKit(entity: CatalogKitEntity, rec: Record<string, any>, shareUrl?: string, staffName?: string | null): SocialKitBundle {
+  const ctx = ourContactOnly(resolveEnrichedContext(entity, rec))
   const safeShareUrl = shareUrl ? (safeCatalogUrl(shareUrl) ?? undefined) : undefined
   const bundle = generateSocialMediaKit({
     entity,
@@ -1168,15 +1110,15 @@ export function buildCatalogSocialKit(entity: CatalogKitEntity, rec: Record<stri
     highlights: ctx.promoBenefits,
     isOffPlan: ctx.isOffPlan,
     shareUrl: safeShareUrl,
+    staffName,
   })
-  assertCatalogPublicSafe(bundle, `Social Kit (${ctx.title})`)
   return bundle
 }
 
-export function buildCatalogKitManifest(entity: CatalogKitEntity, rec: Record<string, any>) {
+export function buildCatalogKitManifest(entity: CatalogKitEntity, rec: Record<string, any>, staffName?: string | null) {
   const id = Number(rec.id)
-  const ctx = resolveEnrichedContext(entity, rec)
-  const social = buildCatalogSocialKit(entity, rec)
+  const ctx = ourContactOnly(resolveEnrichedContext(entity, rec))
+  const social = buildCatalogSocialKit(entity, rec, undefined, staffName)
   const base = `/api/catalog-kit/${entity}/${id}`
   const isCustomSafeUrl = (u: unknown) => {
     const clean = safeCatalogUrl(u)
@@ -1223,6 +1165,5 @@ export function buildCatalogKitManifest(entity: CatalogKitEntity, rec: Record<st
     emirateFeeSummary: ctx.fees,
     social,
   }
-  assertCatalogPublicSafe(manifest, `Catalog Kit Manifest (${ctx.title})`)
   return manifest
 }

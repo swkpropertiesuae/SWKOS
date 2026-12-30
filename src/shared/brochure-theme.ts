@@ -3,7 +3,7 @@
  * Shared by Communities, Developers, Projects, and Units for PDF brochures,
  * Payment Plan PDFs, OOXML PPTX decks, and client share links.
  */
-import { assertZeroShabibPublicPayload } from './zero-shabib-guard'
+import { ourContactOnly } from './client-contact'
 
 export type BrochurePresetKey =
   | 'swk_corporate'
@@ -203,6 +203,5 @@ export function normalizeBrochureTheme(
     clientName: optStr(obj.clientName ?? base.clientName, 100),
   }
 
-  assertZeroShabibPublicPayload(theme, 'Brochure Theme Config')
-  return theme
+  return ourContactOnly(theme)
 }

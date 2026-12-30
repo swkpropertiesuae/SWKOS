@@ -1,3 +1,4 @@
+import trending from './trending.json'
 import { UAE_COMMUNITIES } from './communities'
 import { UAE_DEVELOPERS } from './developers'
 import { formatProjectTitle, type PaymentPlanSplit, type UaeProjectSpec } from './types'
@@ -1282,7 +1283,9 @@ const PROJECT_SEEDS: ProjectSeed[] = [
   ['AlJurf Coastal Mansions', 'IMKAN', 'ALJURF', 'Villa', true, '2028-12-31', 9_800_000, [5, 6, 7], 5_400, 9_800, '50/50'],
 ]
 
-export const UAE_PROJECTS: UaeProjectSpec[] = PROJECT_SEEDS.map((seed, idx) => buildProject(seed, idx))
+/** Off-plan projects stay only when they have a page on projects.swk.properties. The full list above stays as it is, because the figures of a project depend on its place in the list. */
+const KEPT = new Set(['the-arts-district-by-binghatti', ...trending.projects.map(p => p.cat)])
+export const UAE_PROJECTS: UaeProjectSpec[] = PROJECT_SEEDS.map((seed, idx) => buildProject(seed, idx)).filter(p => !p.isOffPlan || KEPT.has(p.slug))
 
 export const UAE_OFFPLAN_PROJECTS: UaeProjectSpec[] = UAE_PROJECTS.filter(p => p.isOffPlan)
 

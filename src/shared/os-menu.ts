@@ -135,6 +135,7 @@ export const SWK_NAV: NavSection[] = [
     label: 'Deals & Listings',
     items: [
       { label: 'Deals board', to: '/pipeline', icon: 'KanbanSquare', module: 'sales', desc: 'Every off-plan, secondary and leasing deal, step by step' },
+      { label: 'Share projects', to: '/share-projects', icon: 'Send', isNew: true, desc: 'Send a trending project to a client in your name: message, PDF pack and posters' },
       { label: 'Available inventory', to: '/available-inventory', icon: 'Building2', isNew: true, desc: 'Every unit we can offer now, from the newest developer and management lists' },
       { label: 'Add inventory list', to: '/inventory-lists', icon: 'FileSpreadsheet', isNew: true, desc: 'Upload a developer or management list in any format: Excel, PDF, photo or message' },
       { label: 'Trakheesi permits', to: '/permits', icon: 'BadgeCheck', isNew: true, desc: 'Permits with their units and adverts, and adverts to remove' },
@@ -457,6 +458,7 @@ export const RESTRICTED_STAFF_LAUNCHER_APPS: LauncherApp[] = [
     landing: '/sales-desk',
     items: [
       { label: 'My desk', to: '/sales-desk', icon: 'ClipboardList', desc: 'Your day: deals, listings, viewings, NOCs and new contacts' },
+      { label: 'Share projects', to: '/share-projects', icon: 'Send', isNew: true, desc: 'Send a trending project to a client in your name: message, PDF pack and posters' },
       { label: 'Available inventory', to: '/available-inventory', icon: 'Building2', isNew: true, desc: 'Every unit we can offer now, from the newest developer and management lists' },
       { label: 'Add inventory list', to: '/inventory-lists', icon: 'FileSpreadsheet', isNew: true, desc: 'Upload a developer or management list in any format: Excel, PDF, photo or message' },
       { label: 'Trakheesi permits', to: '/permits', icon: 'BadgeCheck', isNew: true, desc: 'Permits with their units and adverts, and adverts to remove' },
@@ -623,7 +625,7 @@ export function isNavItemVisible(
   if (clean === '/get-inside' || clean === '/academy' || clean === '/social-media') return true
   if (['/daily-work', '/attendance-sheet', '/sheets', '/expenses-claims', '/my-calls', '/my-team', '/enquiries', '/digital-card'].includes(clean)) return true
   if (clean === '/call-lists') return canAssignCalls(user)
-  if (clean === '/available-inventory' || clean === '/permits' || clean === '/open-data') return true
+  if (clean === '/available-inventory' || clean === '/permits' || clean === '/open-data' || clean === '/share-projects') return true
   if (clean === '/inventory-lists' || clean === '/check-ins') return canAddInventory(user)
   if (clean === '/staff-report') return recordVisibility(user) !== 'own'
   if (clean === '/command-center') return canAccessSwkAdminLogic(user) || canPrintReceptionQr(user)

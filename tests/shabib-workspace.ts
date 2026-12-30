@@ -252,14 +252,15 @@ try {
     showAmenities: true,
     showQrCode: true,
   }
-  // Zero-Shabib guard blocks owner name in brochure theme
-  const badThemeRes = await app.inject({
+  // Another number typed into the brochure theme becomes the company's
+  const otherNumberRes = await app.inject({
     method: 'PUT',
     url: '/api/catalog-kit/theme/default',
     headers: { ...ownerH, 'content-type': 'application/json' },
-    payload: { ...customTheme, headerTagline: 'Shabib Personal Edition' },
+    payload: { ...customTheme, headerTagline: 'Call 050 123 4567' },
   })
-  assert.equal(badThemeRes.statusCode, 400, 'Zero-Shabib guard must block personal owner name in public brochure theme with HTTP 400')
+  assert.equal(otherNumberRes.statusCode, 200, otherNumberRes.body)
+  assert.ok(otherNumberRes.body.includes('Call +971 55 155 4680') && !otherNumberRes.body.includes('050 123 4567'))
 
   const defThemeRes = await app.inject({
     method: 'PUT',
@@ -333,13 +334,13 @@ try {
   assert.equal(unitDeck.statusCode, 200)
   assert.equal(unitDeck.rawPayload.subarray(0, 2).toString('utf8'), 'PK')
 
-  // Verify Zero-Shabib guard rejects query override with personal owner name with HTTP 400
-  const badQueryOverride = await app.inject({
+  // A title typed for one download works with any name
+  const queryOverride = await app.inject({
     method: 'GET',
-    url: `/api/catalog-kit/units/${newUnit.record.id}/brochure.pdf?tagline=Shabib%20Edition`,
+    url: `/api/catalog-kit/units/${newUnit.record.id}/brochure.pdf?tagline=Call%20Shabib%20Siraj`,
     headers: ownerH,
   })
-  assert.equal(badQueryOverride.statusCode, 400, 'Query override containing owner name must return HTTP 400')
+  assert.equal(queryOverride.statusCode, 200, 'the name of the Owner is allowed on client material')
 
   // Verify public Share Link for Units exposes payment_plan_pdf_url and serves themed brochure/payment-plan/deck
   const unitShareRes = await app.inject({

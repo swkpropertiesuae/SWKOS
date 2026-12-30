@@ -34,7 +34,7 @@ export function CorporateFooter({
   const companyName = (ov.companyName ?? '').trim() || base.name
   const addr1 = (ov.addressLine1 ?? '').trim() || base.addressLine1
   const addr2 = ov.addressLine2 !== undefined ? ov.addressLine2.trim() : base.addressLine2
-  const phone = (ov.phone ?? '').trim() || base.phone
+  const phone = base.phone
   const email = (ov.email ?? '').trim() || base.email
   const website = (ov.website ?? '').trim() || base.primaryWebsite
   const tradeLicense = (ov.tradeLicense ?? '').trim() || base.tradeLicense
@@ -66,7 +66,7 @@ export function CorporateFooter({
           <div className="corporate-footer-col center">
             {showContact && (
               <>
-                <span className="corporate-footer-heading">DIRECT CONTACT</span>
+                <span className="corporate-footer-heading">DIRECT CONTACT: {base.contact.toUpperCase()}</span>
                 <span>{[phone, email].filter(Boolean).join('  |  ')}</span>
                 <span className="corporate-footer-web">{website}</span>
               </>

@@ -21,7 +21,7 @@ import { watermarkPropertyImage } from '../domain/watermark'
 import { sendStoredAttachment } from './files'
 import { normalizeMediaList, type ProjectMediaKind } from '../../shared/media'
 import { buildCatalogBrochurePdf, buildCatalogDeckPptx, buildPaymentPlanPdf, type CatalogKitEntity } from '../domain/catalog-kit'
-import { assertZeroShabibPublicPayload, findShabibViolations, isRestrictedPublicProfile } from '../../shared/zero-shabib-guard'
+import { clientContact, ourContactOnly } from '../../shared/client-contact'
 import { UAE_PROJECTS_BY_SLUG } from '../../shared/uae-catalog/projects'
 import { parseCoordPair, resolveCommunityCoords } from '../../shared/geo'
 import { companyDetails } from '../settings'
@@ -514,6 +514,8 @@ export default async function (app: FastifyInstance) {
     return { ok: true }
   })
 
+  /** Who made the link: their name is on the page and in the files, with the company's number. */
+  const sharedBy = (l: any) => (Number(l.created_by) > 0 ? q.get<any>(`SELECT name, email, designation FROM users WHERE id = ?`, l.created_by) : null)
   const load = (token: string) => {
     const l = q.get<any>(`SELECT * FROM share_links WHERE token = ?`, token)
     if (l) {
@@ -594,7 +596,6 @@ export default async function (app: FastifyInstance) {
           throw new HttpError(404, 'Image not found')
         }
       }
-      assertZeroShabibPublicPayload({ title: item.title, reference: item.reference }, 'Public Share Watermark Plate')
       const jpg = await watermarkPropertyImage(rawImg, {
         propertyRef: item.reference,
         title: item.title,
@@ -629,7 +630,6 @@ export default async function (app: FastifyInstance) {
       if (!att || !isAttachmentOwnedBySharedItem(att, String(l.entity), item)) {
         throw new HttpError(404, 'Asset not found')
       }
-      assertZeroShabibPublicPayload({ fileName: att.file_name, title: asset.title }, 'Public Share Asset')
       return sendStoredAttachment(att, req, reply, { cachePublic: false })
     },
   )
@@ -651,28 +651,27 @@ export default async function (app: FastifyInstance) {
       if (!recId) throw new HttpError(404, 'Record not found')
       const def = getDef(entity)
       const rec = getRecord(def, recId, { user: null, system: true })
-      const ent = entity as CatalogKitEntity
+      const ent = entity as CatalogKitEntity, by = sharedBy(l)?.name
       const slug = String(rec.title || rec.name || 'swk-catalog').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'swk-catalog'
       try {
         if (kind === 'brochure.pdf') {
-          const buf = await buildCatalogBrochurePdf(ent, rec)
+          const buf = await buildCatalogBrochurePdf(ent, rec, null, by)
           reply.header('content-type', 'application/pdf').header('x-content-type-options', 'nosniff').header('content-disposition', `inline; filename="${slug}-swk-brochure.pdf"`).header('cache-control', 'private, max-age=300')
           return buf
         }
         if (kind === 'payment-plan.pdf') {
           if (ent !== 'properties' && ent !== 'units') throw new HttpError(404, 'Payment plan PDF applies to projects and units')
-          const buf = await buildPaymentPlanPdf(rec, ent)
+          const buf = await buildPaymentPlanPdf(rec, ent, null, by)
           reply.header('content-type', 'application/pdf').header('x-content-type-options', 'nosniff').header('content-disposition', `inline; filename="${slug}-payment-plan.pdf"`).header('cache-control', 'private, max-age=300')
           return buf
         }
         if (kind === 'deck.pptx') {
-          const buf = buildCatalogDeckPptx(ent, rec)
+          const buf = buildCatalogDeckPptx(ent, rec, null, by)
           reply.header('content-type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation').header('x-content-type-options', 'nosniff').header('content-disposition', `attachment; filename="${slug}-swk-deck.pptx"`).header('cache-control', 'private, max-age=300')
           return buf
         }
       } catch (e: any) {
         if (e instanceof HttpError) throw e
-        if (/HARD LOCK BLOCKED/i.test(String(e?.message || ''))) throw new HttpError(403, e.message)
         throw e
       }
       throw new HttpError(404, 'Unsupported kit asset')
@@ -750,35 +749,24 @@ export default async function (app: FastifyInstance) {
     if (Number(l.id) > 0) {
       q.run(`UPDATE share_links SET views = views + 1, last_viewed_at = ? WHERE id = ?`, nowIso(), l.id)
     }
-    const u = Number(l.created_by) > 0 ? q.get<any>(`SELECT name, email, phone, work_phone, designation FROM users WHERE id = ?`, l.created_by) : null
-    const acc = hardcodedAccountFor(u?.email)
-    const web = teamProfileByEmail(acc?.email ?? u?.email)
-    const rawTitle = web?.title || u?.designation || 'Private Client Advisor'
+    const u = sharedBy(l)
+    const contact = clientContact(u?.name)
+    // a link made by the Owner, by a shared login or by the system shows the Owner; any other link the person who made it
+    const email = contact.name === u?.name ? hardcodedAccountFor(u?.email)?.email ?? u?.email : 'shabib@swk.properties'
+    const web = teamProfileByEmail(email)
     const company = companyDetails()
-    const hidePersonalProfile =
-      !u ||
-      isRestrictedPublicProfile({ email: u.email, name: u.name }) ||
-      findShabibViolations({ name: u.name, email: u.email, title: rawTitle }).length > 0
     const payload = {
       title: l.title,
       client_name: l.client_name,
       expires_at: l.expires_at,
       items,
-      agent: hidePersonalProfile
-        ? {
-            name: 'SWK Private Client Advisory Desk',
-            title: 'Senior Real Estate Advisors · Dubai & Abu Dhabi',
-            phone: company.phone,
-            email: company.email,
-            photo: null,
-          }
-        : {
-            name: u.name,
-            title: rawTitle,
-            phone: u.work_phone || company.phone,
-            email: u.email,
-            photo: web?.photo ?? null,
-          },
+      agent: {
+        name: contact.name,
+        title: web?.title || u?.designation || 'Private Client Advisor',
+        phone: contact.phone,
+        email: contact.email,
+        photo: web?.photo || null,
+      },
       company: {
         name: company.name,
         orn: company.orn,
@@ -788,8 +776,7 @@ export default async function (app: FastifyInstance) {
         website: 'https://www.swkpropertiesuae.com',
       },
     }
-    assertZeroShabibPublicPayload(payload, 'Public Share Brochure Payload')
-    return payload
+    return ourContactOnly(payload)
   })
 
   app.post('/api/public/share/:token/enquiry', { config: { rateLimit: { max: 6, timeWindow: '10 minutes' } } }, async (req) => {

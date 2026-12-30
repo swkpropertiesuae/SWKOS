@@ -8,7 +8,7 @@
 
 **SWK Properties LLC**, a real estate brokerage registered with the Dubai Real Estate Regulatory Agency (RERA ORN 51517), DET licence 1511391, 25th Floor, Al Saqr Business Tower, Sheikh Zayed Road, Dubai, UAE. We decide how your personal data is used (we are the "controller" under UAE Federal Decree-Law No. 45 of 2021).
 
-Contact: info@swkpropertiesuae.com · +971 56 433 0448
+Contact: info@swkpropertiesuae.com · +971 55 155 4680
 
 ## What we keep about you
 

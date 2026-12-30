@@ -1,0 +1,1 @@
+{ "version": 1, "include": ["/*/film.mp4", "/*/reel.mp4", "/live.json", "/live/*", "/new/*", "/api/*"], "exclude": [] }

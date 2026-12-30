@@ -2,7 +2,7 @@ import type { EntityDef } from '../types'
 import { T,TA,I,N,M,P,B,S,R,D,U,E,PH,J } from '../dsl'
 
 const UAE_STATES = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah']
-const PROPERTY_TYPES = ['Apartment', 'Villa', 'Townhouse', 'Studio', 'Penthouse', 'Duplex', 'Loft', 'Bungalow', 'Compound', 'Bulk']
+const PROPERTY_TYPES = ['Apartment', 'Villa', 'Townhouse', 'Studio', 'Penthouse', 'Duplex', 'Loft', 'Bungalow', 'Office', 'Compound', 'Bulk']
 const PROPERTY_STATUS = ['Available', 'Under Offer', 'Sold', 'Off-Plan', 'Rented', 'Reserved', 'Withdrawn']
 const FURNISHING = ['Unfurnished', 'Semi-Furnished', 'Fully Furnished']
 const TENURE = ['Freehold', 'Leasehold', 'Usufruct', 'Musataha']
@@ -92,6 +92,7 @@ export const properties: EntityDef[] = [
       U('brochure_url', 'Developer Brochure PDF Link', { help: 'Official developer brochure or fact sheet URL.' }),
       U('ppt_url', 'Presentation Deck (.pptx) URL', { help: 'Official developer presentation deck or generated SWK pitch deck.' }),
       U('payment_plan_pdf_url', 'Payment Plan PDF URL', { help: 'Official payment plan schedule PDF URL.' }),
+      U('project_page_url', 'Project page', { help: 'The page for clients on projects.swk.properties. Leave it empty and the project gets a page by itself.' }),
       J('media', 'Media', { hidden: true }),
       J('brochure_theme_json', 'Brochure Theme & Colors', { hidden: true }),
       TA('notes', 'Internal Notes', { section: 'Internal Notes', span: 3 }),

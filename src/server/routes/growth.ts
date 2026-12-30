@@ -90,7 +90,7 @@ ${opts?.toolbar ?? ''}
     <img class="lh-fdiv" src="/brand/letterhead/footer-divider.png?v=swk-brand-v10" alt="">
     <div class="lh-fgrid">
       <div><strong>HEADQUARTERS</strong>${esc(c.addressLine1)}${c.addressLine2 ? `<br>${esc(c.addressLine2)}` : ''}</div>
-      <div class="c"><strong>DIRECT CONTACT</strong>${esc(c.phone)} | ${esc(c.email)}<br><span class="web">${esc(c.primaryWebsite)}</span></div>
+      <div class="c"><strong>DIRECT CONTACT: ${esc(c.contact.toUpperCase())}</strong>${esc(c.phone)} | ${esc(c.email)}<br><span class="web">${esc(c.primaryWebsite)}</span></div>
       <div class="r"><strong>REGULATORY</strong>DED License: ${esc(c.tradeLicense)}<br>RERA ORN: ${esc(c.orn)} | Dubai, UAE</div>
     </div>
   </footer>

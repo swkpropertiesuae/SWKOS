@@ -124,6 +124,8 @@ export function isAllowedPathForRestrictedStaff(pathname: string): boolean {
     '/inventory-lists',
     '/permits',
     '/open-data',
+    // Trending projects to send to a client, in the name of the person who shares.
+    '/share-projects',
     '/live-map',
     '/mobile-apps',
     '/customise-ui',

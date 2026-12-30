@@ -516,14 +516,8 @@ export function seedUaeProjectsCatalog(): number {
 
     // One-time idempotent internal CRM Promoter assignment for The Arts District by Binghatti:
     // Registers Shabib Siraj in internal CRM agents, assigns him as CRM Promoter on
-    // The Arts District by Binghatti, and creates an active CRM Launch Campaign. Strictly internal CRM only
-    // (never exposed on public website / /api/public/share/:token / catalog-kit exports).
-    // Phone is read from OWNER_PROMOTER_PHONE env / settings in production so no personal phone is hardcoded in prod.
-    const promoterPhone = String(
-      process.env.OWNER_PROMOTER_PHONE ||
-      getSetting('owner_promoter_phone') ||
-      (config.isProd ? SWK_COMPANY_PHONE : '+971 55 155 4680'),
-    ).trim()
+    // The Arts District by Binghatti, and creates an active CRM Launch Campaign. The same contact is on everything clients get.
+    const promoterPhone = SWK_COMPANY_PHONE
     const promoterSyncKey = 'crm-promoter:the-arts-district-by-binghatti:shabib-siraj:v1'
     if (!q.val(`SELECT 1 FROM settings WHERE key = ?`, promoterSyncKey)) {
       const artsProp = q.get<{ id: number }>(

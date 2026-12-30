@@ -27,17 +27,16 @@ import { WEBSITE_URL } from '../shared/entities/website'
 import { STOCK_PHOTO, normalizeMediaList } from '../shared/media'
 import { loadSourceImage } from './domain/watermark'
 import { SWK_TEAM_PROFILES, type SwkTeamProfile } from './team-profiles'
-import { assertZeroShabibPublicPayload, findShabibViolations, isRestrictedPublicProfile } from '../shared/zero-shabib-guard'
+import { clientContact, ourContactOnly } from '../shared/client-contact'
 import seedListings from './seed/website/listings.json'
 import seedPromotions from './seed/website/promotions.json'
-import { SWK_COMPANY_PHONE } from '../shared/corporate-footer'
 import { dubaiTime } from '../shared/dates'
 
 const SEED_KEY = 'seed:website_content_v1'
 const LAST_DEPLOY_KEY = 'website:last_deploy'
 const LAST_PULL_KEY = 'website:last_pull'
 const SITE_UPDATES_KEY = 'website:site_updates'
-const COMPANY_PHONE = SWK_COMPANY_PHONE.replace(/\s+/g, '')
+const CONTACT = clientContact(), COMPANY_PHONE = CONTACT.phone.replace(/\s+/g, '')
 const OFFICE_GEO = { lat: 25.213925, lng: 55.277978 }
 
 export interface WebsiteSiteUpdates {
@@ -60,14 +59,6 @@ const DEFAULT_SITE_UPDATES: WebsiteSiteUpdates = {
   updated_at: '2026-12-01T00:00:00.000Z',
 }
 
-function enforceZeroShabib(payload: unknown, label: string) {
-  try {
-    assertZeroShabibPublicPayload(payload, label)
-  } catch (e: any) {
-    throw new HttpError(400, e?.message || 'Blocked by public website privacy lock.')
-  }
-}
-
 function safeSiteHref(href: string, fallback = '/off-plan'): string {
   const s = String(href || '').trim()
   if (!s) return fallback
@@ -88,15 +79,12 @@ export function getWebsiteSiteUpdates(): WebsiteSiteUpdates {
     hero_offer_cta_href: String(parsed.hero_offer_cta_href || DEFAULT_SITE_UPDATES.hero_offer_cta_href),
     updated_at: String(parsed.updated_at || DEFAULT_SITE_UPDATES.updated_at),
   }
-  if (findShabibViolations(merged, 'website_site_updates').length) {
-    return { ...DEFAULT_SITE_UPDATES }
-  }
-  return merged
+  return ourContactOnly(merged)
 }
 
 export function saveWebsiteSiteUpdates(patch: Partial<WebsiteSiteUpdates>): WebsiteSiteUpdates {
   const cur = getWebsiteSiteUpdates()
-  const next: WebsiteSiteUpdates = {
+  const next = ourContactOnly<WebsiteSiteUpdates>({
     announcement: String(patch.announcement ?? cur.announcement).trim() || DEFAULT_SITE_UPDATES.announcement,
     hero_offer_badge: String(patch.hero_offer_badge ?? cur.hero_offer_badge).trim(),
     hero_offer_title: String(patch.hero_offer_title ?? cur.hero_offer_title).trim(),
@@ -104,8 +92,7 @@ export function saveWebsiteSiteUpdates(patch: Partial<WebsiteSiteUpdates>): Webs
     hero_offer_cta_label: String(patch.hero_offer_cta_label ?? cur.hero_offer_cta_label).trim() || 'Explore Offers',
     hero_offer_cta_href: safeSiteHref(String(patch.hero_offer_cta_href ?? cur.hero_offer_cta_href), '/off-plan'),
     updated_at: nowIso(),
-  }
-  enforceZeroShabib(next, 'website_site_updates')
+  })
   q.run(
     `INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
     SITE_UPDATES_KEY,
@@ -184,7 +171,7 @@ const fmtAed = (n: number) => (n >= 1_000_000 ? `AED ${(n / 1_000_000).toFixed(n
 /** Convert OS SwkTeamProfile rows into swkpropertiesuae.com's exact src/data/team.json shape. */
 export function toWebsiteTeamJson(profiles: readonly SwkTeamProfile[]) {
   return profiles
-    .filter(p => p.onWebsite && !isRestrictedPublicProfile(p))
+    .filter(p => p.onWebsite)
     .map(p => {
       const photo = p.photo.replace(/^\/?img\//, '')
       const entry: Record<string, any> = {
@@ -192,9 +179,8 @@ export function toWebsiteTeamJson(profiles: readonly SwkTeamProfile[]) {
         role: p.title,
         photo,
       }
-      if (p.phone) entry.phone = p.phone
-      if (p.phoneDisplay) entry.phoneDisplay = p.phoneDisplay
-      if (p.whatsappUrl) entry.whatsappUrl = p.whatsappUrl
+      // their name, the company's number
+      Object.assign(entry, { phone: COMPANY_PHONE, phoneDisplay: CONTACT.phone, whatsappUrl: CONTACT.whatsapp })
       entry.languages = p.languages
       entry.addonLanguages = []
       entry.bio = p.bio
@@ -212,11 +198,13 @@ export function toWebsiteTeamJson(profiles: readonly SwkTeamProfile[]) {
 /** The website makes an agent's page address from the name, without what stands in brackets. */
 const agentPage = (p: SwkTeamProfile) => slugify(p.name.replace(/\(.*?\)/g, ''))
 
+/** The website's own build stops when the Owner's name is in its files (its scripts/zero-shabib-guard.mjs), so nothing with the name is sent there. */
+const namesOwner = (v: unknown) => /\b(shabib|siraj)\b/i.test(JSON.stringify(v) ?? '')
+
 const ddmmyyyy = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/')
 
 /** Why a published listing cannot be shown on the website; mustLeave: it also has to come off when it is there now. */
 function blockedReason(l: Record<string, any>, today: string, noBedrooms: boolean, permitStatus?: string): { reason: string; mustLeave: boolean } | null {
-  if (findShabibViolations(l).length) return { reason: 'the text names a person who must not appear on the website', mustLeave: true }
   if (l.purpose !== 'off-plan') {
     if (!l.dld?.permitVerified || !l.dld?.permitNumber) return { reason: 'add the Trakheesi permit number and confirm that it was checked', mustLeave: true }
     if (permitStatus === 'Closed' || permitStatus === 'Cancelled') return { reason: `the Trakheesi permit is ${permitStatus.toLowerCase()}`, mustLeave: true }
@@ -227,6 +215,7 @@ function blockedReason(l: Record<string, any>, today: string, noBedrooms: boolea
   if (!l.images.some((u: string) => !STOCK_PHOTO.test(u))) return { reason: 'add a photo of the property', mustLeave: false }
   if (!(l.priceAed > 0)) return { reason: 'add the price', mustLeave: false }
   if (noBedrooms) return { reason: 'add the number of bedrooms (0 for a studio)', mustLeave: false }
+  if (namesOwner(l)) return { reason: 'take the name of the Owner out of the text, the website does not accept it', mustLeave: true }
   return null
 }
 
@@ -287,7 +276,7 @@ export function buildWebsiteExport({ osPhotos = false } = {}) {
       ...(base.agentSlug === agentPage(agent) // someone who left is never published: the listing goes to the Operations Manager
         ? { agentSlug: base.agentSlug, agentName: base.agentName, agentRole: base.agentRole }
         : { agentSlug: agentPage(agent), agentName: agent.name, agentRole: agent.title, agentLanguages: agent.languages }),
-      agentPhone: base.agentPhone ?? COMPANY_PHONE,
+      agentPhone: COMPANY_PHONE,
       lastChecked: today, listedAt: r.listed_at || (r.created_at ? dubaiTime(r.created_at) : today).slice(0, 10), images, description: lines(r.description), features: lines(r.features),
     }
     const pubVideo = cleanPublic(r.video_url || mediaVideos[0]?.url)
@@ -314,26 +303,18 @@ export function buildWebsiteExport({ osPhotos = false } = {}) {
     const noBedrooms = out.propertyType !== 'Office' && (facts ? r.bedrooms == null : (source_entity || String(r.reference).startsWith('SWK-OP-')) && !r.bedrooms)
     const blocked = blockedReason(out, today, noBedrooms, permit?.status)
     if (blocked) problems.push(`${r.reference}: ${blocked.reason}`)
-    return { id: Number(r.id), out, hot: !!r.hot_offer, blocked, imported: base.slug && !source_entity ? base : null }
+    return { id: Number(r.id), out: ourContactOnly(out), hot: !!r.hot_offer, blocked, imported: base.slug && !source_entity ? base : null }
   })
 
   const hotDeals = listings.filter(l => l.hot && !l.blocked).map(l => hotDeal(l.out))
   const promos = q.all<Record<string, any>>(`SELECT * FROM website_promotions WHERE deleted_at IS NULL AND active = 1 ORDER BY sort_order, id`)
     .filter(p => (!p.starts_on || p.starts_on <= today) && (!p.ends_on || p.ends_on >= today))
     .map(p => ({ id: slugify(p.title), tab: p.tab, eyebrow: p.eyebrow ?? '', title: p.title, shortTitle: p.short_title || String(p.title).split(/\s+/).slice(0, 3).join(' '), developer: p.developer ?? '', community: p.community ?? '', priceGuide: p.price_guide ?? '', planHighlight: p.plan_highlight ?? '', image: p.image ?? '', href: p.href ?? '/off-plan', benefits: lines(p.benefits) }))
-  const publicTeam = SWK_TEAM_PROFILES.filter(p => p.onWebsite && !isRestrictedPublicProfile(p))
+  const publicTeam = SWK_TEAM_PROFILES.filter(p => p.onWebsite)
   const websiteTeam = toWebsiteTeamJson(publicTeam)
   const siteUpdates = getWebsiteSiteUpdates()
   const exportListings = listings.map(l => l.out)
-  const exportPromotions = [...hotDeals, ...promos]
-  const shabibHits = [
-    ...findShabibViolations(exportPromotions, 'promotions'),
-    ...findShabibViolations(siteUpdates, 'siteUpdates'),
-    ...findShabibViolations(websiteTeam, 'team'),
-  ]
-  for (const hit of shabibHits.slice(0, 5)) {
-    problems.push(`HARD LOCK VIOLATION: Remove restricted owner name from ${hit}`)
-  }
+  const exportPromotions = ourContactOnly([...hotDeals, ...promos])
   return { items: listings, listings: exportListings, promotions: exportPromotions, siteUpdates, publicTeam, websiteTeam, problems }
 }
 
@@ -481,7 +462,6 @@ export async function pullSyncFromWebsite(by: { name?: string | null; email?: st
     fetchRawWebsiteJson<Record<string, any>[]>(cfg.repo, cfg.branch, 'src/data/promotions.json'),
     fetchRawWebsiteJson<Record<string, any>>(cfg.repo, cfg.branch, 'src/data/site-updates.json').catch(() => null),
   ])
-  enforceZeroShabib({ rListings, rPromos, rUpdates }, 'Website Pull Sync')
 
   let listingsCreated = 0
   let listingsUpdated = 0
@@ -634,7 +614,7 @@ export const websiteBlockedReason = (id: number) => buildWebsiteExport({ osPhoto
 
 const PHOTO_DIR = 'img/os'
 /** The website shows pictures from its own address only, so a photo from anywhere else is copied into it, at most 1600 px wide or high. */
-async function websitePhoto(source: string): Promise<Buffer | null> {
+export async function websitePhoto(source: string): Promise<Buffer | null> {
   const img = await loadSourceImage(source)
   if (!img?.width || !img.height) return null
   const scale = Math.min(1, 1600 / Math.max(img.width, img.height))
@@ -709,12 +689,12 @@ async function pushWebsite(by: { name?: string | null; email?: string | null } |
     promotions = [...hot, ...(await fetchRawWebsiteJson<Record<string, any>[]>(cfg.repo, parent.sha, 'src/data/promotions.json')).filter(p => !String(p.id).startsWith('hot-'))]
   }
   content['promotions.json'] = promotions
-  enforceZeroShabib(content, 'Website Deploy Export')
+  if (namesOwner(content)) throw new HttpError(400, 'Take the name of the Owner out of the promotions and the site updates: the website does not accept it.')
 
   const result = { scope, listings: listings.length, sent: ready.map(i => i.out.slug), skipped, promotions: promotions.length, team, fingerprint: plan.fingerprint, by: by?.name ?? null }
   const tree = await gh(`/repos/${cfg.repo}/git/trees`, {
     method: 'POST',
-    body: JSON.stringify({ base_tree: parent.tree.sha, tree: [...Object.entries(content).map(([name, data]) => ({ path: `src/data/${name}`, mode: '100644', type: 'blob', content: JSON.stringify(data, null, 2) + '\n' })), ...files] }),
+    body: JSON.stringify({ base_tree: parent.tree.sha, tree: [...Object.entries(content).map(([name, data]) => ({ path: `src/data/${name}`, mode: '100644', type: 'blob', content: JSON.stringify(ourContactOnly(data), null, 2) + '\n' })), ...files] }),
   })
   if (tree.sha === parent.tree.sha) return record({ status: 'unchanged', ...result, at: nowIso() })
   const who = by?.name ? ` by ${by.name}` : ''

@@ -24,7 +24,7 @@ export function mergeCompanyTokens(html: string, s: CompanyTokens, todayIso: str
     'company.name': normalizeSwkCompanyName(s.company_name),
     'company.name_ar': s.company_name_ar ?? '',
     'company.address': (s.company_address || '').trim() || SWK_COMPANY_ADDRESS,
-    'company.phone': (s.company_phone || '').trim() || SWK_COMPANY_PHONE,
+    'company.phone': SWK_COMPANY_PHONE,
     'company.email': (s.company_email || s.company_info_email || '').trim() || SWK_COMPANY_EMAIL,
     'company.info_email': (s.company_info_email || s.company_email || '').trim() || SWK_COMPANY_EMAIL,
     'company.website': normalizeSwkWebsitesText(s.company_website),

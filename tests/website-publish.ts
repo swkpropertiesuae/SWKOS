@@ -116,6 +116,14 @@ patchRecord(getDef('website_listings'), listingId, { description: 'Typed in Webs
 patchRecord(getDef('properties'), launch.record.id, { price: 1_650_000, status: 'Reserved' }, SYSTEM_CTX)
 assert.deepEqual(await syncWebsite(), { changed: 1, sent: true })
 assert.deepEqual([onSite(slug)!.priceAed, onSite(slug)!.status, onSite(slug)!.description], [1_650_000, 'reserved', ['Typed in Website Studio']])
+// the website's build refuses the Owner's name, so a text that has it takes the listing off until it is changed
+const typed = (description: string) => patchRecord(getDef('website_listings'), listingId, { description }, SYSTEM_CTX)
+typed('Call Shabib Siraj')
+await syncWebsite()
+assert.equal(onSite(slug), undefined)
+typed('Typed in Website Studio')
+await syncWebsite()
+assert.ok(onSite(slug))
 const before = commits
 assert.deepEqual(await syncWebsite(), { changed: 0, sent: false })
 assert.equal(commits, before, 'nothing new, nothing sent')

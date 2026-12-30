@@ -10,7 +10,7 @@ import { BRAND } from '../../lib/brand'
 import { printRoot } from '../../lib/printRoot'
 import { useDialogs } from '../../ui/kit'
 import { amountInWords } from '@shared/words'
-import { corporateFooterDetails } from '@shared/corporate-footer'
+import { SWK_COMPANY_PHONE, corporateFooterDetails } from '@shared/corporate-footer'
 
 /**
  * Invoice designer: a free-form UAE tax invoice with live preview.
@@ -66,7 +66,7 @@ export default function InvoiceDesignerPage() {
 
   const fresh = (): Draft => ({
     doc_type: 'Tax Invoice', invoice_date: todayIso(), supply_date: todayIso(), due_date: '', currency: 'AED', ex_rate: '1', reference: '', po_no: '',
-    from_name: s.company_name ?? 'SWK Properties L.L.C.', from_address: corporateFooterDetails(s).address, from_trn: s.company_trn ?? '', from_phone: s.company_phone ?? '', from_email: s.company_email ?? '', from_licence: s.company_trade_license ?? '',
+    from_name: s.company_name ?? 'SWK Properties L.L.C.', from_address: corporateFooterDetails(s).address, from_trn: s.company_trn ?? '', from_phone: SWK_COMPANY_PHONE, from_email: s.company_email ?? '', from_licence: s.company_trade_license ?? '',
     bill_to_company: '', bill_to_contact: '', bill_to_phone: '', bill_to_email: '', bill_to_trn: '', bill_to_address: '', bill_to_country: 'United Arab Emirates',
     our_bank: blankBank(), client_bank: blankBank(), show_client_bank: false,
     lines: [blankLine()], discount: '', notes: '', terms: s.invoice_terms ?? 'Payment by bank transfer to the account below. Please quote the invoice number as the payment reference.', status: 'Draft', accent: '#0A192F', hide: [],
@@ -78,7 +78,7 @@ export default function InvoiceDesignerPage() {
   useEffect(() => {
     const r = existing.data; if (!r) return
     const data = r.data ?? {}
-    setD(x => ({ ...x, ...data, doc_type: r.doc_type, invoice_date: r.invoice_date, supply_date: r.supply_date ?? '', due_date: r.due_date ?? '', currency: r.currency, ex_rate: String(r.ex_rate ?? 1),
+    setD(x => ({ ...x, ...data, from_phone: SWK_COMPANY_PHONE, doc_type: r.doc_type, invoice_date: r.invoice_date, supply_date: r.supply_date ?? '', due_date: r.due_date ?? '', currency: r.currency, ex_rate: String(r.ex_rate ?? 1),
       bill_to_company: r.bill_to_company ?? '', bill_to_contact: r.bill_to_contact ?? '', bill_to_phone: r.bill_to_phone ?? '', bill_to_email: r.bill_to_email ?? '', bill_to_trn: r.bill_to_trn ?? '', bill_to_address: r.bill_to_address ?? '', status: r.status,
       lines: (data.lines ?? []).map((l: any) => ({ description: l.description ?? '', unit: l.unit ?? '', qty: String(l.qty ?? 1), rate: String(l.rate ?? ''), vat_pct: l.vat_exempt ? 'exempt' : String(l.vat_pct ?? 0) })),
       discount: data.discount ? String(data.discount) : '', hide: Array.isArray(data.hide) ? data.hide : [] }))
@@ -166,7 +166,6 @@ export default function InvoiceDesignerPage() {
           <Inp label="Company name" value={d.from_name} onChange={v => set({ from_name: v })} wide />
           <Inp label="TRN" value={d.from_trn} onChange={v => set({ from_trn: v })} />
           <Inp label="Trade licence no." value={d.from_licence} onChange={v => set({ from_licence: v })} />
-          <Inp label="Phone" value={d.from_phone} onChange={v => set({ from_phone: v })} />
           <Inp label="Email" value={d.from_email} onChange={v => set({ from_email: v })} />
           <Area label="Address" value={d.from_address} onChange={v => set({ from_address: v })} />
         </Grid>
@@ -392,7 +391,7 @@ function LetterFooter({ d }: { d: Draft }) {
       <img src={BRAND.letterheadFooterDivider} alt="" className="mb-1.5 block h-[9px] w-full" />
       <div className="grid grid-cols-3 gap-3">
         <div><p className={head}>Headquarters</p><p className="m-0">{a1}</p><p className="m-0">{a2}</p></div>
-        <div className="text-center"><p className={head}>Direct contact</p><p className="m-0">{[d.from_phone || c.phone, d.from_email || c.email].filter(Boolean).join('  |  ')}</p><p className="m-0 font-bold text-[#144272]">{c.websites[0]}</p></div>
+        <div className="text-center"><p className={head}>Direct contact: {c.contact}</p><p className="m-0">{[c.phone, d.from_email || c.email].filter(Boolean).join('  |  ')}</p><p className="m-0 font-bold text-[#144272]">{c.websites[0]}</p></div>
         <div className="text-right"><p className={head}>Regulatory</p><p className="m-0">DED License: {d.from_licence || c.tradeLicense}</p><p className="m-0">RERA ORN: {c.orn}  |  Dubai, UAE</p></div>
       </div>
       <img src={BRAND.letterheadBottomBar} alt="" className="-mx-[53px] mt-3 block h-[16px] w-[794px] max-w-none" />

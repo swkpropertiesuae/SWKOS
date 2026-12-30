@@ -6,7 +6,7 @@
  * (`promoter_name` + `promoter_phone` on `properties`).
  *
  * Strictly separate from `swkpropertiesuae.com` (`website.ts`) and `/api/public/share/:token`
- * (`share.ts`), which keep their zero-shabib public company website guards 100% intact.
+ * (`share.ts`), which show the person who made the link.
  * Zero owner PII, zero tenant PII, zero internal CRM notes, and zero commission internals
  * ever leave the OS through this endpoint.
  */
@@ -20,8 +20,10 @@ import { bad, fromCents, HttpError, nowIso } from '../util'
 import { ingestLead } from './integrations'
 import { notify } from '../notify'
 import { normalizeMediaList } from '../../shared/media'
+import { openOffPlan, publicOffPlan, publicPhotos } from '../domain/launch-pages'
+import { websitePhoto } from '../website'
 import { UAE_PROJECTS_BY_SLUG } from '../../shared/uae-catalog/projects'
-import { SWK_COMPANY_EMAIL, SWK_COMPANY_PHONE } from '../../shared/corporate-footer'
+import { clientContact, ourContactOnly } from '../../shared/client-contact'
 
 export interface PromoTypology {
   key: string
@@ -171,9 +173,8 @@ export function resolvePromoProjectBySlug(rawSlug: string) {
   }
   if (!prop) return null
   const promoterName = String(prop.promoter_name || '').trim()
-  const promoterPhone = String(prop.promoter_phone || '').trim()
   if (!promoterName) return null
-  return { prop, spec, slug, promoterName, promoterPhone }
+  return { prop, spec, slug, promoterName, contact: clientContact(promoterName) }
 }
 
 function trustedPublicOrigin(fallbackOrigin?: string): string {
@@ -189,17 +190,16 @@ export function buildPromoOgMeta(slug: string, origin: string) {
   try {
     const hit = resolvePromoProjectBySlug(slug)
     if (!hit) return null
-    const { prop, spec, promoterName, promoterPhone } = hit
+    const { prop, spec, promoterName, contact } = hit
     const safeOrigin = trustedPublicOrigin(origin)
-    const displayPhone = promoterPhone || SWK_COMPANY_PHONE
     const isArts = hit.slug === 'the-arts-district-by-binghatti'
     const title = isArts
       ? `The Arts District by Binghatti — Exclusive Launch with ${promoterName}`
       : `${prop.title} — Priority Launch with ${promoterName}`
     const fromPrice = Math.round(fromCents(prop.price) || spec?.fromPrice || 525_000)
     const description = isArts
-      ? `EOI Now Open · Studios from AED 525,000 (AED 2,500/mo), 1BR from AED 850K, 2BR Corner from AED 1.30M on 60/40 Plan. Watch Official Film, explore 3D Floor Plans & reserve directly with ${promoterName} (${displayPhone}).`
-      : `Starting from AED ${fromPrice.toLocaleString('en-US')} · Reserve priority allocation directly with ${promoterName} (${displayPhone}).`
+      ? `EOI Now Open · Studios from AED 525,000 (AED 2,500/mo), 1BR from AED 850K, 2BR Corner from AED 1.30M on 60/40 Plan. Watch Official Film, explore 3D Floor Plans & reserve directly with ${promoterName} (${contact.phone}).`
+      : `Starting from AED ${fromPrice.toLocaleString('en-US')} · Reserve priority allocation directly with ${promoterName} (${contact.phone}).`
     const media = normalizeMediaList(prop.media)
     const firstPhoto = media.find(m => m.kind === 'photo')?.url || spec?.cover || '/media/launches/the-arts-district-by-binghatti-1.webp'
     const image = firstPhoto.startsWith('http') ? firstPhoto : `${safeOrigin}${firstPhoto}`
@@ -210,12 +210,25 @@ export function buildPromoOgMeta(slug: string, origin: string) {
 }
 
 export default async function (app: FastifyInstance) {
+  /** projects.swk.properties reads this list, so a project that staff add in SWK OS gets its page by itself. */
+  app.get('/api/public/offplan', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (_req, reply) => {
+    reply.header('cache-control', 'public, max-age=60')
+    return publicOffPlan()
+  })
+  app.get('/api/public/offplan/:id/photo/:n', { config: { rateLimit: { max: 600, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const { id, n } = req.params as { id: string; n: string }
+    const row = /^\d{1,9}$/.test(id) ? openOffPlan(Number(id)) : undefined, photo = row && /^\d{1,2}$/.test(n) ? publicPhotos(row)[Number(n)] : undefined
+    const file = photo && await websitePhoto(photo.url)
+    if (!file) throw new HttpError(404, 'Photo not found')
+    return reply.header('content-type', 'image/webp').header('cache-control', 'public, max-age=3600').send(file)
+  })
+
   app.get('/api/public/promo/:slug', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
     reply.header('cache-control', 'no-store')
     const hit = resolvePromoProjectBySlug(String((req.params as any).slug || ''))
     if (!hit) throw new HttpError(404, 'Promoter showcase not found.')
 
-    const { prop, spec, slug, promoterName, promoterPhone } = hit
+    const { prop, spec, slug, contact } = hit
     const isArts = slug === 'the-arts-district-by-binghatti'
     const media = normalizeMediaList(prop.media)
     const photos = media
@@ -241,24 +254,12 @@ export default async function (app: FastifyInstance) {
       prop.sub_community ||
       'Dubai Silicon Oasis'
 
-    const promoterUser = prop.promoter_id && tableExists('users')
-      ? q.get<any>(`SELECT email, designation FROM users WHERE id = ? AND deleted_at IS NULL`, prop.promoter_id)
-      : null
+    const videoUrl = prop.video_url || null
+    const brochureUrl = prop.brochure_url || null
+    const paymentPlanPdfUrl = prop.payment_plan_pdf_url || null
+    const pptUrl = prop.ppt_url || null
 
-    // Prefer dedicated Shabib-branded Binghatti kit files when present on disk; fall back to project media URLs
-    const videoUrl = (isArts && publicAssetIfExists('/media/launches/the-arts-district-by-binghatti-film-shabib.mp4')) || prop.video_url || null
-    const brochureUrl = (isArts && publicAssetIfExists('/media/launches/the-arts-district-by-binghatti-brochure-shabib.pdf')) || prop.brochure_url || null
-    const paymentPlanPdfUrl = (isArts && publicAssetIfExists('/media/launches/the-arts-district-by-binghatti-payment-plan-shabib.pdf')) || prop.payment_plan_pdf_url || null
-    const pptUrl = (isArts && publicAssetIfExists('/media/launches/the-arts-district-by-binghatti-deck-shabib.pptx')) || prop.ppt_url || null
-
-    const cleanPhone = promoterPhone || SWK_COMPANY_PHONE
-    const waDigits = cleanPhone.replace(/[^\d]/g, '')
-    const promoterEmailRaw = String(promoterUser?.email || '').trim().toLowerCase()
-    const safePromoterEmail = promoterEmailRaw && promoterEmailRaw !== 'shabib@swk.properties' && !promoterEmailRaw.includes('shabib')
-      ? promoterEmailRaw
-      : SWK_COMPANY_EMAIL
-
-    return {
+    return ourContactOnly({
       slug,
       theme: isArts ? 'binghatti-arts-district' : 'luxury-obsidian',
       brandAssets: isArts
@@ -305,15 +306,15 @@ export default async function (app: FastifyInstance) {
       driveTimes: isArts ? ARTS_DISTRICT_DRIVE_TIMES : [],
       dldProof: isArts ? ARTS_DISTRICT_DLD_PROOF : [],
       promoter: {
-        name: promoterName,
+        name: contact.name,
         title: 'Private Client Advisor & Lead Off-Plan Promoter',
-        phone: cleanPhone,
-        whatsappDigits: waDigits,
-        whatsappUrl: `https://wa.me/${waDigits}`,
-        email: safePromoterEmail,
+        phone: contact.phone,
+        whatsappDigits: contact.whatsapp.replace(/\D/g, ''),
+        whatsappUrl: contact.whatsapp,
+        email: contact.email,
         location: 'Dubai, United Arab Emirates',
       },
-    }
+    })
   })
 
   app.post('/api/public/promo/:slug/enquiry', { config: { rateLimit: { max: 6, timeWindow: '10 minutes' } } }, async (req) => {
@@ -336,7 +337,7 @@ export default async function (app: FastifyInstance) {
 
     const details = [
       `VIP Promoter Link Enquiry (${hit.prop.title})`,
-      `Promoter: ${hit.promoterName} (${hit.promoterPhone || SWK_COMPANY_PHONE})`,
+      `Promoter: ${hit.promoterName} (${hit.contact.phone})`,
       b.unit_type ? `Interested Unit: ${b.unit_type}` : '',
       b.budget ? `Budget / Plan: ${b.budget}` : '',
       b.message || '',

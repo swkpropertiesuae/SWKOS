@@ -17,6 +17,7 @@ import { DUBAI_CENTER, deterministicJitter, parseCoordPair, resolveCommunityCoor
 import { coverPhotoUrl,normalizeMediaList } from '@shared/media'
 import { get,post } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
+import { clientContact } from '@shared/client-contact'
 import { AuthImg } from '../../components/AuthMedia'
 import { LiveMap, type LiveMapMarker } from '../../components/LiveMap'
 import { DeveloperProjectLaunchModal } from '../../components/DeveloperProjectLaunchModal'
@@ -110,7 +111,8 @@ function useListings() {
 
 // ------------------------------------------------------------------ copy generator
 type Tone = 'luxury' | 'investor' | 'family'
-function buildCopy(l: Listing, tone: Tone) {
+function buildCopy(l: Listing, tone: Tone, staffName?: string) {
+  const contact = clientContact(staffName)
   const p = l.p
   const beds = Number(p.bedrooms || 0), baths = Number(p.bathrooms || 0), sqft = Number(p.area_sqft || 0)
   const where = l.community?.name ?? p.sub_community ?? 'Dubai'
@@ -137,6 +139,7 @@ function buildCopy(l: Listing, tone: Tone) {
     '',
     `Price: ${priceTxt}`,
     `Trakheesi permit: ${p.rera_permit_no || '[PERMIT REQUIRED]'}${p.permit_expiry ? ` (valid until ${String(p.permit_expiry).slice(0, 10)})` : ''} · Ref: ${p.property_no ?? p.id}`,
+    `${contact.name}, ${contact.phone}`,
     'SWK Properties LLC · www.swk.properties · www.swkpropertiesuae.com · www.swk.rent · Scan the Madmoun QR to verify this listing.',
   ].filter(x => x !== '').join('\n').replace(/\n\n\n+/g, '\n\n')
   const arType = ({ Apartment: 'شقة', Villa: 'فيلا', Townhouse: 'تاون هاوس', Studio: 'استوديو', Penthouse: 'بنتهاوس', Duplex: 'دوبلكس' } as Record<string, string>)[type] ?? 'عقار'
@@ -150,6 +153,7 @@ function buildCopy(l: Listing, tone: Tone) {
     `• السعر: ${p.price ? `${num(p.price)} درهم` : p.rent_annual ? `${num(p.rent_annual)} درهم سنوياً` : 'عند الطلب'}`,
     `• رقم تصريح تراخيص: ${p.rera_permit_no || '[مطلوب]'}`,
     '',
+    `${contact.name}: ${contact.phone}`,
     'إس دبليو كي العقارية · رقم المكتب (ORN) 51517 · امسح رمز مضمون للتحقق.',
   ].filter(Boolean).join('\n')
   return { en, ar }
@@ -494,7 +498,8 @@ function CopyPanel({ l, onCopied }: { l: Listing; onCopied: (m: string) => void 
   const [waPhone, setWaPhone] = useState('')
   const [waLang, setWaLang] = useState<'en' | 'ar' | 'both'>('en')
   const [sendingWa, setSendingWa] = useState(false)
-  const copy = useMemo(() => buildCopy(l, tone), [l, tone])
+  const { me } = useMeta()
+  const copy = useMemo(() => buildCopy(l, tone, me?.name), [l, tone, me?.name])
   const doCopy = async (t: string, what: string) => { if (await copyText(t)) onCopied(`${what} copied to clipboard`) }
 
   const selectedText = waLang === 'en' ? copy.en : waLang === 'ar' ? copy.ar : `${copy.en}\n\n---\n\n${copy.ar}`

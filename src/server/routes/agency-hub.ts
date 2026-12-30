@@ -17,11 +17,10 @@ import { can, getDef, getRecord } from '../engine'
 import { getSetting } from '../settings'
 import { bad, forbidden, fromCents, notFound, nowIso, todayStr } from '../util'
 import { canViewEmployeeRecords, isRestrictedStaffUser } from '../staff-access'
-import { assertZeroShabibPublicPayload } from '../../shared/zero-shabib-guard'
+import { clientContact, ourContactOnly } from '../../shared/client-contact'
 import {
   SWK_COMPANY_EMAIL,
   SWK_COMPANY_NAME,
-  SWK_COMPANY_PHONE,
   SWK_RERA_ORN,
 } from '../../shared/corporate-footer'
 import { exportStructuredDossier, type ForensicExportFormat, type StructuredForensicDoc } from '../domain/forensic-exports'
@@ -46,14 +45,6 @@ function requireAgencyHubAccess(req: FastifyRequest) {
     throw forbidden('You do not have permission to open Dubai Agency Hub (properties access required).')
   }
   return req.user
-}
-
-function assertZeroShabibOrBad(payload: unknown, label: string) {
-  try {
-    assertZeroShabibPublicPayload(payload, label)
-  } catch (e: any) {
-    throw bad(e?.message || 'Blocked: private owner details cannot be included in public exports.')
-  }
 }
 
 const xmlEsc = (v: unknown): string =>
@@ -453,7 +444,8 @@ export default async function (app: FastifyInstance) {
         }
         const finalScore = Math.min(100, score)
         const priceLabel = priceAed > 0 ? `AED ${Math.round(priceAed).toLocaleString('en-US')}${isLease ? '/yr' : ''}` : 'Price on request'
-        const whatsappPitch = `Hello ${lead.contact_name || lead.company || 'Client'},\n\nI handpicked *${p.title}* (${p.community_name || p.emirate || 'Dubai'}) matching your requirement:\n• Price: ${priceLabel}\n• Size: ${Number(p.area_sqft || 0).toLocaleString('en-US')} sq ft · ${beds ? `${beds} BR` : 'Studio'}\n• ${p.is_off_plan ? `Handover: ${p.handover_quarter || p.completion_year || 'Scheduled'} · Plan: ${p.payment_plan || 'Flexible'}` : 'Status: Ready to move / view'}\n\nWould you like me to share the floor plan & arrange a private viewing today?\n— ${SWK_COMPANY_NAME} (RERA ORN ${SWK_RERA_ORN})`
+        const contact = clientContact(req.user?.name)
+        const whatsappPitch = `Hello ${lead.contact_name || lead.company || 'Client'},\n\nI handpicked *${p.title}* (${p.community_name || p.emirate || 'Dubai'}) matching your requirement:\n• Price: ${priceLabel}\n• Size: ${Number(p.area_sqft || 0).toLocaleString('en-US')} sq ft · ${beds ? `${beds} BR` : 'Studio'}\n• ${p.is_off_plan ? `Handover: ${p.handover_quarter || p.completion_year || 'Scheduled'} · Plan: ${p.payment_plan || 'Flexible'}` : 'Status: Ready to move / view'}\n\nWould you like me to share the floor plan & arrange a private viewing today?\n— ${contact.name}, ${contact.phone}\n${SWK_COMPANY_NAME} (RERA ORN ${SWK_RERA_ORN})`
         return {
           property_id: p.id,
           property_no: p.property_no,
@@ -473,7 +465,6 @@ export default async function (app: FastifyInstance) {
       .sort((a, b) => b.match_score - a.match_score)
       .slice(0, 8)
 
-    assertZeroShabibOrBad(matches.map(m => m.whatsapp_pitch), 'Smart Matcher WhatsApp Pitch')
     return {
       lead: {
         id: lead.id,
@@ -604,7 +595,7 @@ export default async function (app: FastifyInstance) {
     }
   })
 
-  /** 3b. Export Investor Comparison Sheet as Branded PDF, Word .docx, or JPEG (Zero-Shabib Locked) */
+  /** 3b. Export Investor Comparison Sheet as Branded PDF, Word .docx, or JPEG */
   app.post('/api/agency-hub/compare/export', async (req, reply) => {
     requireAgencyHubAccess(req)
     const parsed = compareSchema.parse(req.body ?? {})
@@ -612,6 +603,7 @@ export default async function (app: FastifyInstance) {
     const items = computeComparison(req, parsed)
 
     const aed = (n: number) => `AED ${Math.round(n).toLocaleString('en-US')}`
+    const contact = clientContact(req.user?.name)
     const doc: StructuredForensicDoc = {
       eyebrow: 'SWK PROPERTIES · UAE INVESTOR COMPARISON BRIEF',
       refNo: `CMP-${todayStr().replace(/-/g, '')}`,
@@ -657,12 +649,11 @@ export default async function (app: FastifyInstance) {
         },
         {
           title: '3. Advisory Disclaimer',
-          note: `Prepared by ${SWK_COMPANY_NAME} (RERA ORN ${SWK_RERA_ORN}, ${SWK_COMPANY_PHONE}, ${SWK_COMPANY_EMAIL}). Projections are indicative market estimates based on current Dubai Land Department / Abu Dhabi DMT fee schedules and prevailing UAE mortgage rates.`,
+          note: `Prepared by ${SWK_COMPANY_NAME} (RERA ORN ${SWK_RERA_ORN}). Contact: ${contact.name}, ${contact.phone}, ${contact.email}. Projections are indicative market estimates based on current Dubai Land Department / Abu Dhabi DMT fee schedules and prevailing UAE mortgage rates.`,
         },
       ],
     }
 
-    assertZeroShabibOrBad(doc, 'Investor Comparison Export')
     const out = await exportStructuredDossier(doc, fmt)
     reply
       .header('content-type', out.mime)
@@ -671,7 +662,7 @@ export default async function (app: FastifyInstance) {
     return reply.send(out.buffer)
   })
 
-  /** 4. Property Finder XML Syndication Feed (Zero-Shabib Guarded) */
+  /** 4. Property Finder XML Syndication Feed */
   app.get('/api/agency-hub/feeds/propertyfinder.xml', async (req, reply) => {
     requireAgencyHubAccess(req)
     const bs = callerBranchScope(req)
@@ -688,6 +679,7 @@ export default async function (app: FastifyInstance) {
        LIMIT 250`,
       ...(bs ? [bs] : []),
     )
+    const contact = clientContact()
     const items = rows.map(p => {
       const isLease = /leasing|rent/i.test(String(p.department_division || '')) && !fromCents(Number(p.price ?? 0))
       const priceAed = Math.round(isLease ? fromCents(Number(p.rent_annual ?? 0)) : fromCents(Number(p.price ?? 0)))
@@ -703,22 +695,21 @@ export default async function (app: FastifyInstance) {
     <community>${xmlEsc(p.community_name || p.sub_community || 'Dubai')}</community>
     <sub_community>${xmlEsc(p.sub_community || '')}</sub_community>
     <property_name>${xmlEsc(p.building_name || p.project_name || p.title)}</property_name>
-    <title_en>${xmlEsc(p.title)}</title_en>
-    <description_en>${xmlEsc(p.description || `${p.title} presented by ${SWK_COMPANY_NAME}.`)}</description_en>
+    <title_en>${xmlEsc(ourContactOnly(p.title))}</title_en>
+    <description_en>${xmlEsc(ourContactOnly(p.description || `${p.title} presented by ${SWK_COMPANY_NAME}.`))}</description_en>
     <size>${Math.round(Number(p.area_sqft ?? 0))}</size>
     <bedroom>${Math.round(Number(p.bedrooms ?? 0))}</bedroom>
     <bathroom>${Math.round(Number(p.bathrooms ?? 0))}</bathroom>
     <completion_status>${p.is_off_plan ? 'off_plan' : 'completed'}</completion_status>
     <agent>
-      <name>${xmlEsc(SWK_COMPANY_NAME)} Advisory Desk</name>
-      <email>${xmlEsc(SWK_COMPANY_EMAIL)}</email>
-      <phone>${xmlEsc(SWK_COMPANY_PHONE)}</phone>
+      <name>${xmlEsc(contact.name)}</name>
+      <email>${xmlEsc(contact.email)}</email>
+      <phone>${xmlEsc(contact.phone)}</phone>
     </agent>
   </property>`
     })
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<list last_update="${xmlEsc(nowIso())}" listing_count="${items.length}">\n${items.join('\n')}\n</list>\n`
-    assertZeroShabibOrBad(xml, 'Property Finder XML Feed')
     reply
       .header('content-type', 'application/xml; charset=utf-8')
       .header('x-content-type-options', 'nosniff')
@@ -726,7 +717,7 @@ export default async function (app: FastifyInstance) {
     return reply.send(xml)
   })
 
-  /** 5. Bayut / Dubizzle XML Syndication Feed (Zero-Shabib Guarded) */
+  /** 5. Bayut / Dubizzle XML Syndication Feed */
   app.get('/api/agency-hub/feeds/bayut.xml', async (req, reply) => {
     requireAgencyHubAccess(req)
     const bs = callerBranchScope(req)
@@ -743,6 +734,7 @@ export default async function (app: FastifyInstance) {
        LIMIT 250`,
       ...(bs ? [bs] : []),
     )
+    const contact = clientContact()
     const items = rows.map(p => {
       const isLease = /leasing|rent/i.test(String(p.department_division || '')) && !fromCents(Number(p.price ?? 0))
       const priceAed = Math.round(isLease ? fromCents(Number(p.rent_annual ?? 0)) : fromCents(Number(p.price ?? 0)))
@@ -762,12 +754,12 @@ export default async function (app: FastifyInstance) {
     <City>${xmlEsc(p.emirate || 'Dubai')}</City>
     <Locality>${xmlEsc(p.community_name || p.sub_community || 'Dubai')}</Locality>
     <Sub_Locality>${xmlEsc(p.sub_community || p.building_name || '')}</Sub_Locality>
-    <Property_Title>${xmlEsc(p.title)}</Property_Title>
-    <Property_Description>${xmlEsc(p.description || `${p.title} presented by ${SWK_COMPANY_NAME}.`)}</Property_Description>
+    <Property_Title>${xmlEsc(ourContactOnly(p.title))}</Property_Title>
+    <Property_Description>${xmlEsc(ourContactOnly(p.description || `${p.title} presented by ${SWK_COMPANY_NAME}.`))}</Property_Description>
     <Off_plan>${p.is_off_plan ? 'Yes' : 'No'}</Off_plan>
-    <Listing_Agent>${xmlEsc(SWK_COMPANY_NAME)} Advisory Desk</Listing_Agent>
-    <Listing_Agent_Phone>${xmlEsc(SWK_COMPANY_PHONE)}</Listing_Agent_Phone>
-    <Listing_Agent_Email>${xmlEsc(SWK_COMPANY_EMAIL)}</Listing_Agent_Email>
+    <Listing_Agent>${xmlEsc(contact.name)}</Listing_Agent>
+    <Listing_Agent_Phone>${xmlEsc(contact.phone)}</Listing_Agent_Phone>
+    <Listing_Agent_Email>${xmlEsc(contact.email)}</Listing_Agent_Email>
     <Portals>
       ${syndBayut ? '<Portal>Bayut</Portal>' : ''}
       ${syndDubizzle ? '<Portal>Dubizzle</Portal>' : ''}
@@ -776,7 +768,6 @@ export default async function (app: FastifyInstance) {
     })
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<Properties>\n${items.join('\n')}\n</Properties>\n`
-    assertZeroShabibOrBad(xml, 'Bayut / Dubizzle XML Feed')
     reply
       .header('content-type', 'application/xml; charset=utf-8')
       .header('x-content-type-options', 'nosniff')

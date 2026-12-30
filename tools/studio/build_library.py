@@ -1,7 +1,7 @@
 """Builds src/server/studio/library.json. Run: PYTHONDONTWRITEBYTECODE=1 python tools/studio/build_library.py
 Templates in corp/policies/hr/fin_comp/sales/leasing/letters are generated; e-mail and marketing templates
 (and SC-03) are kept and aligned to swkpropertiesuae.com official company details (RERA ORN 51517, DET Licence 1511391,
-25th Floor Al Saqr Building Sheikh Zayed Road, +971 56 433 0448, info@swkpropertiesuae.com, official hours).
+25th Floor Al Saqr Building Sheikh Zayed Road, +971 55 155 4680, info@swkpropertiesuae.com, official hours).
 Codes are stable so saved documents keep their template link."""
 import json, os, re, sys
 sys.dont_write_bytecode = True

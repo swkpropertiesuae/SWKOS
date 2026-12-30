@@ -44,7 +44,7 @@ versionCode by 1 for every upload).
 | Short description (80) | Team chat, calls and your leads for SWK Properties staff. Live, like a messenger. |
 | Category | Business (or Communication) |
 | Contact email | info@swkpropertiesuae.com |
-| Phone | +971 56 433 0448 |
+| Phone | +971 55 155 4680 |
 | Website | https://www.swkpropertiesuae.com |
 | Privacy policy | https://os.swk.properties/privacy |
 
