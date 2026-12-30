@@ -397,7 +397,8 @@ export function loadUser(userId: number): SessionUser | null {
   return userObj
 }
 
-export function userFromToken(token: string | undefined): { user: SessionUser; hash: string; deviceId: string | null } | null {
+/** `appBuild` is what the SWK OS app says about itself (X-SWK-Build). */
+export function userFromToken(token: string | undefined, appBuild?: unknown): { user: SessionUser; hash: string; deviceId: string | null } | null {
   if (!token) return null
   const h = sha(token)
   const s = q.get(`SELECT * FROM sessions WHERE id = ?`, h)
@@ -417,6 +418,8 @@ export function userFromToken(token: string | undefined): { user: SessionUser; h
     // sliding expiry
     q.run(`UPDATE sessions SET last_seen = ?, expires_at = ? WHERE id = ?`, now.toISOString(), new Date(now.getTime() + config.sessionHours * 3600_000).toISOString(), h)
   }
+  const build = Number(appBuild)
+  if (Number.isInteger(build) && build > 0 && build < 1_000_000 && build !== Number(s.app_build)) q.run(`UPDATE sessions SET app_build = ? WHERE id = ?`, build, h)
   return { user, hash: h, deviceId }
 }
 

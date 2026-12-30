@@ -225,7 +225,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         req.sessionHash = undefined
         req.sessionDeviceId = null
         if (!publicRequest && isNativeBearer && bearer) {
-          const found = userFromToken(bearer.startsWith(DEMO_PREFIX) ? bearer.slice(DEMO_PREFIX.length) : bearer)
+          const found = userFromToken(bearer.startsWith(DEMO_PREFIX) ? bearer.slice(DEMO_PREFIX.length) : bearer, req.headers['x-swk-build'])
           if (found) {
             req.user = found.user
             req.sessionHash = found.hash

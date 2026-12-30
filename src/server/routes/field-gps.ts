@@ -1678,6 +1678,7 @@ export default async function fieldGpsRoutes(app: FastifyInstance) {
               fs.session_no, fs.status AS session_status, fs.assigned_location,
               fs.started_at, fs.duty_date, fs.sos_triggered, fs.sos_reason,
               fs.property_id, fs.viewing_id,
+              (SELECT s.app_build FROM sessions s WHERE s.user_id = sll.user_id AND s.app_build IS NOT NULL ORDER BY s.last_seen DESC LIMIT 1) AS app_build,
               p.title AS property_title, p.latitude AS property_lat, p.longitude AS property_lng
        FROM staff_live_locations sll
        JOIN users u ON u.id = sll.user_id

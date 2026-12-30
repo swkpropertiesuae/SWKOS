@@ -18,6 +18,7 @@ Always check in the same way, best in the app: the app and the browser on the sa
 - **After an office check-in** live location is on only during a visit.
 - **In the app (build 60 and later):** after a field sign-in the Field visit screen shows "Your live location is on". Tap **End visit** there, then start the visit. The start form stays for 5 minutes; without a new visit the screen goes back to the field day. The phone does not share between that tap and the start, so the map shows the last place and its time.
 - **On the website** a browser shares the place only while the Site visit page is open. After a sign-in on the website, open Field visit once in the app: from then on the phone shares it in the background.
+- **A phone that went quiet:** after 15 minutes without a new place the map shows the person in grey with **NOT SENDING** and how long. Tap the name for the likely reason. The map also shows the app build of the phone: builds before 60 send the place only while their Site visits screen is open. A phone of somebody who stands still sends nothing either, so ask before you conclude that somebody switched it off.
 - **SOS** in the app and on the website reaches the Owner, the Admin and the Manager with the last place.
 
 Times are Dubai time. 10:05 is the limit for "on time". There is no check-out without a check-in.

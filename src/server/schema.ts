@@ -1732,6 +1732,7 @@ function ensureColumn(table: string, column: string, sqlDef: string) {
 
 function ensureOmniSuperappColumns() {
   ensureColumn('sessions', 'device_id', 'TEXT')
+  ensureColumn('sessions', 'app_build', 'INTEGER') // the SWK OS app build this sign-in runs; empty for a browser
   if (tableExists('sessions')) {
     db.exec(`CREATE INDEX IF NOT EXISTS ix_sessions_device ON sessions(device_id)`)
   }
