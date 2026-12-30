@@ -2,7 +2,7 @@
 import json,os,sys,html
 R=__import__('os').environ['LAUNCH_DIR']+'/'; sys.path.insert(0,R+'gen')
 from words import *; from map import xy
-MAP=json.load(open(R+'gen/map.json')); BASE='https://swk-offplan.pages.dev/'; VER=os.environ.get('VER','1')
+MAP=json.load(open(R+'gen/map.json')); BASE='https://projects.swk.properties/'; VER=os.environ.get('VER','1')
 LM=[('Burj Khalifa and Dubai Mall',25.1960,55.2790),('Dubai International Airport',25.2470,55.3570),('Al Maktoum International Airport',24.8860,55.1590),('Dubai Marina',25.0790,55.1400),('Palm Jumeirah',25.1170,55.1330),('Business Bay',25.1850,55.2660),('DIFC',25.2110,55.2820),('Mall of the Emirates',25.1180,55.2000),('Burj Al Arab',25.1390,55.1890),('Expo City Dubai',24.9620,55.1510),('Global Village',25.0720,55.3070),('Dubai Hills Mall',25.1000,55.2390),('Dubai Creek Harbour',25.2060,55.3440),('IMG Worlds of Adventure',25.0810,55.3180),('Dubai Miracle Garden',25.0600,55.2440),('Kite Beach',25.1640,55.2100)]
 SHORT={'Burj Khalifa and Dubai Mall':'Burj Khalifa','Dubai International Airport':'Dubai airport','Al Maktoum International Airport':'Al Maktoum airport'}
 e=html.escape

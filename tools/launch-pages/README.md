@@ -1,7 +1,7 @@
 # Off-plan launch pages
 
 Builds one page, film, reel, brochure, PowerPoint and payment-plan PDF for each project, and publishes them to
-https://swk-offplan.pages.dev (Cloudflare Pages project `swk-offplan`, separate from swkpropertiesuae.com).
+https://projects.swk.properties (Cloudflare Pages project `swk-offplan`, also at swk-offplan.pages.dev, separate from swkpropertiesuae.com).
 
 ## Change a price, a plan or a date
 
