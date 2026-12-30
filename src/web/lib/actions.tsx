@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { downloadAuthFile, get, openAuthFile, post, put } from './api';
 import { dubaiDay } from '@shared/dates'
+import { clientContact, ourContactOnly } from '@shared/client-contact'
 
 export interface ActionHelpers {
-  rec: any; entity: string; userId?: number
+  rec: any; entity: string; userId?: number; userName?: string
   toast: { ok: (t: string) => void; error: (t: string) => void }
   dlg: { confirm: (o: any) => Promise<boolean>; prompt: (o: any) => Promise<string | null> }
   nav: (to: string) => void; reload: () => void; can: (module: string, a?: any) => boolean
@@ -145,7 +146,8 @@ export const ACTIONS: Record<string, ActionDef[]> = {
           : p.rent_annual
             ? `AED ${Number(p.rent_annual).toLocaleString('en-US')} / year`
             : 'Price on Request'
-        const text = [
+        const contact = clientContact(h.userName)
+        const text = ourContactOnly([
           `*${p.title}* (${p.property_no || `Ref #${p.id}`})`,
           `${p.property_type || 'Property'} · ${p._labels?.community_id || p.sub_community || p.address || 'Dubai'}`,
           `• *Price*: ${priceTxt}`,
@@ -154,8 +156,9 @@ export const ACTIONS: Record<string, ActionDef[]> = {
           p.is_off_plan && p.payment_plan ? `• *Payment Plan*: ${p.payment_plan}${p.completion_year ? ` (Handover ${p.completion_year})` : ''}` : '',
           p.rera_permit_no ? `• *Trakheesi Permit*: ${p.rera_permit_no}` : '',
           p.description ? `\n${String(p.description).slice(0, 600)}` : '',
-          `\n*SWK Properties LLC* · RERA ORN 51517 · www.swk.properties`,
-        ].filter(Boolean).join('\n')
+          `\n${contact.name}, ${contact.phone}`,
+          `*SWK Properties LLC* · RERA ORN 51517 · www.swk.properties`,
+        ].filter(Boolean).join('\n'))
 
         if (digits.length >= 9) {
           try {

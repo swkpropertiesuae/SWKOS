@@ -1,7 +1,7 @@
 import { q } from '../db'
 import { getSetting,setSettings } from '../settings'
 import { createRecord,patchRecord,getDef,SYSTEM_CTX } from '../engine'
-import { SWK_COMPANY_ADDRESS,SWK_COMPANY_EMAIL,SWK_COMPANY_NAME,SWK_COMPANY_PHONE,SWK_OFFICIAL_WEBSITES_TEXT,SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
+import { SWK_COMPANY_ADDRESS,SWK_COMPANY_EMAIL,SWK_COMPANY_NAME,SWK_OFFICIAL_WEBSITES_TEXT,SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
 
 /** Official company profile facts matching swkpropertiesuae.com (preserving custom administrator overrides). */
 export function seedCompanyDocuments() {
@@ -19,10 +19,6 @@ export function seedCompanyDocuments() {
   const currentAddr = String(getSetting('company_address') || '').trim()
   if (!currentAddr || /^(?:Bur Dubai,\s*Dubai,\s*(?:UAE|United Arab Emirates)|Dubai,\s*United Arab Emirates|25th Floor,\s*Al Saqr Building,\s*Sheikh Zayed Road,\s*Dubai,\s*UAE)$/i.test(currentAddr)) {
     patch.company_address = SWK_COMPANY_ADDRESS
-  }
-  const currentPhone = String(getSetting('company_phone') || '').trim()
-  if (!currentPhone || currentPhone === '+971 4 330 4899') {
-    patch.company_phone = SWK_COMPANY_PHONE
   }
   const currentEmail = String(getSetting('company_email') || '').trim()
   if (!currentEmail || currentEmail.toLowerCase() === 'sales@swkpropertiesuae.com') {

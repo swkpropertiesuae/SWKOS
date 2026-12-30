@@ -77,4 +77,8 @@ export async function runStartupDataTasks() {
       if (t.added || t.corrected) console.log(`Trending off-plan projects: ${t.added} added, ${t.corrected} corrected.`)
     } catch (e) { console.warn('[trending] skipped:', (e as Error).message) }
   }
+  // not awaited: drawing takes about a second for each file and the server can start meanwhile
+  void import('./domain/ecosystem').then(m => m.redrawOldContact())
+    .then(n => { if (n) console.log(`Posters and PDF packs with the old phone number drawn again: ${n}.`) })
+    .catch(e => console.warn('[contact] skipped:', (e as Error).message))
 }

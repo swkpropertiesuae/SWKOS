@@ -23,7 +23,7 @@ async function main() {
 
   // Document Studio helpers: CSV formula injection neutralised, quoting kept.
   assert.equal(studioCsv(['A', 'B'], [['=1+1', 'x,y']]), "A,B\n'=1+1,\"x,y\"")
-  assert.match(studioWhatsappText({ title: 'Sales', ref: 'R1', metrics: [{ label: 'Rows', value: '3' }], summary: '' }), /\*Sales\*\nRef: R1\n• Rows: 3\n— SWK Properties LLC/)
+  assert.match(studioWhatsappText({ title: 'Sales', ref: 'R1', metrics: [{ label: 'Rows', value: '3' }], summary: '' }), /\*Sales\*\nRef: R1\n• Rows: 3\nShabib Siraj, \+971 55 155 4680\nSWK Properties LLC, RERA ORN 51517/)
   assert.equal(describeBrowser('Mozilla/5.0 (Windows NT 10.0) AppleWebKit Chrome/120 Safari/537'), 'Chrome on Windows')
 
   const pw = 'SwkQrDesk-2026!'

@@ -18,7 +18,7 @@ const { runUaeCatalogMigrationAndSeed } = await import('../src/server/domain/uae
 const { UAE_PROJECTS, UAE_COMMUNITIES_BY_CODE, UAE_DEVELOPERS_BY_CODE } = await import('../src/shared/uae-catalog')
 const { TRENDING, TRENDING_TO, plannedHandover, solidPrices, trendingMessage, trendingPhoto, trendingTitle } = await import('../src/shared/uae-catalog/trending')
 const { buildTrendingPack, listTrending, seedTrendingProjects } = await import('../src/server/domain/trending')
-const { assetsOf, buildPdfPack, fmtAedGuide, getEcoFor, newAsset, readStored } = await import('../src/server/domain/ecosystem')
+const { assetsOf, buildPdfPack, fmtAedGuide, getAsset, getEcoFor, newAsset, readStored, redrawOldContact } = await import('../src/server/domain/ecosystem')
 const { buildApp } = await import('../src/server/app')
 
 // the list itself
@@ -91,9 +91,10 @@ assert.equal(JSON.parse(after.find(a => a.id === pdf.id)!.meta_json).share_token
 
 // words that go to clients: real figures, no promises
 for (const p of TRENDING) {
-  const text = trendingMessage(p, '+971 50 000 0000')
+  const text = trendingMessage(p, 'Talha Shabbir')
+  assert.ok(text.includes('Talha Shabbir, +971 55 155 4680') && trendingMessage(p).includes('Shabib Siraj, +971 55 155 4680'), 'staff name, one number')
   assert.ok(text.includes(p.sales.toLocaleString('en-US')) && text.includes(TRENDING_TO.split('-').reverse().join('/')))
-  assert.doesNotMatch(text, /guarantee|exclusive|\b(yield|ROI|undefined|null|NaN)\b|shabib/i, p.slug)
+  assert.doesNotMatch(text, /guarantee|exclusive|\b(yield|ROI|undefined|null|NaN)\b/i, p.slug)
 }
 assert.equal(fmtAedGuide(120_000_000), 'AED 120M', 'a price above 100 million is not cut by 100')
 
@@ -103,6 +104,14 @@ const { ensureEcosystem } = await import('../src/server/domain/ecosystem')
 const eco2 = ensureEcosystem('properties', other.id)!, pdf2 = newAsset(eco2.id, { kind: 'pdf_pack', title: 'Pack' })
 await buildPdfPack(eco2, pdf2)
 assert.equal(assetsOf(eco2.id)[0]!.status, 'ready')
+
+// posters and packs from before the one contact are drawn again in their place, once; one made around an AI picture is not offered any more
+const oldPack = getAsset(pdf2)!, aiPoster = newAsset(eco2.id, { kind: 'corporate_poster', title: 'AI', status: 'ready', provider: 'gemini+swk-corporate-poster', stored: 'old.jpg' })
+assert.ok(await redrawOldContact() > 0)
+assert.notEqual(getAsset(pdf2)!.stored, oldPack.stored)
+assert.equal(getAsset(pdf2)!.status, 'ready')
+assert.equal(getAsset(aiPoster)!.status, 'failed')
+assert.equal(await redrawOldContact(), 0, 'only once')
 
 // who may do what
 const pw = 'SwkTrending-2026!'
@@ -119,6 +128,25 @@ const list = (await app.inject({ method: 'GET', url: '/api/ecosystem/trending', 
 assert.equal(list.items.length, TRENDING.length)
 assert.equal(list.manager, false)
 assert.equal((await app.inject({ method: 'POST', url: '/api/ecosystem/trending/build', headers: agent, payload: {} })).statusCode, 403)
+
+// everybody on the team shares any project in their own name, also one whose presentation is not built yet
+const other2 = TRENDING.find(p => p.slug !== fresh.slug && !list.items.find((i: any) => i.slug === p.slug).ready)!
+for (const p of [fresh, other2]) {
+  const s = await app.inject({ method: 'GET', url: `/api/ecosystem/trending/${p.slug}/share`, headers: agent })
+  assert.equal(s.statusCode, 200, s.body)
+  const { contact, message, link } = s.json()
+  assert.deepEqual([contact.name, contact.phone], ['Talha Shabbir', '+971 55 155 4680'])
+  assert.ok(message.includes(link) && message.includes('Talha Shabbir, +971 55 155 4680'))
+  const at = new URL(link).pathname, pack = await app.inject({ method: 'GET', url: at })
+  assert.equal(pack.statusCode, 200, pack.body)
+  assert.equal(pack.rawPayload.subarray(0, 5).toString(), '%PDF-', 'the client opens the pack without a login')
+  assert.equal((await app.inject({ method: 'GET', url: at.replace(/-(\d+)-/, '-999-') })).statusCode, 404, 'the link cannot be changed to another name')
+}
+assert.equal((await app.inject({ method: 'GET', url: `/api/ecosystem/trending/${fresh.slug}/share` })).statusCode, 401)
+const poster = await app.inject({ method: 'GET', url: `/api/ecosystem/trending/${fresh.slug}/files/story`, headers: agent })
+assert.equal(poster.rawPayload.subarray(0, 3).toString('hex'), 'ffd8ff')
+assert.equal((await app.inject({ method: 'GET', url: `/api/ecosystem/trending/${fresh.slug}/files/constructor`, headers: agent })).statusCode, 404)
+assert.equal(assetsOf(eco.id).length, after.length, 'sharing stores nothing')
 const started = (await app.inject({ method: 'POST', url: '/api/ecosystem/trending/build', headers: owner, payload: { slugs: [TRENDING[0]!.slug] } })).json()
 assert.equal(started.total, 1)
 for (let i = 0; i < 60; i++) {

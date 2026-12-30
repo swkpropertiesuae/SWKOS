@@ -218,7 +218,7 @@ try {
   assert.ok(matchData.matches.length >= 1)
   assert.equal(matchData.matches[0].property_id, pDubai.id, 'Best matched home must be Marina Crown')
   assert.ok(matchData.matches[0].match_score >= 70)
-  assert.ok(!/shabib/i.test(matchData.matches[0].whatsapp_pitch), 'WhatsApp pitch must stay Zero-Shabib clean')
+  assert.ok(matchData.matches[0].whatsapp_pitch.includes('— Shabib Siraj, +971 55 155 4680'), 'the pitch is signed with the name and the one number')
 
   // 6. 3-Project Investor ROI, DLD/ADM & Golden Visa Comparator + PDF/DOCX/JPEG Export
   const cmpRes = await app.inject({
@@ -254,19 +254,19 @@ try {
     else assert.equal(b.subarray(0, magic.length).toString('utf8'), magic)
   }
 
-  // 7. Property Finder & Bayut XML Syndication Feeds (Valid XML + Correct AED + Zero-Shabib)
+  // 7. Property Finder & Bayut XML Syndication Feeds (Valid XML + Correct AED + the one contact)
   const pfRes = await app.inject({ method: 'GET', url: '/api/agency-hub/feeds/propertyfinder.xml', headers: ownerH })
   assert.equal(pfRes.statusCode, 200)
   assert.ok(pfRes.body.includes('<list '))
   assert.ok(pfRes.body.includes('Marina Crown Waterfront Residences'))
   assert.ok(pfRes.body.includes('<price>2500000</price>'), 'PF feed must emit AED 2500000, not cents')
-  assert.ok(!/shabib/i.test(pfRes.body), 'PF XML feed must not leak Shabib')
+  assert.ok(pfRes.body.includes('<name>Shabib Siraj</name>') && pfRes.body.includes('<phone>+971 55 155 4680</phone>'), 'PF feed carries the one contact')
 
   const bayutRes = await app.inject({ method: 'GET', url: '/api/agency-hub/feeds/bayut.xml', headers: ownerH })
   assert.equal(bayutRes.statusCode, 200)
   assert.ok(bayutRes.body.includes('<Properties>'))
   assert.ok(bayutRes.body.includes('<Price>2500000</Price>'))
-  assert.ok(!/shabib/i.test(bayutRes.body), 'Bayut XML feed must not leak Shabib')
+  assert.ok(bayutRes.body.includes('<Listing_Agent>Shabib Siraj</Listing_Agent>') && bayutRes.body.includes('<Listing_Agent_Phone>+971 55 155 4680</Listing_Agent_Phone>'), 'Bayut feed carries the one contact')
 
   // Verify 0% interest financing calculation works cleanly
   const cmpZeroRes = await app.inject({

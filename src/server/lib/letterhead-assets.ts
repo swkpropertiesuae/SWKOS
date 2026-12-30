@@ -104,7 +104,8 @@ export function resolveLetterheadMeta(customization?: DocumentCustomization | nu
     name: (ov.companyName ?? '').trim() || base.name,
     addressLine1: (ov.addressLine1 ?? '').trim() || base.addressLine1,
     addressLine2: ov.addressLine2 !== undefined ? ov.addressLine2.trim() : base.addressLine2,
-    phone: (ov.phone ?? '').trim() || base.phone,
+    contact: base.contact.toUpperCase(),
+    phone: base.phone,
     email: (ov.email ?? '').trim() || base.email,
     website: (ov.website ?? '').trim() || base.primaryWebsite,
     tradeLicense: (ov.tradeLicense ?? '').trim() || base.tradeLicense,
@@ -294,7 +295,7 @@ export function buildLetterheadDocxChrome(opts: {
                           spacing: { before: 0, after: 0 },
                           alignment: AlignmentType.CENTER,
                           children: [
-                            new TextRun({ text: 'DIRECT CONTACT', bold: true, size: 13, color: '0A192F', font: 'Lato' }),
+                            new TextRun({ text: `DIRECT CONTACT: ${c.contact}`, bold: true, size: 13, color: '0A192F', font: 'Lato' }),
                             new TextRun({ text: `${c.phone}  |  ${c.email}`, size: 14, color: '4A5568', font: 'Lato', break: 1 }),
                             new TextRun({ text: c.website, bold: true, size: 14, color: '144272', font: 'Lato', break: 1 }),
                           ],
@@ -494,7 +495,7 @@ export function drawLetterheadPdfChrome(
         const tw = font.widthOfTextAtSize(safe, size)
         page.drawText(safe, { x: (W - tw) / 2, y, size, font, color })
       }
-      drawCenter('DIRECT CONTACT', 44, 6.4, fonts.bold, NAVY)
+      drawCenter(`DIRECT CONTACT: ${c.contact}`, 44, 6.4, fonts.bold, NAVY)
       drawCenter(`${c.phone}  |  ${c.email}`, 34, 6.8, fonts.regular, SLATE)
       drawCenter(c.website, 25, 6.8, fonts.bold, BLUE)
     }
@@ -633,7 +634,7 @@ export function drawLetterheadCanvasChrome(
       ctx.textAlign = 'center'
       ctx.fillStyle = '#0A192F'
       ctx.font = 'bold 14px sans-serif'
-      ctx.fillText('DIRECT CONTACT', W / 2, fy)
+      ctx.fillText(`DIRECT CONTACT: ${c.contact}`, W / 2, fy)
       ctx.fillStyle = '#4A5568'
       ctx.font = '14px sans-serif'
       ctx.fillText(`${c.phone}  |  ${c.email}`, W / 2, fy + 21)

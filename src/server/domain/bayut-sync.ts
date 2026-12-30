@@ -10,7 +10,6 @@ import { bad, forbidden, fromCents, nowIso, safeJson, toCents, todayStr } from '
 import { isAdminSwkUser, isManagerSwkUser, isOwnerSwkUser } from '../staff-access'
 import { WEBSITE_TYPES, WEBSITE_URL } from '../../shared/entities/website'
 import { SWK_TEAM_PROFILES } from '../team-profiles'
-import { assertZeroShabibPublicPayload, isRestrictedPublicProfile } from '../../shared/zero-shabib-guard'
 import { websiteBlockedReason } from '../website'
 import { canPublishToWebsite, keepPermit, publishOsRecordToWebsite, saveWebsiteListing, sendToWebsite } from './website-sync'
 import { notify, notifyLeadership } from '../notify'
@@ -160,7 +159,7 @@ function resolveSafePublicAdvisor(agentName?: string | null, submitterEmail?: st
   const nameClean = String(agentName || '').trim().toLowerCase()
   const emailClean = String(submitterEmail || '').trim().toLowerCase()
   for (const p of SWK_TEAM_PROFILES) {
-    if (!p.onWebsite || isRestrictedPublicProfile(p)) continue
+    if (!p.onWebsite) continue
     if (emailClean && p.email?.toLowerCase() === emailClean) return p.slug
     if (nameClean && (p.name.toLowerCase().includes(nameClean) || nameClean.includes(p.name.toLowerCase().split(' ')[0]))) {
       return p.slug
@@ -1085,9 +1084,6 @@ export async function ownerApproveWebsiteListing(id: number, ctx: Ctx, opts?: { 
       published_live_at: now,
     },
   }
-
-  // Hard Zero-Shabib public privacy lock
-  assertZeroShabibPublicPayload(wlPayload, 'Portal Listing 2-Gate Website Publish')
 
   // Quick-added homes have a record of their own: the website follows that record from now on.
   const own = row.portal !== 'SWK Direct' ? null : row.unit_id ? { entity: 'units' as const, id: Number(row.unit_id) } : row.property_id ? { entity: 'properties' as const, id: Number(row.property_id) } : null

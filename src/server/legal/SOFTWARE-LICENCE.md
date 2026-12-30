@@ -62,6 +62,6 @@ This licence sets the terms for using SWK OS and SWK Inside (the web system, the
 ## 10. Contact
 
 SWK Properties LLC, 25th Floor, Al Saqr Business Tower, Sheikh Zayed Road, Dubai, UAE
-info@swkpropertiesuae.com, +971 56 433 0448
+info@swkpropertiesuae.com, +971 55 155 4680
 
 Copyright (c) 2025-2026 SWK Properties LLC. All rights reserved.

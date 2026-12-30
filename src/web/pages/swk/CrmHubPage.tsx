@@ -17,6 +17,7 @@ import {
 import { LEAD_SOURCES, MODES } from '@shared/entities/crm'
 import { get, post, put } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
+import { clientSignOff } from '@shared/client-contact'
 import { useToast } from '../../lib/toast'
 import { fmtAed, MetricTile, PageHeader, StatusPill } from '../../components/os/UiKit'
 import { dubaiDay, dubaiTime } from '@shared/dates'
@@ -73,10 +74,10 @@ function leadCategory(status?: string): 'ONGOING' | 'CANCELLED_LOST' | 'NEW_FOLL
   return 'NEW_FOLLOWUP'
 }
 
-function waHref(phone?: string, clientName?: string, ref?: string) {
+function waHref(phone?: string, clientName?: string, ref?: string, staffName?: string) {
   const digits = String(phone || '').replace(/\D/g, '')
   if (!digits) return null
-  const text = `Hello ${clientName || ''}, this is SWK Properties L.L.C. (Dubai, RERA ORN 51517) following up regarding your property enquiry ${ref ? `(Ref: ${ref})` : ''}. How can we assist you today?`
+  const text = `Hello ${clientName || ''}, this is SWK Properties L.L.C. (Dubai, RERA ORN 51517) following up regarding your property enquiry ${ref ? `(Ref: ${ref})` : ''}. How can we assist you today?\n\n${clientSignOff(staffName)}`
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
 }
 
@@ -499,7 +500,7 @@ export default function CrmHubPage() {
                   : isGreen
                     ? 'bw-row-ongoing border-emerald-500/45'
                     : 'bw-row-followup border-amber-400/50'
-                const wa = waHref(l.phone, l.company || l.contact_name, refCode)
+                const wa = waHref(l.phone, l.company || l.contact_name, refCode, me?.name)
                 const reasonText =
                   l.non_conversion_reason && l.non_conversion_reason !== 'None (Active / Converted)'
                     ? l.non_conversion_reason

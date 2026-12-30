@@ -83,9 +83,9 @@ export const COMPANY = {
   name: 'SWK Properties',
   legalName: 'SWK Properties L.L.C',
   website: 'https://www.swkpropertiesuae.com',
-  phone: '+971 56 433 0448',
-  phoneHref: 'tel:+971564330448',
-  whatsapp: '971564330448',
+  phone: '+971 55 155 4680',
+  phoneHref: 'tel:+971551554680',
+  whatsapp: '971551554680',
   email: 'info@swkpropertiesuae.com',
   supportEmail: 'info@swkpropertiesuae.com',
   address: '25th Floor, Al Saqr Business Tower, Sheikh Zayed Road, Dubai, UAE',
@@ -93,6 +93,13 @@ export const COMPANY = {
   officeWifi: 'SWK_Properties',
   hours: 'Mon–Fri 10:00–19:00 · Sat 10:00–16:00 GST',
   owners: [
-    { name: 'Shabib Siraj', phone: '+971 56 433 0448', tel: 'tel:+971564330448', whatsapp: '971564330448' },
+    { name: 'Shabib Siraj', phone: '+971 55 155 4680', tel: 'tel:+971551554680', whatsapp: '971551554680' },
   ],
 } as const;
+
+/** The last lines of anything staff send to a client: their own name, always the company number (web: shared/client-contact.ts). */
+export const clientSignOff = (staffName?: string | null): string => {
+  const name = String(staffName ?? '').trim();
+  const who = !name || /\b(swk|admin|administrator|demo|system|office|website)\b/i.test(name) ? COMPANY.owners[0].name : name;
+  return `${who}, ${COMPANY.phone}\nSWK Properties LLC, RERA ORN 51517`;
+};

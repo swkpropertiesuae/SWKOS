@@ -4,6 +4,7 @@
  * register does not say (starting price, payment plan, available units) is left out, and staff ask the developer for it.
  */
 import { SWK_RERA_ORN } from '../corporate-footer'
+import { clientContact } from '../client-contact'
 import { showDates as dmy } from '../dates'
 import { formatProjectTitle } from './types'
 import { UAE_DEVELOPER_BY_CODE } from './developers'
@@ -68,8 +69,8 @@ export function trendingDescription(p: TrendingProject): string {
 }
 
 /** Text to copy into WhatsApp or a post. */
-export function trendingMessage(p: TrendingProject, phone: string): string {
-  const next = plannedHandover(p), prices = solidPrices(p)
+export function trendingMessage(p: TrendingProject, staffName?: string | null, link?: string): string {
+  const next = plannedHandover(p), prices = solidPrices(p), who = clientContact(staffName)
   return [
     trendingTitle(p),
     `Off-plan in ${p.area}, Dubai`,
@@ -79,7 +80,10 @@ export function trendingMessage(p: TrendingProject, phone: string): string {
     ...(next ? ['', `Planned handover: ${quarterOf(next)}`] : []),
     '',
     "Message us for today's price list, payment plan and available units.",
-    `SWK Properties LLC, ${phone}, RERA ORN ${SWK_RERA_ORN}`,
+    ...(link ? ['', `Project pack: ${link}`] : []),
+    '',
+    `${who.name}, ${who.phone}`,
+    `SWK Properties LLC, RERA ORN ${SWK_RERA_ORN}`,
     '',
     `Prices are the middle of registered sales in the 12 months to ${dmy(TRENDING_TO)}, not an offer. Source: ${host(p.src)}`,
   ].join('\n')

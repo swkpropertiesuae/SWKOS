@@ -46,7 +46,6 @@ import {
 import { bad, forbidden } from '../util'
 import { assertSafeExternalUrl } from '../lib/net-guard'
 import { liveScope } from '../notify'
-import { assertZeroShabibPublicPayload } from '../../shared/zero-shabib-guard'
 
 const siteUpdatesPatchSchema = z.object({
   announcement: z.string().trim().max(500).optional(),
@@ -257,7 +256,6 @@ export default async function (app: FastifyInstance) {
     const parsed = siteUpdatesPatchSchema.parse(req.body ?? {})
     const href = await validateSiteCtaHref(parsed.hero_offer_cta_href)
     const patch = href !== undefined ? { ...parsed, hero_offer_cta_href: href } : parsed
-    assertZeroShabibPublicPayload(patch, 'Website Site Updates')
     cmsCache.delete(liveScope())
     return saveWebsiteSiteUpdates(patch)
   })
@@ -265,7 +263,6 @@ export default async function (app: FastifyInstance) {
   app.get('/api/website/export.json', async (req, reply) => {
     requirePublisher(req)
     const { listings, promotions, siteUpdates, websiteTeam } = buildWebsiteExport()
-    assertZeroShabibPublicPayload({ listings, promotions, siteUpdates, team: websiteTeam }, 'Website Export JSON')
     reply.header('Content-Disposition', 'attachment; filename="swk-website-data.json"')
     return { listings, promotions, siteUpdates, team: websiteTeam }
   })
@@ -276,7 +273,7 @@ export default async function (app: FastifyInstance) {
     return deployWebsite(req.user ?? null)
   })
 
-  /** Public read-only live CMS feed consumed by swkpropertiesuae.com (100% hard-locked zero-Shabib). */
+  /** Public read-only live CMS feed consumed by swkpropertiesuae.com. */
   app.get('/api/public/website/cms', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (_req, reply) => {
     const scope = liveScope()
     const cached = cmsCache.get(scope)
@@ -296,7 +293,6 @@ export default async function (app: FastifyInstance) {
       team: websiteTeam,
       teamCount: websiteTeam.length,
     }
-    assertZeroShabibPublicPayload(payload, 'Public Website CMS')
     cmsCache.set(scope, { payload, expiresAt: Date.now() + CMS_CACHE_TTL_MS })
     reply.header('cache-control', 'public, max-age=60, s-maxage=120')
     return payload
@@ -312,7 +308,6 @@ export default async function (app: FastifyInstance) {
       total: listings.length,
       listings,
     }
-    assertZeroShabibPublicPayload(payload, 'Public Website Listings Feed')
     reply.header('cache-control', 'public, max-age=30, s-maxage=60')
     return payload
   })

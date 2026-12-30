@@ -11,7 +11,6 @@ import { bad, forbidden, nowIso, parseCsv, toCsv, todayStr } from '../util'
 import { idOf, need } from './helpers'
 import { BLOCKED_UPLOAD_EXTS, verifyFileMagicBytes } from './files'
 import { persistUpload, removeStored } from '../integrations/storage'
-import { assertZeroShabibPublicPayload } from '../../shared/zero-shabib-guard'
 import { assertCanPublishToWebsite, saveWebsiteListing } from '../domain/website-sync'
 import {
   coverPhotoUrl,
@@ -853,7 +852,6 @@ export default async function (app: FastifyInstance) {
             href: `/properties/${websiteListing.slug}`,
             benefits: [b.features, b.amenities].filter(Boolean).join('\n').split(/\r?\n|,/).map(s => s.trim()).filter(Boolean).slice(0, 5).join('\n'),
           }
-          assertZeroShabibPublicPayload(promoPayload, 'Developer Project Launch Promotion')
           websitePromotion = createRecord(getDef('website_promotions'), promoPayload, req.ctx)
         }
       }

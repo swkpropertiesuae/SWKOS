@@ -9,9 +9,9 @@ import path from 'node:path'
 import { z } from 'zod'
 import { q } from '../db'
 import { audit, getDef } from '../engine'
-import { setSettings } from '../settings'
-import { bad, forbidden, nowIso, safeJson } from '../util'
-import { idOf, body } from './helpers'
+import { hmacWithAppSecret, setSettings } from '../settings'
+import { bad, forbidden, notFound, nowIso, safeJson } from '../util'
+import { idOf, body, safePublicBaseUrl } from './helpers'
 import {
   ECO_ENTITIES,
   NARRATION_VOICES,
@@ -46,8 +46,10 @@ import {
   testGeminiProvider,
 } from '../domain/ecosystem'
 import { openStored } from '../integrations/storage'
-import { listTrending, startTrendingBuild, trendingRun } from '../domain/trending'
-import { TRENDING_TO } from '../../shared/uae-catalog/trending'
+import { listTrending, SHARE_POSTERS, startTrendingBuild, trendingEco, trendingFile, trendingRun } from '../domain/trending'
+import { TRENDING, TRENDING_TO, trendingMessage, trendingTitle } from '../../shared/uae-catalog/trending'
+import { clientContact } from '../../shared/client-contact'
+import { same } from './integrations'
 
 const UPLOAD_EXTS: Record<string, { kind: string; mime: string }> = {
   jpg: { kind: 'upload', mime: 'image/jpeg' },
@@ -178,7 +180,38 @@ export default async function (app: FastifyInstance) {
   // ── Trending off-plan list: everyone on the team sees it, the Owner and Admin make the presentations
   app.get('/api/ecosystem/trending', async (req) => {
     staff(req)
-    return { data_to: TRENDING_TO, manager: isEcoManager(req.user), run: trendingRun(), items: listTrending() }
+    return { data_to: TRENDING_TO, manager: isEcoManager(req.user), run: trendingRun(), items: listTrending().map(({ eco, ...i }) => {
+      const mine = i.ready && eco ? getEco(eco) : null
+      return { ...i, can_open: Boolean(mine && canOpenEco(req.user, mine)) }
+    }) }
+  })
+
+  /** Everybody on the team may share a project with a client. Their own name is on it; the number is always the company's. */
+  const packSign = (n: number, uid: number) => hmacWithAppSecret(`pack:${TRENDING[n]?.slug}:${uid}`).slice(0, 20)
+  const shared = (slug: unknown) => { const hit = trendingEco(String(slug)); if (!hit) throw notFound('This project is not in Projects'); return hit }
+  app.get('/api/ecosystem/trending/:slug/share', async (req) => {
+    staff(req)
+    const { p } = shared((req.params as any).slug), n = TRENDING.indexOf(p), uid = Number(req.user!.id), path = `/pack/${n}-${uid}-${packSign(n, uid)}`
+    const link = safePublicBaseUrl() + path
+    return { title: trendingTitle(p), contact: clientContact(req.user!.name), link, message: trendingMessage(p, req.user!.name, link) }
+  })
+  app.get('/api/ecosystem/trending/:slug/files/:file', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (req, reply) => {
+    staff(req)
+    const { slug, file } = req.params as any, { p, eco } = shared(slug)
+    if (file !== 'pack' && !Object.hasOwn(SHARE_POSTERS, file)) throw notFound('File not found')
+    const buf = await trendingFile(eco, file, clientContact(req.user!.name).name), ext = file === 'pack' ? 'pdf' : 'jpg'
+    return reply.type(ext === 'pdf' ? 'application/pdf' : 'image/jpeg').header('cache-control', 'private, no-store')
+      .header('content-disposition', `attachment; filename="${p.slug}-${file}.${ext}"`).send(buf)
+  })
+  /** The link inside the message: the PDF pack, in the name of the person who sent it. */
+  app.get('/pack/:token', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const m = /^(\d{1,4})-(\d{1,9})-([0-9a-f]{20})$/.exec(String((req.params as any).token)), n = Number(m?.[1]), uid = Number(m?.[2])
+    if (!m || !TRENDING[n] || !same(packSign(n, uid), m[3]!)) throw notFound('This link is not valid')
+    const { p, eco } = shared(TRENDING[n]!.slug)
+    // someone who left is not named any more: the link goes on with the Owner's name
+    const name = q.val<string>(`SELECT name FROM users WHERE id = ? AND active = 1 AND deleted_at IS NULL AND party_id IS NULL`, uid)
+    return reply.type('application/pdf').header('x-robots-tag', 'noindex').header('cache-control', 'private, max-age=300')
+      .header('content-disposition', `inline; filename="${p.slug}.pdf"`).send(await trendingFile(eco, 'pack', clientContact(name).name))
   })
   app.post('/api/ecosystem/trending/build', async (req) => {
     if (!isEcoManager(req.user)) throw forbidden('Only the Owner or Admin can make the presentations')

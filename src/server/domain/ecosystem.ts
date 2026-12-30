@@ -20,6 +20,7 @@ import { q } from '../db'
 import { dirs } from '../config'
 import { SYSTEM_CTX, getDef, getRecord } from '../engine'
 import { companyDetails, getSetting } from '../settings'
+import { clientContact, ourContactOnly } from '../../shared/client-contact'
 import { nowIso, safeJson } from '../util'
 import { cloudOf, persistUpload, openStored, removeStored } from '../integrations/storage'
 import { normalizeMediaList } from '../../shared/media'
@@ -701,19 +702,17 @@ export async function generateNarration(eco: Row, assetId: number) {
   patchAsset(assetId, { stored, mime: 'audio/wav', status: 'ready', error: null, provider: `gemini-tts:${voice}` })
 }
 
-/** The company line at the foot of a poster, as saved in Settings. */
-export const posterContact = () => { const c = companyDetails(); return { phone: c.phone, website: c.primaryWebsite.replace(/^www\./, '') } }
+/** The line at the foot of a poster: the member of staff who shares, else the Owner. The number is always the same. */
+export const posterContact = (staffName?: string | null) => { const c = clientContact(staffName); return { name: c.name, phone: c.phone, website: companyDetails().primaryWebsite.replace(/^www\./, '') } }
 
 // ───────────────────────── Corporate SWK Posters & Free/Gemini Renders / Floor Plans ─────────────────────────
 export async function generateCorporatePoster(eco: Row, assetId: number) {
   const a = getAsset(assetId)!
   const rec = loadSource(eco.entity, eco.record_id) || {}
-  const script = safeJson(eco.script_json, {}) as Row
   const meta = safeJson(a.meta_json, {}) as Row
   const aspect: PosterAspect = ['1:1', '4:5', '9:16', '16:9'].includes(meta.aspect_ratio) ? meta.aspect_ratio : '4:5'
   const modelPref = String(meta.model || 'auto')
 
-  const t = trendingFor(eco.entity, eco.record_id)
   const { imgs, own } = await packPhotos(eco, rec, 3)
   let photoNote = own ? undefined : ILLUSTRATION
   let heroBuf: Buffer | null = imgs[0]?.buf ?? null
@@ -748,6 +747,13 @@ export async function generateCorporatePoster(eco: Row, assetId: number) {
     }
   }
 
+  const poster = await posterOf(eco, rec, { aspect, title: a.title && !a.title.startsWith('Corporate Poster') ? a.title : undefined, prompt: a.prompt, hero: heroBuf, photoNote })
+  const stored = await storeAsset(eco.id, `swk-corporate-poster-${aspect.replace(':', 'x')}.jpg`, poster, 'image/jpeg')
+  patchAsset(assetId, { stored, mime: 'image/jpeg', status: 'ready', error: null, provider: usedProvider })
+}
+
+async function posterOf(eco: Row, rec: Row, o: { aspect: PosterAspect; title?: string; prompt?: string | null; hero: Buffer | null; photoNote?: string }, staffName?: string | null) {
+  const script = safeJson(eco.script_json, {}) as Row, t = trendingFor(eco.entity, eco.record_id)
   const community = String(rec._labels?.community_ref || rec.community || rec.emirate || 'Dubai').trim()
   const developer = String(rec._labels?.developer_ref || rec.developer || '').trim()
   const priceLabel = fmtAedGuide(rec.starting_price || rec.price)
@@ -759,9 +765,9 @@ export async function generateCorporatePoster(eco: Row, assetId: number) {
   ].filter(Boolean).join(' · ')
 
   const price = t && solidPrices(t)[0], next = t && plannedHandover(t)
-  const poster = await drawPoster({
-    title: a.title && !a.title.startsWith('Corporate Poster') ? a.title : titleOf(eco.entity, rec),
-    subtitle: a.prompt && a.prompt.length > 8 && a.prompt.length < 180 ? a.prompt : String(script.logline || ''),
+  return drawPoster({
+    title: o.title ?? titleOf(eco.entity, rec),
+    subtitle: o.prompt && o.prompt.length > 8 && o.prompt.length < 180 ? o.prompt : String(script.logline || ''),
     community,
     developer,
     kind: eco.kind,
@@ -769,9 +775,9 @@ export async function generateCorporatePoster(eco: Row, assetId: number) {
     paymentPlan,
     handover,
     specs,
-    aspectRatio: aspect,
-    heroImageBuffer: heroBuf,
-    photoNote,
+    aspectRatio: o.aspect,
+    heroImageBuffer: o.hero,
+    photoNote: o.photoNote,
     jpeg: true,
     ...(t ? {
       title: titleOf(eco.entity, rec),
@@ -785,10 +791,13 @@ export async function generateCorporatePoster(eco: Row, assetId: number) {
       ] as ([string, string] | null)[]).filter((f): f is [string, string] => Boolean(f)),
       note: `${price ? `Typical price: the middle of registered sales in the 12 months to ${dmy(TRENDING_TO)}, not an offer. ` : ''}Source: Dubai Land Department data to ${dmy(TRENDING_TO)}, dubairealestatedata.com${t.reg === t.src ? '' : ' and dubaiwealthindex.com'}`,
     } : {}),
-  }, posterContact())
+  }, posterContact(staffName))
+}
 
-  const stored = await storeAsset(eco.id, `swk-corporate-poster-${aspect.replace(':', 'x')}.jpg`, poster, 'image/jpeg')
-  patchAsset(assetId, { stored, mime: 'image/jpeg', status: 'ready', error: null, provider: usedProvider })
+/** The poster and the PDF of a project in the name of the member of staff who shares them. Nothing is stored. */
+export async function posterFor(eco: Row, aspect: PosterAspect, staffName?: string | null) {
+  const rec = loadSource(eco.entity, eco.record_id)!, { imgs, own } = await packPhotos(eco, rec, 1)
+  return posterOf(eco, rec, { aspect, hero: imgs[0]?.buf ?? null, photoNote: own ? undefined : ILLUSTRATION }, staffName)
 }
 
 export async function generateImage(eco: Row, assetId: number) {
@@ -977,6 +986,33 @@ async function packPhotos(eco: Row, rec: Row, max: number) {
 }
 
 export async function buildPdfPack(eco: Row, assetId: number) {
+  const stored = await storeAsset(eco.id, `${eco.title.slice(0, 40)}-pack.pdf`, await pdfPackFor(eco), 'application/pdf')
+  patchAsset(assetId, { stored, mime: 'application/pdf', status: 'ready', error: null, provider: 'swk-pdf-pack' })
+}
+
+/**
+ * Runs once: posters and packs made before 30/12/2026 carry the old phone number. Each is drawn again in its place, so
+ * a link that a client already has opens the new one. A poster around an AI picture has to be made again by hand.
+ */
+export async function redrawOldContact(): Promise<number> {
+  const key = 'contact:redrawn'
+  if (q.val(`SELECT value FROM settings WHERE key = ?`, key)) return 0
+  const old = q.all<Row>(`SELECT * FROM ecosystem_assets WHERE kind IN ('pdf_pack', 'corporate_poster') AND status = 'ready' AND provider != 'upload' AND deleted_at IS NULL ORDER BY id`)
+  let n = 0
+  for (const a of old) {
+    try {
+      const eco = getEco(a.ecosystem_id)
+      if (a.kind === 'corporate_poster' && !String(a.provider).startsWith('swk-')) throw new Error('made around an AI picture')
+      if (!eco) continue
+      await (a.kind === 'pdf_pack' ? buildPdfPack(eco, a.id) : generateCorporatePoster(eco, a.id))
+      n++
+    } catch { patchAsset(a.id, { status: 'failed', error: 'This one has the old phone number. Make it again.' }) }
+  }
+  q.run(`INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)`, key, JSON.stringify(n), nowIso())
+  return n
+}
+
+export async function pdfPackFor(eco: Row, staffName?: string | null) {
   const rec = loadSource(eco.entity, eco.record_id)!
   const script = safeJson(eco.script_json, {}) as Row
   const co = companyDetails()
@@ -1035,9 +1071,8 @@ export async function buildPdfPack(eco: Row, assetId: number) {
       points: Array.isArray(script.brochure_highlights) ? script.brochure_highlights.map(String) : [],
     }
   }
-  const pdf = await drawPack(pack, { name: co.name, address: co.address, phone: co.phone, email: co.email, website: co.primaryWebsite.replace(/^www\./, '') })
-  const stored = await storeAsset(eco.id, `${eco.title.slice(0, 40)}-pack.pdf`, pdf, 'application/pdf')
-  patchAsset(assetId, { stored, mime: 'application/pdf', status: 'ready', error: null, provider: 'swk-pdf-pack' })
+  const who = clientContact(staffName)
+  return drawPack(ourContactOnly(pack), { name: co.name, contact: who.name, address: co.address, phone: who.phone, email: who.email, website: co.primaryWebsite.replace(/^www\./, '') })
 }
 
 export const newShareToken = () => crypto.randomBytes(18).toString('base64url')

@@ -52,10 +52,16 @@ async function main() {
     // the page behind the card: open for everybody who has the link, and only with the right signature
     const page = await get(kit.publicPath)
     assert.equal(page.statusCode, 200)
-    assert.ok(page.body.includes(kit.person.name) && page.body.includes('Save my number'))
+    assert.ok(page.body.includes(kit.person.name) && page.body.includes('Save this contact'))
     assert.match((await get(`${kit.publicPath}/contact.vcf`)).body, /BEGIN:VCARD[\s\S]*TEL;TYPE=CELL,VOICE:\+?\d+[\s\S]*END:VCARD/)
     assert.equal((await get(kit.publicPath.replace(`/c/${talha}-`, `/c/${rahaba}-`))).statusCode, 404, 'a signature opens one card only')
-    assert.equal((await get('/api/v1/brand-kit', owner)).json().publicPath, null, 'the Owner has no public page')
+    // one number for everybody: the card, the page and the contact file
+    const saved = (await get(`${kit.publicPath}/contact.vcf`)).body
+    assert.equal(kit.person.phone, '+971 55 155 4680')
+    assert.ok(page.body.includes('+971551554680') && saved.includes('+971551554680') && saved.includes(kit.person.name) && !saved.includes('talha@'))
+    const mine = (await get('/api/v1/brand-kit', owner)).json()
+    assert.deepEqual([mine.person.name, mine.person.phone], ['Shabib Siraj', '+971 55 155 4680'])
+    assert.equal((await get(mine.publicPath)).statusCode, 200, 'the Owner has a public page too')
     q.run(`UPDATE users SET active = 0 WHERE id = ?`, talha)
     assert.equal((await get(kit.publicPath)).statusCode, 404, 'the card of someone who left is closed')
     console.log('brand-kit: all checks passed')

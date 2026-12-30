@@ -19,7 +19,6 @@ import { BROCHURE_PRESETS, normalizeBrochureTheme, type BrochureThemeConfig } fr
 import { normalizeMediaList } from '../../shared/media'
 import { isAdminSwkUser, isOfficeAdminMeenakshi, isOwnerSwkUser } from '../staff-access'
 import { OFFICE_ADMIN_GATED_MASTER_ENTITIES, OWNER_ONLY_MASTER_ENTITIES } from '../../shared/swk-pipeline'
-import { assertZeroShabibPublicPayload } from '../../shared/zero-shabib-guard'
 
 const ALLOWED_ENTITIES = new Set<CatalogKitEntity>(['properties', 'developers', 'communities', 'units'])
 
@@ -114,7 +113,6 @@ function parseQueryThemeOverride(query: any): Partial<BrochureThemeConfig> | nul
   if (query.promoHeadline) out.customPromoHeadline = String(query.promoHeadline).slice(0, 220)
   if (query.clientName) out.clientName = String(query.clientName).slice(0, 100)
   if (!Object.keys(out).length) return null
-  runThemeCheck(() => assertZeroShabibPublicPayload(out, 'Brochure Theme Query Override'))
   return out
 }
 
@@ -155,7 +153,6 @@ export default async function (app: FastifyInstance) {
     if (!isOwnerSwkUser(req.user) && !isAdminSwkUser(req.user)) {
       throw forbidden('Only Owner or Admin can update the company default brochure theme.')
     }
-    runThemeCheck(() => assertZeroShabibPublicPayload(req.body ?? {}, 'Company Default Brochure Theme'))
     const theme = runThemeCheck(() => saveCompanyDefaultBrochureTheme(req.body ?? {}))
     return { ok: true, theme }
   })
@@ -169,7 +166,6 @@ export default async function (app: FastifyInstance) {
     const rec = getRecord(def, id, req.ctx)
     const base = resolveEffectiveBrochureTheme(rec)
     const theme = runThemeCheck(() => normalizeBrochureTheme(req.body ?? {}, base))
-    runThemeCheck(() => assertZeroShabibPublicPayload(theme, `Brochure Theme (${entity})`))
     patchRecord(def, id, { brochure_theme_json: theme }, req.ctx)
     return { ok: true, entity, id, theme }
   })
@@ -184,7 +180,6 @@ export default async function (app: FastifyInstance) {
     assertCatalogMasterGate(req, entity)
 
     const theme = b.theme ? runThemeCheck(() => normalizeBrochureTheme(b.theme, getCompanyDefaultBrochureTheme())) : null
-    if (theme) runThemeCheck(() => assertZeroShabibPublicPayload(theme, `Catalog ${entity} Theme`))
     let extraMedia = Array.isArray(b.media) ? normalizeMediaList(b.media) : []
     const safeCoverUrl = optSafeMediaUrl(b.cover_image_url, 'cover_image_url')
     if (safeCoverUrl && !extraMedia.some(m => m.url === safeCoverUrl)) {
@@ -347,7 +342,6 @@ export default async function (app: FastifyInstance) {
       }
     }
 
-    runThemeCheck(() => assertZeroShabibPublicPayload(payload, `Catalog ${entity} Create`))
     const created = createRecord(def, payload, req.ctx)
     const id = Number(created.id)
     if (entity === 'properties' || entity === 'developers' || entity === 'communities') {
@@ -362,7 +356,7 @@ export default async function (app: FastifyInstance) {
       }
     }
     const fresh = getRecord(def, id, req.ctx)
-    const kit = sanitizeManifestUrls(runThemeCheck(() => buildCatalogKitManifest(entity, fresh)))
+    const kit = sanitizeManifestUrls(runThemeCheck(() => buildCatalogKitManifest(entity, fresh, req.user?.name)))
     reply.status(201)
     return {
       ok: true,
@@ -376,8 +370,7 @@ export default async function (app: FastifyInstance) {
   app.get('/api/catalog-kit/:entity/:id', async (req) => {
     const { entity, id } = parseEntityAndId(req)
     const rec = loadAuthorizedRecord(req, entity, id)
-    const kit = sanitizeManifestUrls(runThemeCheck(() => buildCatalogKitManifest(entity, rec)))
-    runThemeCheck(() => assertZeroShabibPublicPayload(kit, `Catalog ${entity} Manifest`))
+    const kit = sanitizeManifestUrls(runThemeCheck(() => buildCatalogKitManifest(entity, rec, req.user?.name)))
     return kit
   })
 
@@ -388,7 +381,7 @@ export default async function (app: FastifyInstance) {
     const override = parseQueryThemeOverride(req.query)
     let buf: Buffer
     try {
-      buf = await buildCatalogBrochurePdf(entity, rec, override)
+      buf = await buildCatalogBrochurePdf(entity, rec, override, req.user?.name)
     } catch (e: any) {
       throw bad(e?.message || 'Could not generate brochure PDF')
     }
@@ -409,7 +402,7 @@ export default async function (app: FastifyInstance) {
     const override = parseQueryThemeOverride(req.query)
     let buf: Buffer
     try {
-      buf = await buildPaymentPlanPdf(rec, entity, override)
+      buf = await buildPaymentPlanPdf(rec, entity, override, req.user?.name)
     } catch (e: any) {
       throw bad(e?.message || 'Could not generate payment plan PDF')
     }
@@ -427,7 +420,7 @@ export default async function (app: FastifyInstance) {
     const { entity, id } = parseEntityAndId(req)
     const rec = loadAuthorizedRecord(req, entity, id)
     const override = parseQueryThemeOverride(req.query)
-    const buf = runThemeCheck(() => buildCatalogDeckPptx(entity, rec, override))
+    const buf = runThemeCheck(() => buildCatalogDeckPptx(entity, rec, override, req.user?.name))
     const fname = `${safeFileSlug(rec.title || rec.name || rec.unit_no)}-swk-deck.pptx`
     reply
       .header('content-type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation')
@@ -441,8 +434,7 @@ export default async function (app: FastifyInstance) {
   app.get('/api/catalog-kit/:entity/:id/social', async (req) => {
     const { entity, id } = parseEntityAndId(req)
     const rec = loadAuthorizedRecord(req, entity, id)
-    const social = sanitizeManifestUrls(buildCatalogSocialKit(entity, rec))
-    runThemeCheck(() => assertZeroShabibPublicPayload(social, `Catalog ${entity} Social Kit`))
+    const social = sanitizeManifestUrls(buildCatalogSocialKit(entity, rec, undefined, req.user?.name))
     return social
   })
 
@@ -498,7 +490,6 @@ export default async function (app: FastifyInstance) {
           description: prop.description || '',
           features: prop.amenities || prop.features || '',
         }
-        assertZeroShabibPublicPayload(draftPatch, 'Off-Plan Website Draft Listing')
         listing = updateRecord(wlDef, Number(existingListing.id), draftPatch, req.ctx)
       }
     } else {
@@ -534,7 +525,6 @@ export default async function (app: FastifyInstance) {
         description: prop.description || '',
         features: prop.amenities || prop.features || '',
       }
-      assertZeroShabibPublicPayload(wlPayload, 'Off-Plan Website Draft Listing')
       listing = createRecord(wlDef, wlPayload, req.ctx)
     }
 
@@ -559,7 +549,6 @@ export default async function (app: FastifyInstance) {
         href: promoHref,
         benefits: prop.promo_benefits || 'Direct Developer Allocation (0% Buyer Commission)\nOfficial PDF Brochure, Payment Plan & 3D Tour',
       }
-      assertZeroShabibPublicPayload(wpPayload, 'Off-Plan Website Draft Promotion')
       promotion = createRecord(wpDef, wpPayload, req.ctx)
     }
 

@@ -9,7 +9,10 @@ export const SWK_COMPANY_ADDRESS_LINE1 = '25th Floor, Al Saqr Business Tower'
 export const SWK_COMPANY_ADDRESS_LINE2 = 'Sheikh Zayed Road, Dubai, UAE'
 export const SWK_COMPANY_ADDRESS_LINE2_FULL = 'Sheikh Zayed Road, Dubai, United Arab Emirates'
 export const SWK_COMPANY_ADDRESS = `${SWK_COMPANY_ADDRESS_LINE1}, ${SWK_COMPANY_ADDRESS_LINE2}`
-export const SWK_COMPANY_PHONE = '+971 56 433 0448'
+/** The one number and name clients get. Fixed by the Owner; see client-contact.ts. */
+export const SWK_COMPANY_PHONE = '+971 55 155 4680'
+export const SWK_WHATSAPP_URL = 'https://wa.me/971551554680'
+export const SWK_CONTACT_NAME = 'Shabib Siraj'
 export const SWK_COMPANY_EMAIL = 'info@swkpropertiesuae.com'
 export const SWK_COMPANY_PRIMARY_WEBSITE = 'www.swkpropertiesuae.com'
 // Mirrors swkpropertiesuae.com (src/lib/swk.ts SITE.hours) and the attendance rules in docs/ATTENDANCE.md.
@@ -30,13 +33,6 @@ export const SWK_BRAND_COLORS = {
   rule: '#D5E3EE',
   sigRule: '#B4C0CC',
   softBg: '#F4F7FA',
-} as const
-
-/** Phone desks as published on swkpropertiesuae.com (SITE.salesPhone / SITE.phone / SITE.ukAdvisoryPhone). */
-export const SWK_DESKS = {
-  sales: { label: 'Sales Desk', scope: 'Off-plan, secondary, handover & mortgages', phone: '+971 55 155 4680', whatsapp: 'https://wa.me/971551554680' },
-  general: { label: 'General & Leasing Desk', scope: 'Rentals, landlords, management & general enquiries', phone: SWK_COMPANY_PHONE, whatsapp: 'https://wa.me/971564330448' },
-  uk: { label: 'UK & International', scope: 'UK & international buyers', phone: '+44 7704 302019', whatsapp: 'https://wa.me/447704302019' },
 } as const
 
 /** Official public profiles, as listed on swkpropertiesuae.com (SITE.socials). */
@@ -95,7 +91,8 @@ export function corporateFooterDetails(s: FooterCompany = {}) {
     address,
     addressLine1,
     addressLine2,
-    phone: (s.company_phone || '').trim() || SWK_COMPANY_PHONE,
+    contact: SWK_CONTACT_NAME as string,
+    phone: SWK_COMPANY_PHONE as string,
     email: (s.company_info_email || s.company_email || '').trim() || SWK_COMPANY_EMAIL,
     website: normalizeSwkWebsitesText(s.company_website),
     primaryWebsite,
@@ -120,7 +117,6 @@ export interface CorporatePdfFooterOptions {
     companyName?: string
     addressLine1?: string
     addressLine2?: string
-    phone?: string
     email?: string
     website?: string
     tradeLicense?: string
@@ -145,7 +141,7 @@ export function corporatePdfFooter(s: FooterCompany, opts: CorporatePdfFooterOpt
   const name = (ov.companyName ?? '').trim() || base.name
   const addr1 = (ov.addressLine1 ?? '').trim() || base.addressLine1
   const addr2 = ov.addressLine2 !== undefined ? ov.addressLine2.trim() : base.addressLine2
-  const phone = (ov.phone ?? '').trim() || base.phone
+  const phone = base.phone
   const email = (ov.email ?? '').trim() || base.email
   const website = (ov.website ?? '').trim() || base.primaryWebsite
   const tradeLicense = (ov.tradeLicense ?? '').trim() || base.tradeLicense
@@ -172,7 +168,7 @@ export function corporatePdfFooter(s: FooterCompany, opts: CorporatePdfFooterOpt
           <div style="font-size:6.3px;color:#64748B">United Arab Emirates</div>
         </div>` : '<div style="flex:1.5"></div>'}
         ${showContact ? `<div style="flex:1.15;text-align:center">
-          <div style="font-size:6.2px;font-weight:700;letter-spacing:0.9px;color:#0A192F;text-transform:uppercase;margin-bottom:1.5px">DIRECT CONTACT</div>
+          <div style="font-size:6.2px;font-weight:700;letter-spacing:0.9px;color:#0A192F;text-transform:uppercase;margin-bottom:1.5px">DIRECT CONTACT: ${esc(base.contact)}</div>
           <div style="font-size:6.5px;color:#4A5568;white-space:nowrap">${esc([phone, email].filter(Boolean).join('  |  '))}</div>
           <div style="font-size:6.5px;font-weight:700;color:#144272">${esc(website)}</div>
         </div>` : '<div style="flex:1.15"></div>'}

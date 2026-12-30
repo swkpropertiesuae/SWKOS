@@ -14,6 +14,7 @@ import { AttachmentChips } from '../components/FormAttachmentField'
 import { TaskFollowUpDrawer, followUpStageBadgeClass } from '../components/TaskFollowUpDrawer'
 import { del,get,post } from '../lib/api'
 import { useMeta } from '../lib/meta'
+import { clientSignOff } from '@shared/client-contact'
 import { EntityList,recordPath } from '../components/EntityList'
 import { EntityFormModal } from '../components/EntityForm'
 import { RecordView } from '../components/RecordView'
@@ -97,7 +98,7 @@ export function EntityRecordPage() {
   if (q.error) return <ErrorBox error={q.error} onRetry={() => void q.refetch()} />
   if (!q.data) return <Loading />
   const rec = q.data
-  const helpers = { rec, entity, userId:me?.id, toast, dlg, nav: (to: string) => nav(to), reload, can, dialog: (name: string, props?: any) => setDialog({ name, props }) }
+  const helpers = { rec, entity, userId:me?.id, userName:me?.name, toast, dlg, nav: (to: string) => nav(to), reload, can, dialog: (name: string, props?: any) => setDialog({ name, props }) }
   const acts = (ACTIONS[entity] ?? []).filter((a: ActionDef) => a.show(rec, helpers))
   const primary = acts.filter(a => !a.more), more = acts.filter(a => a.more)
   const locked = LOCKED[entity]?.(rec) || def.readonlyApi
@@ -348,7 +349,7 @@ export function EmailPdfDialog({
   const [to, setTo] = useState('')
   const [subject, setSubject] = useState(`${rec._title || rec.title || `${entity} #${rec.id}`}`)
   const [body, setBody] = useState(
-    `Dear customer,\n\nPlease find attached ${rec._title || rec.title || 'your document'}.${documentNotice(entity, rec) ? `\n\n${documentNotice(entity, rec)}` : ''}\n\nKind regards,\nSWK Properties team`,
+    `Dear customer,\n\nPlease find attached ${rec._title || rec.title || 'your document'}.${documentNotice(entity, rec) ? `\n\n${documentNotice(entity, rec)}` : ''}\n\nKind regards,\n${clientSignOff(me?.name)}`,
   )
   const [busy, setBusy] = useState(false)
   useEffect(() => { if (guess.data && !to) setTo(guess.data) }, [guess.data]) // eslint-disable-line

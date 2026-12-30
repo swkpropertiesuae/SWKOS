@@ -23,7 +23,7 @@ async function main() {
   assert.equal(files.filter(f => f.endsWith('.map')).length, 0, 'no source maps')
   const text = files.filter(f => /\.(js|css|html|json|webmanifest|txt)$/.test(f)).map(f => [path.relative(web, f), fs.readFileSync(f, 'utf8')] as const)
   const digits = (s: string) => s.replace(/\D/g, '')
-  const company = '971564330448'
+  const company = '971551554680'
   const secret = [
     ...SWK_STAFF_ACCOUNTS.map(a => a.email.toLowerCase()),
     ...SWK_TEAM_PROFILES.map((p: any) => digits(String(p.phone ?? ''))).filter(d => d.length > 8 && d !== company),

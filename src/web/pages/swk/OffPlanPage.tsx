@@ -24,6 +24,7 @@ import { Bar,Card,EmptyState,Field,ModuleHeader,Pill,ProgressRing,Reveal,Segment
 import { DEVELOPERS,UAE,communityByName,paymentPlan } from '../../swk/uae'
 import { copyText,Drawer,SearchField,SelectField,useToasts } from './kit3/parts'
 import { dubaiDay } from '@shared/dates'
+import { clientContact } from '@shared/client-contact'
 
 type Plan = { booking: number; construction: number; handover: number; post: number }
 type Project = {
@@ -31,7 +32,7 @@ type Project = {
   plan: Plan; completion: number; escrow: string; reraNo: string; oqood: boolean; avail: number; total: number; commission: number; minPaidResale: number
   blurb: string; promoBadge?: string; promoHeadline?: string; featured?: boolean; swkId: number
   lat?: number | null; lng?: number | null
-  promoterName?: string | null; promoterPhone?: string | null
+  promoterName?: string | null
   beds: number | null; areaSqft: number | null; ptype: string
   media: ProjectMediaItem[]; videoUrl?: string | null; tourUrl?: string | null; model3dUrl?: string | null; floorPlanUrl?: string | null; brochureUrl?: string | null; pptUrl?: string | null; paymentPlanPdfUrl?: string | null
 }
@@ -135,7 +136,6 @@ export default function OffPlanPage() {
         promoBadge: r.promo_badge || undefined,
         promoHeadline: r.promo_headline || undefined,
         promoterName: r.promoter_name || r._labels?.promoter_id || null,
-        promoterPhone: r.promoter_phone || null,
         featured: Boolean(r.is_exclusive || /the arts district|shahrukhz|fahid|saadiyat|palm jebel ali|creek haven|damac islands/i.test(String(r.title || ''))),
         swkId: r.id,
         lat: r.latitude != null ? Number(r.latitude) : null,
@@ -460,13 +460,14 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
   const isAuh = p.emirate === 'Abu Dhabi'
   const regFeePct = isAuh ? 2 : 4
   const regLabel = isAuh ? 'ADM' : 'DLD Oqood'
+  const contact = clientContact(useMeta().me?.name)
   const wa = [
     `*${p.project}*`, `📍 ${p.community}, ${p.emirate}`, `🏠 ${p.types.join(', ')}`, `💰 From ${aed(p.from)}`, `🗓 Handover ${p.handoverQ} · ${p.completion}% built`,
     `💳 Payment plan ${planLabel(p.plan)}`, `🏦 Escrow: ${p.escrow} · ${p.reraNo}`,
     p.videoUrl && /^https?:\/\//i.test(p.videoUrl) ? `🎬 Video: ${p.videoUrl}` : '',
     p.tourUrl && /^https?:\/\//i.test(p.tourUrl) ? `🧊 3D Tour: ${p.tourUrl}` : '',
     '', `Unit at ${aed(price)}: ${plan.rows.slice(0, 2).map(r => `${r.label} ${aed(r.amount)}`).join(' + ')}`,
-    '', 'SWK Properties · RERA ORN 51517', 'Prices & availability subject to developer confirmation.',
+    '', `${contact.name}, ${contact.phone}`, 'SWK Properties · RERA ORN 51517', 'Prices & availability subject to developer confirmation.',
   ].filter(Boolean).join('\n')
   const promoSlug = p.project.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   const promoPath = `/p/${promoSlug}`
@@ -482,13 +483,11 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
         `Unit at ${aed(price)}: ${plan.rows.slice(0, 2).map(r => `${r.label} ${aed(r.amount)}`).join(' + ')}`,
         '',
         `🌐 *Interactive Showcase, Film & 3D Floor Plans:* ${promoFullUrl}`,
-        `👤 *CRM Promoter:* ${p.promoterName}${p.promoterPhone ? ` · ${p.promoterPhone}` : ''}`,
+        `👤 ${contact.name}, ${contact.phone}`,
         'Direct VIP allocation & private tour bookings — reply now to reserve.',
       ].join('\n')
     : wa
-  const promoterWaHref = p.promoterPhone
-    ? `https://wa.me/${p.promoterPhone.replace(/[^\d]/g, '')}?text=${encodeURIComponent(waPromoter)}`
-    : `https://wa.me/?text=${encodeURIComponent(waPromoter)}`
+  const promoterWaHref = `https://wa.me/?text=${encodeURIComponent(waPromoter)}`
   return (
     <div className="flex flex-col gap-5">
       {/* Interactive Media Header (Photos / Video / 3D Tour) */}
@@ -544,7 +543,7 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
         <div className="swk-kv"><span>Units left</span><b>{p.avail} / {p.total}</b></div>
         <div className="swk-kv"><span>Oqood</span><b style={{ color: p.oqood ? SWK.oasis : SWK.dune }}>{p.oqood ? 'Available' : 'Pending'}</b></div>
         {p.promoterName && <div className="swk-kv"><span>CRM Promoter</span><b>{p.promoterName}</b></div>}
-        {p.promoterPhone && <div className="swk-kv"><span>Promoter Direct</span><b>{p.promoterPhone}</b></div>}
+        <div className="swk-kv"><span>Client contact</span><b>{contact.name}, {contact.phone}</b></div>
       </div>
 
       {p.promoterName && (
@@ -555,11 +554,6 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
             </div>
             <div className="font-display text-[17px] font-semibold text-ink mt-0.5 flex items-center gap-2 flex-wrap">
               <span>{p.promoterName}</span>
-              {p.promoterPhone && (
-                <span className="inline-flex items-center gap-1 text-[12px] font-mono font-semibold text-[#0e3a2f] bg-white/80 border border-[#e1cb99] rounded-full px-2.5 py-0.5">
-                  <Phone size={11} /> {p.promoterPhone}
-                </span>
-              )}
             </div>
             <div className="text-[11.5px] text-muted mt-0.5">Assigned inside CRM (Projects, Agents &amp; Campaigns) · Internal CRM only.</div>
           </div>

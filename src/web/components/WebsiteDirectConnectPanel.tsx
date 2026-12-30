@@ -345,7 +345,7 @@ export function WebsiteDirectConnectPanel({
               </button>
 
               <div className="mt-3 space-y-1.5 rounded-xl bg-slate-50 p-3">
-                <div className="font-semibold text-slate-700">Real-Time Public Feeds (Zero-Shabib Guarded)</div>
+                <div className="font-semibold text-slate-700">Real-Time Public Feeds</div>
                 {[
                   ['Live Listings JSON', `${origin}/api/public/website/listings`],
                   ['Live CMS & Promos JSON', `${origin}/api/public/website/cms`],

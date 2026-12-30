@@ -142,6 +142,7 @@ export function loadSettings(): Record<string, any> {
     cache = { ...SETTING_DEFAULTS }
     caches.set(currentDb(), cache)
     for (const r of q.all<{ key: string; value: string }>('SELECT key, value FROM settings')) { const val = safeJson(r.value, null); cache[r.key] = SECRET_SETTINGS.has(r.key) && typeof val === 'string' ? decryptSecret(val) : val }
+    cache.company_phone = SWK_COMPANY_PHONE // fixed for every client (shared/client-contact.ts); a saved value is ignored
     // environment overrides for SMTP so secrets can live outside the DB
     const s = config.smtp
     if (s.host && !cache.smtp_host && !inDemo()) { cache.smtp_host = s.host; cache.smtp_port = s.port; cache.smtp_user = s.user; cache.smtp_pass = s.pass; cache.smtp_from = s.from; cache.smtp_secure = s.secure }
@@ -151,7 +152,7 @@ export function loadSettings(): Record<string, any> {
 export const getSetting = <T = any>(key: string): T => loadSettings()[key] as T
 export function setSettings(patch: Record<string, any>) {
   for (const [k, v] of Object.entries(patch)) {
-    if (!(k in SETTING_DEFAULTS)) continue
+    if (!(k in SETTING_DEFAULTS) || k === 'company_phone') continue
     const stored = SECRET_SETTINGS.has(k) && typeof v === 'string' && v ? encryptSecret(v) : v
     q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, k, JSON.stringify(stored), nowIso())
   }

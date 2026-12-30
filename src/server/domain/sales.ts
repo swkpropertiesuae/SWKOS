@@ -1,3 +1,4 @@
+import { clientSignOff } from '../../shared/client-contact'
 import { q, tx } from '../db'
 import type { Hooks } from '../hooks'
 import { bad,r2,todayStr,addDays } from '../util'
@@ -211,7 +212,7 @@ export function sendQuote(quoteId: number, to: string | undefined, message: stri
   const co = getSetting<string>('company_name')
   const lines = (qt.children.lines as Rec[]).map(l => `  • ${l.description ?? ''} — ${Number(l.qty ?? 0)} × ${Number(l.rate ?? 0).toFixed(2)} ${qt.currency} = ${Number(l.amount ?? 0).toFixed(2)}`).join('\n')
   const serviceDesc = [qt._labels?.property_id, qt.mode].filter(Boolean).join(' · ') || 'Real Estate Services'
-  const body = `${message ? message + '\n\n' : ''}Dear Sir / Madam,\n\nPlease find our quotation ${qt.quote_no} (${serviceDesc}).\n\n${lines}\n\nTotal: ${Number(qt.total ?? 0).toFixed(2)} ${qt.currency} (VAT ${Number(qt.vat_total ?? 0).toFixed(2)} included)\nValid until: ${qt.valid_until ?? ''}\n\n${qt.terms ?? ''}\n\nBest regards,\n${ctx.user?.name ?? ''}\n${co}`
+  const body = `${message ? message + '\n\n' : ''}Dear Sir / Madam,\n\nPlease find our quotation ${qt.quote_no} (${serviceDesc}).\n\n${lines}\n\nTotal: ${Number(qt.total ?? 0).toFixed(2)} ${qt.currency} (VAT ${Number(qt.vat_total ?? 0).toFixed(2)} included)\nValid until: ${qt.valid_until ?? ''}\n\n${qt.terms ?? ''}\n\nBest regards,\n${clientSignOff(ctx.user?.name)}`
   const id = queueEmail({ to: addr, subject: `Quotation ${qt.quote_no} – ${co}`, body, link_entity: 'quotations', link_id: quoteId, userId: ctx.user?.id })
   if (['Draft', 'Approved'].includes(qt.status)) patchRecord(getDef('quotations'), quoteId, { status: 'Sent' }, ctx)
   notify(qt.salesperson_id, `Quotation ${qt.quote_no} sent`, addr, `/e/quotations/${quoteId}`)

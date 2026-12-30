@@ -5,7 +5,6 @@
 import fs from 'node:fs'
 import { q, tx } from '../db'
 import { dirs } from '../config'
-import { companyDetails } from '../settings'
 import { nowIso, safeJson } from '../util'
 import { removeStored } from '../integrations/storage'
 import { showDates as dmy } from '../../shared/dates'
@@ -17,7 +16,7 @@ import {
 } from '../../shared/uae-catalog/trending'
 import {
   assetsOf, buildPdfPack, ensureEcosystem, generateCorporatePoster, generateProceduralModel3d, getAsset, getEcoFor, ILLUSTRATION, isOwnPhoto,
-  loadSource, newAsset, patchAsset,
+  kindOf, loadSource, newAsset, patchAsset, pdfPackFor, posterFor,
 } from './ecosystem'
 
 type Row = Record<string, any>
@@ -136,11 +135,33 @@ export async function buildTrendingPack(p: TrendingProject, userId: number | nul
   const model = slot('model_3d', 'Simple 3D shape, not the real design')
   await make(model, () => generateProceduralModel3d(eco!, model))
   const own = normalizeMediaList(rec.media).some(m => m.kind === 'photo' && isOwnPhoto(m))
-  slot('note', 'Message to send', { prompt: trendingMessage(p, companyDetails().phone), status: 'ready' })
+  slot('note', 'Message to send', { prompt: trendingMessage(p), status: 'ready' })
   slot('note', 'Still needed before you advertise', { prompt: trendingStillNeeded(p, own), status: 'ready' })
   // last, because a ready PDF is how the list knows that the project is done
   const pdf = slot('pdf_pack', 'Project pack (PDF)', { meta: { data: TRENDING_TO } })
   await make(pdf, () => buildPdfPack(eco!, pdf))
+}
+
+// ------------------------------------------------------------------ share: everybody on the team, in their own name
+/** The project to draw. It works before the Owner has built the presentation, because everything comes from the register. */
+export function trendingEco(slug: string): { p: TrendingProject; eco: Row } | null {
+  const p = TRENDING.find(x => x.slug === slug), id = p ? recordOf(p) : 0, rec = id ? loadSource('properties', id) : null
+  if (!p || !rec) return null
+  return { p, eco: getEcoFor('properties', id) ?? { id: 0, entity: 'properties', record_id: id, title: trendingTitle(p), kind: kindOf('properties', rec), script_json: JSON.stringify(trendingScript(p)) } }
+}
+export const SHARE_POSTERS = { post: '4:5', square: '1:1', story: '9:16', wide: '16:9' } as const
+// shortcut: the last 12 files stay in memory (about 1 MB each) so a client who opens a link twice does not redraw it; store them when many links are opened each hour.
+const drawn = new Map<string, Promise<Buffer>>()
+export function trendingFile(eco: Row, file: 'pack' | keyof typeof SHARE_POSTERS, staffName: string): Promise<Buffer> {
+  const key = [eco.record_id, eco.updated_at, file, staffName].join('|')
+  let hit = drawn.get(key)
+  if (!hit) {
+    hit = file === 'pack' ? pdfPackFor(eco, staffName) : posterFor(eco, SHARE_POSTERS[file], staffName)
+    drawn.set(key, hit)
+    hit.catch(() => drawn.delete(key))
+    if (drawn.size > 12) drawn.delete(drawn.keys().next().value!)
+  }
+  return hit
 }
 
 // ------------------------------------------------------------------ the whole list
@@ -177,7 +198,7 @@ export function listTrending() {
     return {
       rank: i + 1, slug: p.slug, title: trendingTitle(p), developer: trendingDeveloper(p), place: p.area, type: p.type, sales: p.sales, homes: p.homes,
       built: p.built == null ? null : Math.round(p.built), handover: p.handover, handover_passed: Boolean(p.handover && !plannedHandover(p)),
-      price: price ? { unit: price.unit, aed: price.price } : null, source: p.src, record_id, ready: Boolean(eco && packs.has(eco)),
+      price: price ? { unit: price.unit, aed: price.price } : null, source: p.src, record_id, eco, ready: Boolean(eco && packs.has(eco)),
     }
   })
 }

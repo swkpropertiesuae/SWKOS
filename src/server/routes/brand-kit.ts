@@ -10,7 +10,7 @@ import { companyDetails, hmacWithAppSecret } from '../settings'
 import { same } from './integrations'
 import { idOf, need } from './helpers'
 import { bad, forbidden, HttpError, notFound } from '../util'
-import { isRestrictedPublicProfile } from '../../shared/zero-shabib-guard'
+import { clientContact } from '../../shared/client-contact'
 
 const LOGOS = [
   { id: 'logo', title: 'Logo, colour', use: 'On white or light paper', png: '/brand/site/swk-logo-horizontal-charcoal-4096.png', svg: '/brand/master/swk-logo-light.svg', dark: false },
@@ -21,6 +21,8 @@ const POSTS: Record<string, { title: string; aspect: PosterAspect }> = {
   portrait: { title: 'Instagram post', aspect: '4:5' }, square: { title: 'Square post', aspect: '1:1' }, story: { title: 'Story or status', aspect: '9:16' }, wide: { title: 'Wide picture', aspect: '16:9' },
 }
 const LABELS = ['For sale', 'For rent', 'Off-plan', 'New listing', 'Sold', 'Rented'] as const
+/** A card carries the person's own name; the number and the e-mail are the company's. */
+const CONTACT = clientContact()
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 export default async function (app: FastifyInstance) {
@@ -32,8 +34,8 @@ export default async function (app: FastifyInstance) {
   }
   const company = (): CardCompany => { const c = companyDetails(); return { name: c.name, address: c.address, website: c.primaryWebsite.replace(/^www\./, '') } }
   const person = (id: number): (CardPerson & { id: number }) | null => {
-    const u = q.get<any>(`SELECT u.id, u.name, u.email, u.phone, u.designation, e.phone AS emp_phone, e.designation AS emp_title FROM users u LEFT JOIN employees e ON e.user_id = u.id AND e.deleted_at IS NULL WHERE u.id = ? AND u.active = 1 AND u.deleted_at IS NULL AND u.party_id IS NULL ORDER BY e.id LIMIT 1`, id)
-    return u ? { id: Number(u.id), name: String(u.name || u.email), title: String(u.emp_title || u.designation || 'Property advisor'), phone: String(u.emp_phone || u.phone || companyDetails().phone), email: String(u.email) } : null
+    const u = q.get<any>(`SELECT u.id, u.name, u.email, u.designation, e.designation AS emp_title FROM users u LEFT JOIN employees e ON e.user_id = u.id AND e.deleted_at IS NULL WHERE u.id = ? AND u.active = 1 AND u.deleted_at IS NULL AND u.party_id IS NULL ORDER BY e.id LIMIT 1`, id)
+    return u ? { id: Number(u.id), name: String(u.name || u.email), title: String(u.emp_title || u.designation || 'Property advisor'), phone: CONTACT.phone, email: CONTACT.email } : null
   }
   /** Everybody draws their own card; the Owner, Admin and HR also those of the staff. */
   const whose = (req: any) => {
@@ -44,7 +46,7 @@ export default async function (app: FastifyInstance) {
     return p
   }
   const sign = (id: number) => hmacWithAppSecret(`card:${id}`).slice(0, 20)
-  const cardPath = (p: CardPerson & { id: number }) => (isRestrictedPublicProfile({ email: p.email, name: p.name }) ? null : `/c/${p.id}-${sign(p.id)}`)
+  const cardPath = (p: CardPerson & { id: number }) => `/c/${p.id}-${sign(p.id)}`
   const canList = (u: any) => can(u, 'properties', 'view')
 
   app.get('/api/v1/brand-kit', async req => {
@@ -76,14 +78,14 @@ export default async function (app: FastifyInstance) {
     const me = staff(req); need(req, 'properties', 'view')
     const b = z.object({ property: z.coerce.number().int().positive(), size: z.string().default('portrait'), label: z.enum(LABELS).default('New listing') }).parse(req.query)
     if (!Object.hasOwn(POSTS, b.size)) throw bad('Choose a size.')
-    const rec: any = getRecord(getDef('properties'), b.property, req.ctx, { children: false }), src: any = loadSource('properties', b.property) ?? rec, me1 = person(Number(me.id))!
+    const rec: any = getRecord(getDef('properties'), b.property, req.ctx, { children: false }), src: any = loadSource('properties', b.property) ?? rec
     const [hero] = await sourceImages('properties', src, undefined, 1)
     const png = await drawPoster({
       title: titleOf('properties', src), community: String(src._labels?.community_ref || src.community || 'Dubai'), developer: String(src._labels?.developer_ref || src.developer || ''), kind: b.label,
       priceLabel: b.label === 'Sold' || b.label === 'Rented' ? '' : fmtAedGuide(src.starting_price || src.price), paymentPlan: String(src.payment_plan_summary || '').trim(), handover: String(src.handover_quarter || src.handover || '').trim(),
       specs: [src.bedrooms ? `${src.bedrooms} BR` : '', src.area_sqft ? `${Math.round(Number(src.area_sqft)).toLocaleString('en-US')} sq ft` : ''].filter(Boolean).join(', '),
-      aspectRatio: POSTS[b.size].aspect, heroImageBuffer: hero?.buf ?? null, contact: isRestrictedPublicProfile({ email: me1.email, name: me1.name }) ? undefined : { name: me1.name, phone: me1.phone },
-    }, posterContact())
+      aspectRatio: POSTS[b.size].aspect, heroImageBuffer: hero?.buf ?? null,
+    }, posterContact(me.name))
     return reply.type('image/png').header('cache-control', 'private, max-age=60').send(png)
   })
 
@@ -91,7 +93,7 @@ export default async function (app: FastifyInstance) {
   const limit = { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }
   const open = (token: string) => {
     const m = /^(\d{1,9})-([0-9a-f]{20})$/.exec(token), p = m && same(sign(Number(m[1])), m[2]) ? person(Number(m[1])) : null
-    return p && cardPath(p) ? p : null
+    return p
   }
   app.get('/c/:token', limit, async (req, reply) => {
     const token = String((req.params as any).token), p = open(token), c = company()
@@ -99,7 +101,7 @@ export default async function (app: FastifyInstance) {
     if (!p) return reply.status(404).send(page('Card not found', '<main><h1>This card is not available</h1><p>Call the office: <a href="tel:' + esc(companyDetails().phone.replace(/[^\d+]/g, '')) + '">' + esc(companyDetails().phone) + '</a></p></main>'))
     const tel = p.phone.replace(/[^\d+]/g, ''), wa = tel.replace(/\D/g, '')
     return reply.send(page(`${p.name}, ${c.name}`, `<header><img src="/brand/swk-full-logo-light.png" alt="${esc(c.name)}" width="190"><h1>${esc(p.name)}</h1><p>${esc(p.title)}</p></header>
-<main><a class="cta" href="/c/${esc(token)}/contact.vcf">Save my number</a><div class="two"><a href="tel:${esc(tel)}">Call</a><a href="https://wa.me/${esc(wa)}">WhatsApp</a></div>
+<main><a class="cta" href="/c/${esc(token)}/contact.vcf">Save this contact</a><div class="two"><a href="tel:${esc(tel)}">Call</a><a href="https://wa.me/${esc(wa)}">WhatsApp</a></div>
 <dl><dt>Phone</dt><dd><a href="tel:${esc(tel)}">${esc(p.phone)}</a></dd><dt>Email</dt><dd><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></dd><dt>Website</dt><dd><a href="https://${esc(c.website)}">${esc(c.website)}</a></dd><dt>Office</dt><dd>${esc(c.address)}</dd></dl>
 <footer>${esc(c.name)}. RERA ORN ${esc(companyDetails().orn)}. Trade licence ${esc(companyDetails().tradeLicense)}.</footer></main>`))
   })

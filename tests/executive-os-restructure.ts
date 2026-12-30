@@ -205,14 +205,16 @@ async function run() {
     assert.equal(csMatch.statusCode, 200)
     assert.ok(csMatch.json().matches.length >= 1)
 
-    // 6. Website Studio & Public CMS — 100% ZERO-SHABIB HARD LOCK
-    const blockedUpdate = await app.inject({
+    // 6. Website Studio & Public CMS: any other number typed by staff becomes the company's
+    const otherNumber = await app.inject({
       method: 'PUT',
       url: '/api/website/site-updates',
       headers: hdr(cOwner),
-      payload: { announcement: 'Meet Shabib Siraj at SWK Properties' },
+      payload: { announcement: 'Call Shabib Siraj on 050 123 4567' },
     })
-    assert.equal(blockedUpdate.statusCode, 400, 'Website Studio MUST 400-reject any mention of Shabib Siraj')
+    assert.equal(otherNumber.statusCode, 200, otherNumber.body)
+    const cmsText = (await app.inject({ method: 'GET', url: '/api/public/website/cms' })).body
+    assert.ok(cmsText.includes('Call Shabib Siraj on +971 55 155 4680') && !cmsText.includes('050 123 4567'), 'the website shows the one number')
 
     const cleanUpdate = await app.inject({
       method: 'PUT',
@@ -224,7 +226,7 @@ async function run() {
 
     const pubCms = await app.inject({ method: 'GET', url: '/api/public/website/cms' })
     assert.equal(pubCms.statusCode, 200)
-    assert.equal(/shabib|siraj/i.test(pubCms.body), false, 'Public website CMS MUST NEVER contain Shabib/Siraj')
+    assert.doesNotMatch(pubCms.body, /447704|7704 ?302/, 'no personal number of staff on the website')
 
     // 7. Universal Empty / Custom Dropdown Editing & Empty-Search Quick-Create
     const customLead = await app.inject({

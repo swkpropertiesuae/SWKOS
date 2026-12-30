@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardScroll } from '@/components/keyboard-scroll';
 import { Button, Card, Divider, Field, Row, Segmented, Txt } from '@/components/ui';
-import { COMPANY } from '@/lib/config';
+import { useAuth } from '@/lib/auth';
+import { clientSignOff, COMPANY } from '@/lib/config';
 import { aed } from '@/lib/format';
 import { dbrPct, dubaiCashToClose, maxLtvPct, monthlyPayment, type Residency } from '@/lib/mortgage';
 import { radius, space, useTheme } from '@/lib/theme';
@@ -34,6 +35,7 @@ interface LiveRatesMobileResponse {
 }
 
 export default function Calculator() {
+  const { user } = useAuth();
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { data: liveRates } = useApi<LiveRatesMobileResponse>('/rates/live');
@@ -77,7 +79,7 @@ export default function Calculator() {
 
   const share = () => {
     const eiborLine = eibor ? `\nCBUAE 3M EIBOR: ${eibor.threeMonth.toFixed(4)}% (${eibor.asOfDate})` : '';
-    const msg = `SWK quick quote\nProperty ${aed(num(price), false)}\nLoan ${aed(r.loan, false)} (${r.ltv}% LTV)\nMonthly ≈ ${aed(r.emi, false)} at ${rate}% over ${years} yrs\nCash to close ≈ ${aed(r.cash, false)}${eiborLine}\nEstimate only — lenders confirm in writing.`;
+    const msg = `SWK quick quote\nProperty ${aed(num(price), false)}\nLoan ${aed(r.loan, false)} (${r.ltv}% LTV)\nMonthly ≈ ${aed(r.emi, false)} at ${rate}% over ${years} yrs\nCash to close ≈ ${aed(r.cash, false)}${eiborLine}\nEstimate only — lenders confirm in writing.\n${clientSignOff(user?.name)}`;
     void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(msg)}`).catch(() => {});
   };
 

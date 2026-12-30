@@ -44,7 +44,6 @@ export interface DocumentLetterheadOverrides {
   addressLine1?: string
   addressLine2?: string
   website?: string
-  phone?: string
   email?: string
   tradeLicense?: string
   orn?: string
@@ -124,7 +123,7 @@ export function mergeDocCustomization(
   const letterhead: DocumentLetterheadOverrides = {}
   if (raw.letterhead && typeof raw.letterhead === 'object') {
     for (const k of [
-      'companyName', 'addressLine1', 'addressLine2', 'website', 'phone',
+      'companyName', 'addressLine1', 'addressLine2', 'website',
       'email', 'tradeLicense', 'orn', 'footerNote',
     ] as const) {
       if (typeof (raw.letterhead as any)[k] === 'string') {

@@ -7,7 +7,7 @@
  *   and Project Ecosystems directly to `website_listings` and push live to `swkpropertiesuae.com` in one click.
  * - A published record stays in step: syncWebsite() runs every five minutes, takes over what changed on the record and
  *   sends it. What somebody typed in Website Studio is kept until that same detail changes on the record.
- * - Strictly enforces `assertZeroShabibPublicPayload` on every published record.
+ * - What goes out carries only the company's contact (shared/client-contact.ts).
  */
 import { q, tx } from '../db'
 import { audit, can, createRecord, getDef, getRecord, patchRecord, SYSTEM_CTX, type Ctx, type SessionUser } from '../engine'
@@ -16,7 +16,6 @@ import { isAdminSwkUser, isOwnerSwkUser } from '../staff-access'
 import { coverPhotoUrl, normalizeMediaList } from '../../shared/media'
 import { WEBSITE_TYPES, WEBSITE_URL } from '../../shared/entities/website'
 import { SWK_TEAM_PROFILES } from '../team-profiles'
-import { assertZeroShabibPublicPayload, isRestrictedPublicProfile } from '../../shared/zero-shabib-guard'
 import { deployWebsite, hideWebsiteListing, lastWebsiteDeploy, websiteBlockedReason, websiteChanged, websiteDeployConfig, websitePlace } from '../website'
 import { assetsOf, getEcoFor } from './ecosystem'
 import { assertNoWebsiteHold } from './bayut-sync'
@@ -150,7 +149,7 @@ function resolvePublicAdvisorSlug(user?: AccessUser, fallbackEmail?: string | nu
     String(user?.email || '').trim().toLowerCase(),
   ].filter(Boolean)
   for (const em of candidates) {
-    const match = SWK_TEAM_PROFILES.find(p => p.onWebsite && !isRestrictedPublicProfile(p) && p.email?.toLowerCase() === em)
+    const match = SWK_TEAM_PROFILES.find(p => p.onWebsite && p.email?.toLowerCase() === em)
     if (match) return match.slug
   }
   return 'mohammad-haseeb'
@@ -363,7 +362,6 @@ export function saveWebsiteListing(entity: 'properties' | 'units', recordId: num
       facts,
     },
   }
-  assertZeroShabibPublicPayload(row, 'Direct Website Listing Sync')
   const saved = existing ? patchRecord(getDef('website_listings'), existing.id, row, SYSTEM_CTX) : createRecord(getDef('website_listings'), row, SYSTEM_CTX)
   return { saved, created: !existing, withdrawn }
 }

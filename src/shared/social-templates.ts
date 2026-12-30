@@ -1,5 +1,5 @@
-import { SWK_COMPANY_EMAIL, SWK_COMPANY_NAME, SWK_COMPANY_PHONE, SWK_RERA_ORN } from './corporate-footer'
-import { assertZeroShabibPublicPayload } from './zero-shabib-guard'
+import { SWK_COMPANY_EMAIL, SWK_COMPANY_NAME, SWK_RERA_ORN } from './corporate-footer'
+import { clientContact, ourContactOnly } from './client-contact'
 
 export type SocialPlatformKey =
   | 'whatsapp'
@@ -44,6 +44,8 @@ export interface SocialKitInput {
   highlights?: string[]
   isOffPlan?: boolean
   shareUrl?: string
+  /** The member of staff who shares it; empty = the Owner. */
+  staffName?: string | null
 }
 
 export interface SocialKitBundle {
@@ -59,13 +61,14 @@ const cleanTag = (s: string) => s.replace(/[^A-Za-z0-9]/g, '')
 
 export function generateSocialMediaKit(input: SocialKitInput): SocialKitBundle {
   const emirate = input.emirate || 'Dubai'
+  const contact = clientContact(input.staffName), who = `${contact.name}, ${contact.phone}`
   const emirateAr = emirate === 'Abu Dhabi' ? 'أبوظبي' : 'دبي'
   const url = input.shareUrl || 'https://www.swkpropertiesuae.com'
   const permitNoticeEn = emirate === 'Abu Dhabi'
     ? 'Verify Abu Dhabi ADM / DMT advertising permit & Madmoun details before paid ad publishing.'
     : 'Verify RERA Trakheesi advertising permit & Madmoun QR before paid ad publishing.'
-  const footerEn = `${SWK_COMPANY_NAME} · RERA ORN ${SWK_RERA_ORN} · ${SWK_COMPANY_PHONE} · ${url}\n(${permitNoticeEn})`
-  const footerAr = `شركة SWK للعقارات ذ.م.م · ترخيص ريرا ${SWK_RERA_ORN} · ${SWK_COMPANY_PHONE} · ${url}`
+  const footerEn = `${SWK_COMPANY_NAME} · RERA ORN ${SWK_RERA_ORN} · ${who} · ${url}\n(${permitNoticeEn})`
+  const footerAr = `شركة SWK للعقارات ذ.م.م · ترخيص ريرا ${SWK_RERA_ORN} · ${who} · ${url}`
 
   const priceLineEn = input.priceLabel ? `Starting from ${input.priceLabel}` : 'Direct Developer Allocation'
   const priceLineAr = input.priceLabel ? `الأسعار تبدأ من ${input.priceLabel}` : 'تخصيص مباشر من المطور'
@@ -202,7 +205,7 @@ export function generateSocialMediaKit(input: SocialKitInput): SocialKitBundle {
           `✔ Amenities: ${amenitiesEn}`,
           ``,
           `Download the full SWK Investor Pack (Brochure PDF + Payment Plan + PPTX Presentation + 3D Floor Plan) today.`,
-          `Contact SWK Properties Advisory Desk: ${footerEn}`,
+          `Contact: ${footerEn}`,
         ].join('\n'),
         hashtags: baseHashtags.slice(0, 5),
         cta: 'Click Learn More to download the official PDF Brochure & Payment Plan.',
@@ -240,7 +243,7 @@ export function generateSocialMediaKit(input: SocialKitInput): SocialKitBundle {
           `SWK Properties Advisory Desk has compiled the full investment dossier — including our branded PDF brochure, milestone cashflow schedule, 3D tour, and downloadable executive PPTX presentation.`,
           ``,
           `Request the dossier via direct message or visit ${url}`,
-          `${SWK_COMPANY_NAME} | RERA ORN ${SWK_RERA_ORN} | ${SWK_COMPANY_EMAIL}`,
+          `${who} | ${SWK_COMPANY_NAME} | RERA ORN ${SWK_RERA_ORN} | ${SWK_COMPANY_EMAIL}`,
           baseHashtags.slice(0, 5).join(' '),
         ].join('\n'),
         hashtags: baseHashtags.slice(0, 5),
@@ -383,10 +386,10 @@ export function generateSocialMediaKit(input: SocialKitInput): SocialKitBundle {
           `3. Executive Presentation Deck (PowerPoint .PPTX)`,
           `4. Interactive 3D Masterplan & Floor Plan Tour`,
           ``,
-          `Reply to this email or call our Advisory Desk directly on ${SWK_COMPANY_PHONE} to arrange a private presentation or secure priority allocation.`,
+          `Reply to this email or call ${contact.name} on ${contact.phone} to arrange a private presentation or secure priority allocation.`,
           ``,
           `Warm regards,`,
-          `Private Client Advisory Desk`,
+          contact.name,
           `${footerEn}`,
         ].filter(Boolean).join('\n'),
         hashtags: [],
@@ -401,7 +404,7 @@ export function generateSocialMediaKit(input: SocialKitInput): SocialKitBundle {
           `• ${priceLineAr}`,
           `• ${planAr}`,
           `مرفق لكم الكتيب الرسمي PDF، جدول الدفعات التفصيلي، والعرض التقديمي للمستثمرين PPTX.`,
-          `تواصلوا معنا مباشرة على ${SWK_COMPANY_PHONE} لحجز استشارة خاصة أو زيارة ميدانية.`,
+          `تواصلوا معنا مباشرة: ${who} لحجز استشارة خاصة أو زيارة ميدانية.`,
           `مع أطيب التحيات،`,
           footerAr,
         ].join('\n'),
@@ -419,6 +422,5 @@ export function generateSocialMediaKit(input: SocialKitInput): SocialKitBundle {
     targetUrl: url,
     platforms,
   }
-  assertZeroShabibPublicPayload(bundle, `Social Media Kit (${input.title})`)
-  return bundle
+  return ourContactOnly(bundle)
 }

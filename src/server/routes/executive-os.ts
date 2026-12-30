@@ -38,7 +38,7 @@ import {
   PIPELINE_STAGE_MAP,
   resolveStage12Code,
 } from '../../shared/swk-pipeline'
-import { assertZeroShabibPublicPayload } from '../../shared/zero-shabib-guard'
+import { ourContactOnly } from '../../shared/client-contact'
 import { ownerDecisionCounts } from '../domain/owner-approvals'
 import { assertSafeHttpUrl, body, escapeLike, idOf, need } from './helpers'
 import { hydrateRecordAttachments, hydrateTasksWithFollowUps } from './task-followups'
@@ -74,9 +74,6 @@ function sanitizeMasterPayload(def: ReturnType<typeof getDef>, raw: unknown): Re
   }
   if (!Object.keys(clean).length) {
     throw bad('Payload contains no editable fields for this master entity.')
-  }
-  if (PUBLIC_MASTER_ENTITIES.has(def.key)) {
-    try { assertZeroShabibPublicPayload(clean, def.key) } catch (e: any) { throw bad(e?.message || 'Blocked by public privacy lock.') }
   }
   return clean
 }
@@ -1329,7 +1326,7 @@ export default async function (app: FastifyInstance) {
   })
 
   // =========================================================================
-  // 7. WEBSITE & SOCIAL MEDIA CAMPAIGNS (ZERO-SHABIB HARD-LOCKED)
+  // 7. WEBSITE & SOCIAL MEDIA CAMPAIGNS
   // =========================================================================
   app.get('/api/website/social-campaigns', async (req) => {
     if (!canAccessSwkAdminLogic(req.user)) throw forbidden('Website & Social Studio is restricted to Owner, Admin, and Manager.')
@@ -1338,8 +1335,7 @@ export default async function (app: FastifyInstance) {
 
   app.post('/api/website/social-campaigns', async (req, reply) => {
     if (!canAccessSwkAdminLogic(req.user)) throw forbidden('Website & Social Studio access required.')
-    const b = body<Record<string, any>>(req)
-    try { assertZeroShabibPublicPayload(b, 'Social Campaign') } catch (e: any) { throw bad(e?.message || 'Blocked by public website privacy lock.') }
+    const b = ourContactOnly({ ...body<Record<string, any>>(req) })
     if (!b.title?.trim() || !b.caption?.trim()) throw bad('title and caption are required')
     const targetUrl = b.target_url ? assertSafeHttpUrl(b.target_url, 'target_url') : 'https://www.swkpropertiesuae.com'
     const ts = nowIso()

@@ -4,6 +4,7 @@ import { corporateFooterDetails } from '@shared/corporate-footer'
 import { Modal } from '../../ui/kit'
 import { SwkLogo } from '../SwkBrand'
 import { useMeta } from '../../lib/meta'
+import { clientSignOff } from '@shared/client-contact'
 import { useToast } from '../../lib/toast'
 import { printRoot } from '../../lib/printRoot'
 import { cls, fmtDate } from '../../lib/format'
@@ -66,13 +67,13 @@ const loadVis = (): Vis => {
 const csvCell = (v: string | number) => { const s = String(v ?? ''); const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe }
 export const studioCsv = (headers: string[], rows: Array<Array<string | number>>) => [headers, ...rows].map(r => r.map(csvCell).join(',')).join('\n')
 
-export function studioWhatsappText(d: { title: string; ref: string; metrics: StudioMetricItem[]; summary: string }) {
-  return [`*${d.title}*`, d.ref && `Ref: ${d.ref}`, ...d.metrics.map(m => `• ${m.label}: ${m.value}`), d.summary, '— SWK Properties LLC'].filter(Boolean).join('\n')
+export function studioWhatsappText(d: { title: string; ref: string; metrics: StudioMetricItem[]; summary: string }, staffName?: string) {
+  return [`*${d.title}*`, d.ref && `Ref: ${d.ref}`, ...d.metrics.map(m => `• ${m.label}: ${m.value}`), d.summary, clientSignOff(staffName)].filter(Boolean).join('\n')
 }
 
 export function DocumentPreviewStudio({ open, onClose, document: doc }: { open: boolean; onClose: () => void; document: StudioDocumentPayload | null }) {
   const toast = useToast()
-  const { meta } = useMeta()
+  const { meta, me } = useMeta()
   const co = corporateFooterDetails(meta?.settings ?? {})
   const [tab, setTab] = useState<'show' | 'edit' | 'sections'>('show')
   const [vis, setVis] = useState<Vis>(loadVis)
@@ -113,7 +114,7 @@ export function DocumentPreviewStudio({ open, onClose, document: doc }: { open: 
     setTimeout(() => URL.revokeObjectURL(url), 2000)
   }
   const copyWhatsapp = async () => {
-    try { await navigator.clipboard.writeText(studioWhatsappText({ title: f.title, ref: f.ref, metrics, summary: f.summary })); toast.ok('WhatsApp summary copied') }
+    try { await navigator.clipboard.writeText(studioWhatsappText({ title: f.title, ref: f.ref, metrics, summary: f.summary }, me?.name)); toast.ok('WhatsApp summary copied') }
     catch { toast.error('Could not copy. Your browser blocked the clipboard.') }
   }
 

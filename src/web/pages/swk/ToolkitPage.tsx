@@ -14,6 +14,9 @@ import {
   COMMUNITIES, RERA_BANDS, RENT_INDEX, UAE, commissionWaterfall, costToClose, leaseCosts, mortgagePlan, paymentPlan, reraIncrease, visaEligibility, yieldCalc, type Residency,
 } from '../../swk/uae'
 import { BRAND } from '@/lib/brand'
+import { useMeta } from '../../lib/meta'
+import { clientContact } from '@shared/client-contact'
+import { SWK_COMPANY_EMAIL, SWK_COMPANY_PHONE } from '@shared/corporate-footer'
 import { deliverBlob } from '../../lib/previewGate'
 
 type ToolKey =
@@ -204,11 +207,10 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
   // 11) Public QR Generator state
   const [qrMode, setQrMode] = useState<QrMode>('listing')
   const [qrUrl, setQrUrl] = useState('https://swkpropertiesuae.com/properties')
-  const [qrWaPhone, setQrWaPhone] = useState('+971501000001')
+  const qrWaPhone = SWK_COMPANY_PHONE
   const [qrWaText, setQrWaText] = useState('Hello SWK Properties, I would like to book a viewing.')
-  const [qrVcName, setQrVcName] = useState('SWK Properties Advisor')
-  const [qrVcPhone, setQrVcPhone] = useState('+97143304899')
-  const [qrVcEmail, setQrVcEmail] = useState('info@swkpropertiesuae.com')
+  const [qrVcName, setQrVcName] = useState(clientContact(useMeta().me?.name).name)
+  const qrVcPhone = SWK_COMPANY_PHONE, qrVcEmail = SWK_COMPANY_EMAIL
   const [qrVcTitle, setQrVcTitle] = useState('Senior Property Consultant')
   const [qrCustom, setQrCustom] = useState('https://www.swk.properties')
   const [qrCaption, setQrCaption] = useState('Scan to view SWK Properties')
@@ -1132,7 +1134,7 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
                   <label className="swk-field">
                     <span className="swk-field-label">WhatsApp Number (with country code)</span>
                     <span className="swk-field-box">
-                      <input type="text" value={qrWaPhone} onChange={e => setQrWaPhone(e.target.value)} placeholder="+971501000001" />
+                      <input type="text" value={qrWaPhone} disabled />
                     </span>
                   </label>
                   <label className="swk-field">
@@ -1156,11 +1158,11 @@ export default function ToolkitPage({ embedded = false }: { embedded?: boolean }
                   </label>
                   <label className="swk-field">
                     <span className="swk-field-label">Phone</span>
-                    <span className="swk-field-box"><input type="text" value={qrVcPhone} onChange={e => setQrVcPhone(e.target.value)} /></span>
+                    <span className="swk-field-box"><input type="text" value={qrVcPhone} disabled /></span>
                   </label>
                   <label className="swk-field">
                     <span className="swk-field-label">Email</span>
-                    <span className="swk-field-box"><input type="email" value={qrVcEmail} onChange={e => setQrVcEmail(e.target.value)} /></span>
+                    <span className="swk-field-box"><input type="email" value={qrVcEmail} disabled /></span>
                   </label>
                 </div>
               )}

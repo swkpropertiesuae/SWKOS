@@ -121,7 +121,7 @@ async function cardBack(p: CardPerson, c: CardCompany) {
   box(ctx, qx - 48, qy - 48, size + 96, size + 96, 36, '#FFFFFF')
   await qr(ctx, vcard(p, c), qx, qy, size)
   ctx.textAlign = 'center'
-  line(ctx, 'Scan to save my number', qx + size / 2, qy + size + 128, size + 160, 40, s => sans(s, 500), INK)
+  line(ctx, 'Scan to save the contact', qx + size / 2, qy + size + 128, size + 160, 40, s => sans(s, 500), INK)
   ctx.textAlign = 'left'
   line(ctx, licence, 132, CARD_H - 112, 1000, 34, s => sans(s, 500), INK)
   return canvas.toBuffer('image/png')
@@ -148,7 +148,7 @@ async function cardPhone(p: CardPerson, c: CardCompany) {
   box(ctx, qx + 16, qy + 16, size + 32, size + 32, 28, '#FFFFFF')
   await qr(ctx, vcard(p, c), qx + 32, qy + 32, size)
   ctx.fillStyle = INK; ctx.font = serif(52)
-  ;['Scan to save', 'my number'].forEach((t, i) => ctx.fillText(t, 590, qy + 190 + i * 62))
+  ;['Scan to save', 'the contact'].forEach((t, i) => ctx.fillText(t, 590, qy + 190 + i * 62))
   line(ctx, 'Point your phone camera at it', 590, qy + 310, W - 590 - 60, 28, s => sans(s, 500), MUTED)
   line(ctx, licence, 88, H - 74, W - 176, 26, s => sans(s, 500), MUTED)
   return canvas.toBuffer('image/png')
@@ -222,7 +222,6 @@ export interface PosterOptions {
   tagline?: string
   aspectRatio?: PosterAspect
   heroImageBuffer?: Buffer | null
-  contact?: { name: string; phone: string }
   /** Used in place of price, payment plan, handover and size. */
   facts?: [string, string][]
   /** Small print above the contact bar, for example where the prices come from. */
@@ -235,7 +234,7 @@ export interface PosterOptions {
 const SIZES: Record<PosterAspect, [number, number]> = { '1:1': [1080, 1080], '4:5': [1080, 1350], '9:16': [1080, 1920], '16:9': [1920, 1080] }
 
 /** Photo above, white panel below: logo on a white tab at the top corner, then name, place, price and facts. */
-export async function drawPoster(o: PosterOptions, contactDefault: { phone: string; website: string }): Promise<Buffer> {
+export async function drawPoster(o: PosterOptions, by: { name: string; phone: string; website: string }): Promise<Buffer> {
   const aspect: PosterAspect = o.aspectRatio && SIZES[o.aspectRatio] ? o.aspectRatio : '4:5'
   const [W, H] = SIZES[aspect], { canvas, ctx } = sheet(W, H, '#FFFFFF')
   const wide = aspect === '16:9'
@@ -307,15 +306,15 @@ export async function drawPoster(o: PosterOptions, contactDefault: { phone: stri
     lines.forEach((t, i) => ctx.fillText(t, x, H - barH - 16 - (lines.length - 1 - i) * 24))
   }
   ctx.fillStyle = SKY; ctx.fillRect(bx, H - barH, W - bx, barH)
-  const who = o.contact ? `${o.contact.name}  ${o.contact.phone}` : contactDefault.phone
+  const who = `${by.name}  ${by.phone}`
   const mid = H - barH / 2
   if (wide) {
     line(ctx, who, x, mid - 6, max, 30, s => sans(s, 700), INK)
-    line(ctx, `${contactDefault.website}    RERA ORN ${SWK_RERA_ORN}`, x, mid + 32, max, 22, s => sans(s, 500), INK)
+    line(ctx, `${by.website}    RERA ORN ${SWK_RERA_ORN}`, x, mid + 32, max, 22, s => sans(s, 500), INK)
   } else {
     line(ctx, who, x, mid + 11, max * 0.56, 32, s => sans(s, 700), INK)
     ctx.textAlign = 'right'
-    line(ctx, `${contactDefault.website}   ORN ${SWK_RERA_ORN}`, right, mid + 10, max * 0.42, 24, s => sans(s, 500), INK)
+    line(ctx, `${by.website}   ORN ${SWK_RERA_ORN}`, right, mid + 10, max * 0.42, 24, s => sans(s, 500), INK)
     ctx.textAlign = 'left'
   }
   return o.jpeg ? canvas.toBuffer('image/jpeg', 86) : canvas.toBuffer('image/png')
@@ -337,7 +336,7 @@ export interface PackOptions {
   points?: string[]
   sources?: string[]
 }
-export interface PackCompany { name: string; address: string; phone: string; email: string; website: string }
+export interface PackCompany { name: string; contact: string; address: string; phone: string; email: string; website: string }
 
 /** The PDF a client gets for one project: A4 on its side, white and sky blue, real text that can be copied. */
 export async function drawPack(o: PackOptions, c: PackCompany): Promise<Buffer> {
@@ -355,7 +354,7 @@ export async function drawPack(o: PackOptions, c: PackCompany): Promise<Buffer> 
   const foot = (ctx: SKRSContext2D) => {
     pageNo++
     ctx.fillStyle = LINE; ctx.fillRect(M, H - 42, W - M * 2, 0.8)
-    line(ctx, `${c.name}    ${c.phone}    ${c.website}    RERA ORN ${SWK_RERA_ORN}`, M, H - 24, W - M * 2 - 40, 9, s => sans(s, 500), MUTED)
+    line(ctx, `${c.name}    ${c.contact}, ${c.phone}    ${c.website}    RERA ORN ${SWK_RERA_ORN}`, M, H - 24, W - M * 2 - 40, 9, s => sans(s, 500), MUTED)
     ctx.textAlign = 'right'; line(ctx, String(pageNo + 1), W - M, H - 24, 30, 9, s => sans(s, 600), MUTED); ctx.textAlign = 'left'
   }
   const heading = async (ctx: SKRSContext2D, text: string) => {
@@ -393,7 +392,7 @@ export async function drawPack(o: PackOptions, c: PackCompany): Promise<Buffer> 
       y += 34
     }
     box(ctx, 0, H - 56, px, 56, 0, SKY)
-    line(ctx, c.phone, M, H - 30, px - M - 32, 13, s => sans(s, 700), INK)
+    line(ctx, `${c.contact}  ${c.phone}`, M, H - 30, px - M - 32, 13, s => sans(s, 700), INK)
     line(ctx, `${c.website}    RERA ORN ${SWK_RERA_ORN}`, M, H - 14, px - M - 32, 9, s => sans(s, 500), INK)
   })
 
@@ -469,9 +468,9 @@ export async function drawPack(o: PackOptions, c: PackCompany): Promise<Buffer> 
     await logo(ctx, 'colour', M, 60, 230)
     line(ctx, 'Talk to us about this project', M, 256, 560, 30, serif, INK)
     line(ctx, "We confirm today's price, the payment plan and the available units with the developer.", M, 284, 620, 13, s => sans(s, 500), INK)
-    box(ctx, M, 316, W - M * 2, 132, 16, '#FFFFFF')
-    let y = 346
-    for (const [k, v] of [['Phone', c.phone], ['Email', c.email], ['Website', c.website], ['Office', c.address]]) {
+    box(ctx, M, 306, W - M * 2, 152, 16, '#FFFFFF')
+    let y = 334
+    for (const [k, v] of [['Contact', c.contact], ['Phone', c.phone], ['Email', c.email], ['Website', c.website], ['Office', c.address]]) {
       line(ctx, k, M + 24, y, 80, 11, s => sans(s, 500), MUTED); line(ctx, v, M + 110, y, W - M * 2 - 140, 12, s => sans(s, 650), INK); y += 26
     }
     ctx.font = sans(8.5, 500); ctx.fillStyle = INK

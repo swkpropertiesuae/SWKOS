@@ -9,7 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowDown, ArrowUp, Box, CheckCircle2, Clapperboard, Copy, Download, Eye, FileText, Film, FolderPlus,
-  ImageIcon, KeyRound, Layers, Link2, Loader2, Mic, Music, Pencil, Plus, Rocket, RotateCcw, Save,
+  ImageIcon, KeyRound, Layers, Link2, Loader2, Mic, Music, Pencil, Plus, Rocket, RotateCcw, Save, Send,
   Settings2, Share2, ShieldCheck, Sparkles, Trash2, Upload, UserPlus, Users, Wand2, X,
 } from 'lucide-react'
 import { del, get, patch, post, put, upload } from '../lib/api'
@@ -45,6 +45,16 @@ type Eco = {
 
 const busy = (s: string) => s === 'running' || s === 'queued'
 const errText = (e: any) => String(e?.message || e || 'Something went wrong')
+
+/** For everybody on the team: the trending projects, ready to send to a client. */
+export function ShareProjects() {
+  return (
+    <div className="space-y-5">
+      <ModuleHeader title="Share projects" icon={<Send size={20} />} subtitle="Pick a project and send it to your client. Your name is on it, with the company number." />
+      <TrendingProjects />
+    </div>
+  )
+}
 
 // ───────────────────────── List Page ─────────────────────────
 export function EcosystemList() {
