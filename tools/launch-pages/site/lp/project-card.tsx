@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, Link2 } from "lucide-react";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { usePrefs } from "@/lib/prefs";
-import type { Card } from "./types";
+import { NO_PIC, type Card } from "./types";
 
 export const cardHref = (c: Pick<Card, "slug" | "live">) => (c.live ? `/./new/?p=${c.slug}` : `/./${c.slug}/`);
 
@@ -21,7 +21,7 @@ export function ProjectCard({ c, by, copy }: { c: Card; by?: string; copy?: bool
     <SpotlightCard className="h-full">
       <Link href={cardHref(c)} className="group flex h-full flex-col">
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#e4ecf3]">
-          <img src={c.image} alt={c.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+          <img src={c.image} alt={c.title} loading="lazy" onError={(e) => { if (!e.currentTarget.src.endsWith(NO_PIC)) e.currentTarget.src = NO_PIC; }} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
           {c.note ? <span className="absolute right-3 bottom-3 left-3 w-fit rounded-full bg-[#0e1925]/84 px-3 py-1 text-[11px] text-white backdrop-blur-md">{c.note}</span> : null}
           <div className="absolute top-3.5 left-3.5 flex items-center gap-1.5">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0e1925]/84 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.15em] text-white backdrop-blur-md">

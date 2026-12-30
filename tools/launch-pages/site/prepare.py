@@ -40,4 +40,4 @@ paths=sorted({l.split('/')[2] for l in open(B+'app-files.txt').read().split('\n'
 R=[r for p in paths for r in (f'/{p} https://www.swkpropertiesuae.com/{p} 302',f'/{p}/* https://www.swkpropertiesuae.com/{p}/:splat 302')]+[f'/{p} https://www.swkpropertiesuae.com/{p} 302' for p in ('feed.xml','llms.txt')]
 open(D+'_redirects','w').write('\n'.join(R)+'\n')
 for f in ('_worker.js','_routes.json'): shutil.copy(H+f,D+f)
-shutil.copy(H+'../_headers',D+'_headers'); print('ready',len(R),'redirects')
+shutil.copy(H+'../_headers',D+'_headers'); shutil.copy(H+'no-picture.webp',B+'public/no-picture.webp'); print('ready',len(R),'redirects')

@@ -272,8 +272,8 @@ export function ProjectView({ p, related }: { p: Project; related: Card[] }) {
 
       <section className="mx-auto max-w-[1260px] px-4 pb-12 sm:px-8">
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-7">{p.film ? <BlurReveal><Film p={p} /></BlurReveal> : <BlurReveal><img src={p.pics[1]?.[1] ?? p.pics[0]?.[1]} alt="" className="aspect-[16/10] w-full rounded-2xl object-cover" /></BlurReveal>}</div>
-          <div className="lg:col-span-5">
+          {p.film || p.pics[1] ? <div className="lg:col-span-7">{p.film ? <BlurReveal><Film p={p} /></BlurReveal> : <BlurReveal><img src={p.pics[1][1]} alt="" className="aspect-[16/10] w-full rounded-2xl object-cover" /></BlurReveal>}</div> : null}
+          <div className={p.film || p.pics[1] ? "lg:col-span-5" : "lg:col-span-12"}>
             <div className={`${CARD} space-y-5 p-6 sm:p-8`}>
               <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#546272]">KEY PARTICULARS</p>
               <dl className="divide-y divide-black/[0.08] text-sm">

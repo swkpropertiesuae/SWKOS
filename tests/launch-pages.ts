@@ -11,7 +11,7 @@ process.env.DEMO_ENABLED = 'false'; process.env.STARTER_DATA = 'false'; process.
 
 const { syncSchema } = await import('../src/server/schema')
 const { seedReference } = await import('../src/server/seed')
-const { ensureDirs } = await import('../src/server/config')
+const { dirs, ensureDirs } = await import('../src/server/config')
 const { q } = await import('../src/server/db')
 const { runUaeCatalogMigrationAndSeed } = await import('../src/server/domain/uae-catalog-sync')
 const { seedTrendingProjects } = await import('../src/server/domain/trending')
@@ -84,6 +84,10 @@ assert.equal(list.statusCode, 200); assert.equal(list.json().items.length, 1)
 const photo = await app.inject({ method: 'GET', url: `/api/public/offplan/${edited}/photo/0` })
 assert.equal(photo.statusCode, 200); assert.equal(photo.rawPayload.subarray(8, 12).toString(), 'WEBP')
 for (const url of [`/api/public/offplan/${edited}/photo/9`, `/api/public/offplan/${asked}/photo/0`, `/api/public/offplan/x/photo/0`]) assert.equal((await app.inject({ method: 'GET', url })).statusCode, 404, url)
+// phones send photos without their type: the photo shows, any other file does not
+const stored = (name: string, data: string | Buffer) => { fs.writeFileSync(path.join(dirs.uploads, name), data); return `/api/files/${q.insert(`INSERT INTO attachments (file_name, stored_name, mime, link_entity, link_id, created_at, updated_at) VALUES (?, ?, 'application/octet-stream', 'properties', ?, ?, ?)`, name, name, edited, ts, ts)}/download` }
+q.run(`UPDATE properties SET media = ? WHERE id = ?`, JSON.stringify([stored('phone.webp', fs.readFileSync('public/media/communities/jvc.webp')), stored('notes.pdf', '%PDF-1.4 private')].map((url, i) => ({ id: `p${i}`, kind: 'photo', url, order: i }))), edited)
+assert.deepEqual(await Promise.all([0, 1].map(async n => (await app.inject({ method: 'GET', url: `/api/public/offplan/${edited}/photo/${n}` })).statusCode)), [200, 404])
 await app.close()
 console.log(`launch-pages: ${LAUNCH_PAGES.length} projects — ok`)
 process.exit(0)

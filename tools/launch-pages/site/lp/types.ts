@@ -9,10 +9,12 @@ export type Project = {
   pics: [string, string][]; note: string; illus: boolean; plans: { name: string; sqft: number | null; img: string }[]; drive: { n: string; m: number; k: number }[]; geo: [number, number] | null; geoOwn: boolean;
   film: string | null; reel: string | null; secs: number; map: [string, string] | null; files: { url: string; name: string; text: string; size: string; thumb: string }[]; notes: string[]; related: string[]; custom?: boolean;
 };
+/** Shown when staff added a project without a photo, or a photo cannot be opened. */
+export const NO_PIC = "/no-picture.webp";
 export type Card = Pick<Project, "slug" | "name" | "title" | "dev" | "devSlug" | "logo" | "area" | "kind" | "things" | "price" | "priceText" | "priceKind" | "planLine" | "handfact" | "sales" | "built" | "illus"> & { image: string; iso: string; film: boolean; live?: boolean; say: string; note: string };
 export const toCard = (p: Project): Card => ({
   slug: p.slug, name: p.name, title: p.title, dev: p.dev, devSlug: p.devSlug, logo: p.logo, area: p.area, kind: p.kind, things: p.things, price: p.price, priceText: p.priceText, priceKind: p.priceKind,
-  planLine: p.planLine, handfact: p.handfact, sales: p.sales, built: p.built, illus: p.illus, image: p.pics[0]?.[0] ?? "", iso: p.hand?.iso ?? "9999", film: !!p.film, note: p.note === "Developer’s image" ? "" : p.note, say: p.say || p.intro,
+  planLine: p.planLine, handfact: p.handfact, sales: p.sales, built: p.built, illus: p.illus, image: p.pics[0]?.[0] ?? NO_PIC, iso: p.hand?.iso ?? "9999", film: !!p.film, note: p.note === "Developer’s image" ? "" : p.note, say: p.say || p.intro,
 });
 export const aed = (n: number) => `AED ${Math.round(n).toLocaleString("en-US")}`;
 export const WHO = "Shabib Siraj";

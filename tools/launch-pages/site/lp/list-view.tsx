@@ -53,7 +53,7 @@ export function ListView({ cards, logos, areas }: { cards: Card[]; logos: { slug
         eyebrow={`OFF-PLAN LAUNCHES · ${all.length} PROJECTS IN DUBAI`}
         title="New projects"
         italic="rising now"
-        lead="The off-plan projects buyers in Dubai are choosing now. Every one has a film, floor plans in 3D, a payment plan, a brochure and a presentation."
+        lead="The off-plan projects buyers in Dubai are choosing now, with films, floor plans in 3D, payment plans, brochures and presentations."
         breadcrumb={[{ label: "Home", href: "/" }, { label: "Off-Plan Launches" }]}
         actions={<><BracketLink href="#projects" variant="light" size="md">See All Projects</BracketLink><BracketLink href="/calculators" variant="light" size="md">Payment Plan Calculator</BracketLink></>}
       />

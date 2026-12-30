@@ -115,7 +115,8 @@ export async function loadSourceImage(
       if (!att?.stored_name || !att.link_entity || !PUBLIC_MEDIA_ENTITIES.has(String(att.link_entity))) return null
       if (opts?.entity && String(att.link_entity) !== String(opts.entity)) return null
       if (opts?.entityId !== undefined && opts?.entityId !== null && Number(att.link_id) !== Number(opts.entityId)) return null
-      if (att.mime && !/^image\//i.test(String(att.mime))) return null
+      // phones often send a photo without its type; loadImage below opens pictures only
+      if (att.mime && !/^(image\/|application\/octet-stream$)/i.test(String(att.mime))) return null
       if (!isSafeLocalUploadPath(att.stored_name)) return null
       const stream = await openStored(att.stored_name)
       if (!stream) return null
