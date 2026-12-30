@@ -23,6 +23,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Users,
+  WifiOff,
   X,
 } from 'lucide-react'
 import { canAccessFieldLiveMap } from '@shared/access'
@@ -36,6 +37,7 @@ import { ErrorBox, Loading, useDialogs } from '../../ui/kit'
 import { LiveMap, type LiveMapCircle, type LiveMapMarker, type LiveMapPolyline } from '../../components/LiveMap'
 import { fmtIsoStamp } from '../../lib/format'
 import { momentOf } from '@shared/dates'
+import { quietPhone } from '@shared/live-location'
 
 interface LiveAgentPin {
   user_id: number
@@ -64,6 +66,7 @@ interface LiveAgentPin {
   duty_date: string | null
   sos_triggered: number | boolean | null
   sos_reason: string | null
+  app_build?: number | null
   property_id?: number | null
   viewing_id?: number | null
   property_title?: string | null
@@ -160,6 +163,12 @@ export default function FieldLiveMapPage() {
   const [streamStatus, setStreamStatus] = useState<'connecting' | 'live' | 'reconnecting'>('connecting')
   const [searchQ, setSearchQ] = useState('')
   const [fitTick, setFitTick] = useState(0)
+  /** A phone that goes quiet sends no event, so the page looks at the clock itself. */
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(t)
+  }, [])
   /** Where the map opens: on the staff who are out, not on the city centre. It then stays put while they move. */
   const [home, setHome] = useState<{ center: [number, number]; zoom: number } | null>(null)
 
@@ -730,14 +739,16 @@ export default function FieldLiveMapPage() {
         if (!matchesQ(agent.user_name, agent.community, agent.assigned_location, agent.purpose, agent.session_no)) continue
         const isSos = agent.session_status === 'SOS Emergency Active' || Boolean(agent.sos_triggered)
         const isFlagged = Boolean(agent.is_flagged)
+        const quiet = quietPhone(agent.updated_at, agent.app_build, now)
         out.push({
           id: `agent-${agent.user_id}`,
           lat: agent.lat,
           lng: agent.lng,
           kind: isSos ? 'sos' : isFlagged ? 'flagged' : 'agent',
           badge: initialsOf(agent.user_name || 'Agent'),
+          color: quiet && !isSos && !isFlagged ? '#64748b' : undefined,
           label: `${agent.user_name} · ${agent.community || agent.assigned_location || 'Dubai'}`,
-          sublabel: `${agent.purpose || 'Field Duty'} · ${fmtDubaiTime(agent.updated_at)}`,
+          sublabel: `${agent.purpose || 'Field Duty'} · ${quiet ? `sent nothing for ${quiet.since}, last place at ` : ''}${fmtDubaiTime(agent.updated_at)}`,
           selected: agent.user_id === selectedUserId,
           onClick: () => selectAgent(agent),
         })
@@ -745,7 +756,7 @@ export default function FieldLiveMapPage() {
     }
 
     return out
-  }, [layers, overview, agents, selectedUserId, matchesQ, selectAgent])
+  }, [layers, overview, agents, selectedUserId, matchesQ, selectAgent, now])
 
   const polylines = useMemo<LiveMapPolyline[]>(() => {
     const out: LiveMapPolyline[] = []
@@ -813,6 +824,8 @@ export default function FieldLiveMapPage() {
 
   const sosCount = agents.filter(a => a.session_status === 'SOS Emergency Active' || a.sos_triggered).length
   const flaggedCount = agents.filter(a => Boolean(a.is_flagged)).length
+  const quietCount = agents.filter(a => quietPhone(a.updated_at, a.app_build, now)).length
+  const selectedQuiet = selectedAgent ? quietPhone(selectedAgent.updated_at, selectedAgent.app_build, now) : null
   const fieldOpsCount =
     (overview?.viewings?.length ?? 0) +
     (overview?.property_visits?.length ?? 0) +
@@ -918,6 +931,11 @@ export default function FieldLiveMapPage() {
                     <AlertTriangle size={13} /> {flaggedCount} Flagged
                   </span>
                 )}
+                {quietCount > 0 && (
+                  <span className="text-amber-700 dark:text-amber-300 font-semibold flex items-center gap-1">
+                    <WifiOff size={13} /> {quietCount} not sending
+                  </span>
+                )}
               </div>
               {activeTrail && (
                 <div className="flex items-center gap-2 text-[#047857] dark:text-[#34d399] font-semibold">
@@ -961,7 +979,7 @@ export default function FieldLiveMapPage() {
                     </Pill>
                   </div>
                   <div className="text-xs text-muted mt-0.5">
-                    {selectedAgent.emp_no || 'Staff'} · {selectedAgent.designation || selectedAgent.user_email} · {selectedAgent.session_no || 'Field Session'}
+                    {selectedAgent.emp_no || 'Staff'} · {selectedAgent.designation || selectedAgent.user_email} · {selectedAgent.session_no || 'Field Session'} · {selectedAgent.app_build ? `App build ${selectedAgent.app_build}` : 'No app build seen'}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1000,6 +1018,13 @@ export default function FieldLiveMapPage() {
                 <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 flex items-center gap-2 font-medium">
                   <AlertTriangle size={15} className="text-rose-600 shrink-0" />
                   <span>Warning: {selectedAgent.flag_reason || 'Anomaly flagged for review'}</span>
+                </div>
+              )}
+
+              {selectedQuiet && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200 flex items-start gap-2 font-medium">
+                  <WifiOff size={15} className="shrink-0 mt-px" />
+                  <span>This phone sent nothing for {selectedQuiet.since}. The map shows the last place. {selectedQuiet.why}</span>
                 </div>
               )}
 
@@ -1136,6 +1161,7 @@ export default function FieldLiveMapPage() {
                 {agents.map(agent => {
                   const isSos = agent.session_status === 'SOS Emergency Active' || Boolean(agent.sos_triggered)
                   const isSel = agent.user_id === selectedUserId
+                  const quiet = quietPhone(agent.updated_at, agent.app_build, now)
                   return (
                     <button
                       key={agent.user_id}
@@ -1151,15 +1177,20 @@ export default function FieldLiveMapPage() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-sm text-ink truncate">{agent.user_name}</span>
-                        <Pill tone={isSos ? 'dune' : agent.is_flagged ? 'champ' : 'oasis'}>
-                          {isSos ? 'SOS' : agent.is_flagged ? 'FLAGGED' : 'ON DUTY'}
+                        <Pill tone={isSos ? 'dune' : agent.is_flagged ? 'champ' : quiet ? 'grey' : 'oasis'}>
+                          {isSos ? 'SOS' : agent.is_flagged ? 'FLAGGED' : quiet ? 'NOT SENDING' : 'ON DUTY'}
                         </Pill>
                       </div>
                       <div className="text-xs text-muted mt-1 truncate">
                         {[agent.purpose, agent.community || agent.assigned_location].filter(Boolean).join(' · ') || 'Dubai Field Duty'}
                       </div>
+                      {quiet && (
+                        <div className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                          <WifiOff size={12} className="shrink-0" /> Sent nothing for {quiet.since}
+                        </div>
+                      )}
                       <div className="mt-2 flex items-center justify-between text-[11px] text-muted">
-                        <span>±{Math.round(agent.accuracy_m ?? 0)}m · {agent.battery_pct !== null && agent.battery_pct !== undefined ? `${agent.battery_pct}% bat` : 'bat n/a'}</span>
+                        <span>±{Math.round(agent.accuracy_m ?? 0)}m · {agent.battery_pct !== null && agent.battery_pct !== undefined ? `${agent.battery_pct}% bat` : 'bat n/a'} · {agent.app_build ? `build ${agent.app_build}` : 'no app build'}</span>
                         <span>{fmtDubaiTime(agent.updated_at)}</span>
                       </div>
                     </button>

@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { phoneKey, proof } from './_checkin'
+import { quietPhone } from '../src/shared/live-location'
 
 const tmp = process.env.DATA_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'swk-field-live-'))
 Object.assign(process.env, { DATA_DIR: tmp, DEMO_ENABLED: 'false', TRUST_PROXY: 'true', APP_SECRET: process.env.APP_SECRET || 'test-field-live-secret-0123456789-abcdef' })
@@ -100,6 +101,22 @@ async function main() {
     pin = await onMap('talha')
     assert.deepEqual([pin.lat, pin.purpose, String(pin.field_session_id)], [25.2, 'Field duty', duty], 'a point sent for the old visit belongs to what runs now')
     console.log('  ✓ a visit shows on the map and is told to the Owner and the Admin; after it live location goes on')
+
+    // ------------------------------------------------ a phone that went quiet
+    assert.equal((await onMap('talha')).app_build, null, 'no build seen yet')
+    phone.talha['x-swk-build'] = '59'
+    await act('talha', { action: 'waypoint', visitId: duty, lat: 25.2, lng: 55.28, accuracyM: 9 })
+    assert.equal((await onMap('talha')).app_build, 59, 'the map says which app build the phone runs')
+    phone.talha['x-swk-build'] = '62'
+    await act('talha', { action: 'waypoint', visitId: duty, lat: 25.2, lng: 55.28, accuracyM: 9 })
+    await call('GET', '/api/field-gps/my-session', web.talha)
+    pin = await onMap('talha'); assert.equal(pin.app_build, 62, 'an update shows at once, and a browser does not hide it')
+    phone.talha['x-swk-build'] = 'x'; await list(phone.talha); assert.equal((await onMap('talha')).app_build, 62, 'nonsense is not kept')
+    const now = Date.parse(pin.updated_at), later = (min: number, build: number | null) => quietPhone(pin.updated_at, build, now + min * 60_000)
+    assert.equal(later(0, 62), null); assert.equal(later(14, 59), null, 'a short stop is normal')
+    assert.equal(later(15, 62)?.since, '15 min'); assert.equal(later(95, 62)?.since, '1 h 35 min'); assert.equal(later(120, 62)?.since, '2 h')
+    assert.match(later(95, 59)!.why, /build 59.*only while.*Site visits/); assert.match(later(95, 60)!.why, /not moved/); assert.match(later(95, null)!.why, /browser or an iPhone/)
+    console.log('  ✓ the map knows the app build and when a phone went quiet')
 
     // ------------------------------------------------ the website
     r = await call('POST', '/api/field-gps/sessions/start', web.talha, { purpose: 'Snagging', community: 'Al Barsha' })
