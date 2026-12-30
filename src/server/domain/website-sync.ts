@@ -316,7 +316,7 @@ function websiteFacts(entity: 'properties' | 'units', recordId: number, dld: Rec
     description: String(project.description || '').trim() || `${title}, ${community}. Ask SWK Properties for viewings and details.`,
     features: [...new Set([...listOf(project.features), ...listOf(project.amenities)])].join('\n'),
     media,
-    place: websitePlace(rec.latitude || project.latitude, rec.longitude || project.longitude, slugify(community)),
+    place: { ...websitePlace(rec.latitude || project.latitude, rec.longitude || project.longitude, slugify(community)), emirate: project.emirate || 'Dubai' },
     permit: { permitNumber, permitExpiry },
     // Not for advertising any more, for a reason the website has no word for.
     withdrawn: ['Withdrawn', 'Blocked', 'Under Maintenance'].includes(rec.status) ? String(rec.status) : rec.active === false || rec.active === 0 ? 'inactive' : '',

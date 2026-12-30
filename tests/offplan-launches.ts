@@ -22,7 +22,7 @@ const { ensureOffPlanLaunches, planOption } = await import('../src/server/domain
 ensureDirs(); syncSchema(); seedReference()
 
 // catalogue: every launch has a cover that exists on disk
-assert.ok(OFFPLAN_LAUNCHES.length >= 50)
+assert.ok(OFFPLAN_LAUNCHES.length >= 40)
 for (const l of OFFPLAN_LAUNCHES) {
   for (const img of [l.cover, ...l.images]) assert.ok(fs.existsSync(path.join('public', img)), `missing ${img}`)
 }
@@ -44,25 +44,23 @@ const media = normalizeMediaList(spectre.media)
 assert.ok(media.filter(m => m.kind === 'photo').length >= 5)
 assert.ok(rows.every(r => !r.syndicate_bayut), 'launches stay off the portals until a permit is added')
 
-// flagship UAE launches include Shahrukhz by Danube and Abu Dhabi off-plan launches
+// the launches include Shahrukhz by Danube
 const shahrukhz = rows.find(r => r.title === 'Shahrukhz by Danube')
 assert.ok(shahrukhz, 'Shahrukhz by Danube launch added')
 assert.equal(shahrukhz.project_name, 'Shahrukhz')
 assert.ok(normalizeMediaList(shahrukhz.media)[0].url.startsWith('/media/launches/shahrukhz'))
-const auhLaunch = rows.find(r => r.emirate === 'Abu Dhabi')
-assert.ok(auhLaunch, 'Abu Dhabi off-plan launches included')
 
 // enrichment fills only empty fields and replaces only the untouched area-photo placeholder
-const oak = rows.find(r => String(r.title).startsWith('Oakmont Park Estates'))
-assert.ok(oak)
-const oakLaunch = OFFPLAN_LAUNCHES.find(l => l.name === oak.title)!
-q.run(`UPDATE properties SET price = NULL, media = ?, title = 'Oakmont (staff renamed)' WHERE id = ?`, JSON.stringify([{ id: `launch-${oakLaunch.slug}-area`, kind: 'photo', url: '/media/communities/jvc.webp', order: 0 }]), oak.id)
-q.run(`DELETE FROM settings WHERE key LIKE ?`, `offplan-launch-enrich:${oakLaunch.key}:%`)
+const tilal = rows.find(r => r.title === 'Tilal Binghatti by Binghatti')
+assert.ok(tilal)
+const tilalLaunch = OFFPLAN_LAUNCHES.find(l => l.name === tilal.title)!
+q.run(`UPDATE properties SET price = NULL, media = ?, title = 'Tilal (staff renamed)' WHERE id = ?`, JSON.stringify([{ id: `launch-${tilalLaunch.slug}-area`, kind: 'photo', url: '/media/communities/jvc.webp', order: 0 }]), tilal.id)
+q.run(`DELETE FROM settings WHERE key LIKE ?`, `offplan-launch-enrich:${tilalLaunch.key}:%`)
 assert.equal(ensureOffPlanLaunches().enriched, 1)
-const oak2 = findOne('properties', 'id = ?', oak.id)!
-assert.equal(Number(oak2.price), oakLaunch.fromPrice)
-assert.equal(oak2.title, 'Oakmont (staff renamed)')
-assert.ok(normalizeMediaList(oak2.media)[0].url.startsWith('/media/launches/oakmont'))
+const tilal2 = findOne('properties', 'id = ?', tilal.id)!
+assert.equal(Number(tilal2.price), tilalLaunch.fromPrice)
+assert.equal(tilal2.title, 'Tilal (staff renamed)')
+assert.ok(normalizeMediaList(tilal2.media)[0].url.startsWith('/media/launches/tilal-binghatti'))
 
 // second run adds nothing; a deleted launch is not added back
 assert.equal(ensureOffPlanLaunches().added, 0)

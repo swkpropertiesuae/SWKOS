@@ -141,22 +141,21 @@ try {
   assert.ok(pulseAreas.length >= 155, `Market pulse expected >= 155 areas, got ${pulseAreas.length}`)
   console.log(`uae-projects-catalog Task 2 checks: OK (${dubaiDevs.length} Dubai + ${adDevs.length} Abu Dhabi devs, ${dubaiComms.length} Dubai + ${adComms.length} Abu Dhabi communities)`)
 
-  // --- Task 3: 400+ UAE Projects & 250+ Active Off-Plan Launches (<Project> by <Developer>) ---
+  // --- Task 3: ready projects, and only the off-plan projects that have a page on projects.swk.properties (<Project> by <Developer>) ---
   const { UAE_PROJECTS, UAE_OFFPLAN_PROJECTS, UAE_READY_PROJECTS, UAE_CATALOG_STATS } = await import('../src/shared/uae-catalog/index')
   const { OFFPLAN_LAUNCHES } = await import('../src/shared/offplan-launches')
 
-  assert.ok(UAE_PROJECTS.length >= 400, `Expected >= 400 UAE projects, got ${UAE_PROJECTS.length}`)
-  assert.ok(UAE_OFFPLAN_PROJECTS.length >= 250, `Expected >= 250 active unhanded-over off-plan projects, got ${UAE_OFFPLAN_PROJECTS.length}`)
+  const { LAUNCH_PAGES } = await import('../src/shared/uae-catalog/launch-pages')
+  const { TRENDING } = await import('../src/shared/uae-catalog/trending')
+  const withPage = new Set(['the-arts-district-by-binghatti', ...TRENDING.map(p => p.cat).filter(Boolean)])
+  assert.deepEqual(new Set(UAE_OFFPLAN_PROJECTS.map((p: any) => p.slug)), withPage, 'off-plan projects in the catalogue are the ones with a page')
+  assert.ok(withPage.size <= LAUNCH_PAGES.length)
   const dxbOff = UAE_OFFPLAN_PROJECTS.filter((p: any) => p.emirate === 'Dubai')
   const auhOff = UAE_OFFPLAN_PROJECTS.filter((p: any) => p.emirate === 'Abu Dhabi')
-  assert.ok(dxbOff.length >= 180, `Expected >= 180 Dubai active off-plan projects, got ${dxbOff.length}`)
-  assert.ok(auhOff.length >= 60, `Expected >= 60 Abu Dhabi active off-plan projects, got ${auhOff.length}`)
   assert.ok(UAE_READY_PROJECTS.length >= 100, `Expected >= 100 flagship ready projects, got ${UAE_READY_PROJECTS.length}`)
 
-  // Every developer in UAE_DEVELOPERS must have >= 2 projects
   const devCodeMap = new Map(UAE_DEVELOPERS.map((d: any) => [d.code, d]))
   const commCodeMap = new Map(UAE_COMMUNITIES.map((c: any) => [c.code, c]))
-  const countByDev = new Map<string, number>()
   const seenSlugs = new Set<string>()
   for (const p of UAE_PROJECTS) {
     assert.ok(!seenSlugs.has(p.slug), `Duplicate project slug: ${p.slug}`)
@@ -172,11 +171,6 @@ try {
     if (p.isOffPlan) {
       assert.ok(p.handoverDate >= '2026-12-01', `Off-plan project ${p.title} has already-handed-over date ${p.handoverDate}`)
     }
-    countByDev.set(p.developerCode, (countByDev.get(p.developerCode) || 0) + 1)
-  }
-  for (const d of UAE_DEVELOPERS) {
-    const n = countByDev.get(d.code) || 0
-    assert.ok(n >= 2, `Developer ${d.name} (${d.code}) has only ${n} projects (expected >= 2)`)
   }
 
   // Flagship example required by user: "Shahrukhz by Danube"
@@ -264,7 +258,7 @@ try {
   // --- Task 5: PDF Brochures, PDF Payment Plans, Pure-TS PPTX Decks, 8-Platform Social & Safe Website Promote ---
   const { ourContactOnly } = await import('../src/shared/client-contact')
   const onlyOurContact = (v: unknown, label: string) => assert.deepEqual(ourContactOnly(v), v, `${label}: another phone number or e-mail is in it`)
-  const auhProjRow = q.get<any>(`SELECT * FROM properties WHERE emirate = 'Abu Dhabi' AND is_off_plan = 1 AND deleted_at IS NULL LIMIT 1`)
+  const auhProjRow = q.get<any>(`SELECT * FROM properties WHERE emirate = 'Abu Dhabi' AND deleted_at IS NULL LIMIT 1`)
   const danubeDevRow = q.get<any>(`SELECT * FROM developers WHERE code = 'DANUBE' AND deleted_at IS NULL`)
   const saadCommRow = q.get<any>(`SELECT * FROM communities WHERE code = 'SAAD' AND deleted_at IS NULL`)
   assert.ok(auhProjRow && danubeDevRow && saadCommRow, 'Seeded AUH project, Danube dev, and Saadiyat community must exist')

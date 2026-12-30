@@ -25,6 +25,8 @@ import { DEVELOPERS,UAE,communityByName,paymentPlan } from '../../swk/uae'
 import { copyText,Drawer,SearchField,SelectField,useToasts } from './kit3/parts'
 import { dubaiDay } from '@shared/dates'
 import { clientContact } from '@shared/client-contact'
+import { LAUNCH_BY_URL, LAUNCH_SITE, projectPageUrl } from '@shared/uae-catalog/launch-pages'
+import { WebsiteDirectPublishButton } from '../../components/WebsiteDirectPublishButton'
 
 type Plan = { booking: number; construction: number; handover: number; post: number }
 type Project = {
@@ -32,7 +34,7 @@ type Project = {
   plan: Plan; completion: number; escrow: string; reraNo: string; oqood: boolean; avail: number; total: number; commission: number; minPaidResale: number
   blurb: string; promoBadge?: string; promoHeadline?: string; featured?: boolean; swkId: number
   lat?: number | null; lng?: number | null
-  promoterName?: string | null
+  promoterName?: string | null; page_url?: string | null; availKnown: boolean
   beds: number | null; areaSqft: number | null; ptype: string
   media: ProjectMediaItem[]; videoUrl?: string | null; tourUrl?: string | null; model3dUrl?: string | null; floorPlanUrl?: string | null; brochureUrl?: string | null; pptUrl?: string | null; paymentPlanPdfUrl?: string | null
 }
@@ -42,7 +44,9 @@ const q2date = (q: string) => { const [qq, y] = q.split(' '); const m = (Number(
 const img = (p: string) => (p.startsWith('/') ? p : `/media/properties/${p}.webp`)
 const P = (b: number, c: number, h: number, po = 0): Plan => ({ booking: b, construction: c, handover: h, post: po })
 
-const devLogo = (name: string) => DEVELOPERS.find(d => d.name.toLowerCase() === name.toLowerCase() || name.toLowerCase().includes(d.name.split(' ')[0].toLowerCase()))?.logo
+// the name without the words that half of the companies share: "Al Habtoor Real Estate" is not "Aldar Real Estate"
+const bareName = (n: string) => n.toLowerCase().replace(/\b(real estate|propert(y|ies)|develop(er|ers|ment|ments)|realty|holding|group|l\.?l\.?c)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim()
+const devLogo = (name: string) => DEVELOPERS.find(d => bareName(d.name) === bareName(name))?.logo
 const communityImg = (name: string) => communityByName(name)?.image
 
 function planFromString(s?: string): Plan {
@@ -69,6 +73,13 @@ function planFromRecord(r: { payment_plan?: string; payment_plan_summary?: strin
   return planFromString(r.payment_plan)
 }
 const isPost = (p: Project) => p.plan.post > 0
+/** The advertised plan of a project that has its own page. */
+function planFromPage(url: unknown): Plan | null {
+  const steps = LAUNCH_BY_URL.get(String(url ?? ''))?.plan
+  if (!steps?.length) return null
+  const of = (k: string) => steps.filter(s => s[2] === k).reduce((n, s) => n + s[0], 0)
+  return P(of('book'), of('mid'), of('hand'), of('after'))
+}
 const planLabel = (p: Plan) => p.post ? `${p.booking + p.construction}/${p.handover ? `${p.handover}/` : ''}${p.post} post-handover` : `${p.booking + p.construction}/${p.handover}`
 
 function countdown(to: Date, now: Date) {
@@ -77,10 +88,18 @@ function countdown(to: Date, now: Date) {
   return { days: d, text: d === 0 ? 'Handover due' : `${y ? `${y}y ` : ''}${m}m to handover` }
 }
 
+/** The server sends 200 rows at a time, and there are more projects than that. */
+async function allProperties() {
+  const page = (n: number) => get<{ rows: any[]; total: number }>('/api/e/properties', { pageSize: 200, page: n, sort: 'id', dir: 'desc' })
+  const first = await page(1)
+  const rest = await Promise.all(Array.from({ length: Math.ceil(first.total / 200) - 1 }, (_, i) => page(i + 2)))
+  return { rows: [first, ...rest].flatMap(r => r.rows) }
+}
+
 export default function OffPlanPage() {
   const { can } = useMeta()
   const qc = useQueryClient()
-  const props = useQuery({ queryKey: ['swk-op', 'properties'], queryFn: () => get<{ rows: any[] }>('/api/e/properties', { pageSize: 2000 }) })
+  const props = useQuery({ queryKey: ['swk-op', 'properties'], queryFn: allProperties })
   const unitsQ = useQuery({ queryKey: ['swk-op', 'units'], queryFn: () => get<{ rows: any[] }>('/api/e/units', { pageSize: 500 }) })
   const devsQ = useQuery({ queryKey: ['swk-op', 'developers'], queryFn: () => get<{ rows: any[] }>('/api/e/developers', { pageSize: 200 }) })
   const toasts = useToasts()
@@ -107,7 +126,8 @@ export default function OffPlanPage() {
       const avail = Number(r.available_units) || (pUnits.length ? availUnits : (r.status === 'Sold' ? 0 : 1))
       const devName = r._labels?.developer_ref || devById.get(Number(r.developer_ref)) || (isNaN(Number(r.developer_id)) && r.developer_id ? r.developer_id : devById.get(Number(r.developer_id))) || 'Developer'
       const yearsLeft = Math.max(0, year - curYear)
-      const completion = yearsLeft === 0 ? 90 : yearsLeft === 1 ? 65 : yearsLeft === 2 ? 35 : 15
+      const page = LAUNCH_BY_URL.get(String(r.project_page_url ?? ''))
+      const completion = page ? Math.round(page.built ?? 0) : yearsLeft === 0 ? 90 : yearsLeft === 1 ? 65 : yearsLeft === 2 ? 35 : 15
       const media = normalizeMediaList(r.media)
       const firstMedia = coverPhotoUrl(media)
 
@@ -123,13 +143,13 @@ export default function OffPlanPage() {
         types: r.unit_mix ? [String(r.unit_mix)] : pUnits.length ? [...new Set(pUnits.map((u: any) => u.unit_no || (u.bedrooms ? `${u.bedrooms} BR` : u.unit_type)))].slice(0, 4) as string[] : [r.bedrooms ? `${r.bedrooms} BR ${r.property_type ?? ''}`.trim() : r.property_type ?? 'Unit'],
         handoverQ: hq,
         handover: /^Q[1-4]\s+\d{4}$/.test(hq) ? q2date(hq) : (hd && !isNaN(hd.getTime()) ? hd : new Date(year, 11, 28)),
-        plan: planFromRecord(r),
+        plan: planFromPage(r.project_page_url) ?? planFromRecord(r),
         completion,
         escrow: emirate === 'Abu Dhabi' ? 'Abu Dhabi DMT / ADM Project Escrow' : 'DLD Registered Project Escrow',
         reraNo: r.rera_permit_no || (emirate === 'Abu Dhabi' ? 'ADM Registered Project' : 'DLD Registered Project'),
         oqood: Boolean(r.rera_permit_no || r.title_deed_no || r.is_off_plan),
-        avail,
-        total: totalUnits,
+        avail, availKnown: Number(r.available_units) > 0 || pUnits.length > 0,
+        total: totalUnits, page_url: r.project_page_url || null,
         commission: Number(r.roi_percent) > 0 && Number(r.roi_percent) <= 10 ? Number(r.roi_percent) : 5,
         minPaidResale: 40,
         blurb: r.description || `${r.property_type || 'Residential'} off-plan launch in ${c?.name ?? r.community_id ?? emirate}.`,
@@ -214,6 +234,7 @@ export default function OffPlanPage() {
         subtitle="New launches in Dubai and Abu Dhabi with brochure, payment plan, slides and videos."
         actions={<>
           {all.length > 0 && <Pill tone="oasis">{all.length} active ({dubaiCount} DXB · {auhCount} AUH)</Pill>}
+          <a href={LAUNCH_SITE} target="_blank" rel="noopener noreferrer" className="swk-btn swk-btn-ghost no-underline"><ExternalLink size={15} /> Projects website</a>
           <Link to="/e/developers" className="swk-btn swk-btn-ghost"><Building size={15} /> Developers</Link>
           {can('properties', 'create') && (
             <button type="button" onClick={() => setLaunchOpen(true)} className="swk-btn swk-btn-primary">
@@ -229,7 +250,7 @@ export default function OffPlanPage() {
         <StatTile label="Active off-plan launches" value={all.length} icon={<Building size={16} />} hint={`${new Set(all.map(p => p.developer)).size} UAE developers`} tone="navy" />
         <StatTile label="Avg entry price" value={avgEntry} format={v => aed(v, { compact: true })} icon={<HandCoins size={16} />} hint={`${dubaiCount} Dubai · ${auhCount} Abu Dhabi`} />
         <StatTile label="Post-handover plans" value={all.filter(isPost).length} icon={<CalendarClock size={16} />} hint="1% monthly & post-handover" />
-        <StatTile label="Units available" value={all.reduce((s, p) => s + p.avail, 0)} icon={<Landmark size={16} />} hint="Direct developer allocations" tone="champ" />
+        <StatTile label="Units available" value={all.reduce((s, p) => s + (p.availKnown ? p.avail : 0), 0)} icon={<Landmark size={16} />} hint="Direct developer allocations" tone="champ" />
       </Reveal>
 
       {all.length > 0 && (
@@ -428,8 +449,9 @@ function ProjectCard({ p, i, now, onOpen }: { p: Project; i: number; now: Date; 
         </div>
         <PlanBar plan={p.plan} />
         <div>
-          <div className="flex justify-between text-[12px] mb-1"><span className="text-muted">Availability</span><span className="font-semibold text-ink tabular-nums">{num(p.avail)} / {num(p.total)} units</span></div>
-          <Bar value={p.avail} max={p.total} color={p.avail / p.total < 0.15 ? SWK.dune : SWK.champ} delay={.1} />
+          {!p.availKnown && <div className="flex justify-between text-[12px]"><span className="text-muted">Units available</span><span className="font-semibold text-ink">Ask the developer</span></div>}
+          {p.availKnown && <><div className="flex justify-between text-[12px] mb-1"><span className="text-muted">Availability</span><span className="font-semibold text-ink tabular-nums">{num(p.avail)} / {num(p.total)} units</span></div>
+          <Bar value={p.avail} max={p.total} color={p.avail / p.total < 0.15 ? SWK.dune : SWK.champ} delay={.1} /></>}
         </div>
         <div className="mt-auto flex items-center justify-between gap-2 pt-1">
           <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: SWK.navy }}><CalendarClock size={14} /> {p.handoverQ} · {cd.text}</span>
@@ -460,10 +482,11 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
   const isAuh = p.emirate === 'Abu Dhabi'
   const regFeePct = isAuh ? 2 : 4
   const regLabel = isAuh ? 'ADM' : 'DLD Oqood'
-  const contact = clientContact(useMeta().me?.name)
+  const me = useMeta().me?.name, contact = clientContact(me)
+  const pageUrl = projectPageUrl({ id: p.swkId, project_page_url: p.page_url }, me)
   const wa = [
     `*${p.project}*`, `📍 ${p.community}, ${p.emirate}`, `🏠 ${p.types.join(', ')}`, `💰 From ${aed(p.from)}`, `🗓 Handover ${p.handoverQ} · ${p.completion}% built`,
-    `💳 Payment plan ${planLabel(p.plan)}`, `🏦 Escrow: ${p.escrow} · ${p.reraNo}`,
+    `💳 Payment plan ${planLabel(p.plan)}`, `🌐 Film, 3D floor plans and brochure: ${pageUrl}`, `🏦 Escrow: ${p.escrow} · ${p.reraNo}`,
     p.videoUrl && /^https?:\/\//i.test(p.videoUrl) ? `🎬 Video: ${p.videoUrl}` : '',
     p.tourUrl && /^https?:\/\//i.test(p.tourUrl) ? `🧊 3D Tour: ${p.tourUrl}` : '',
     '', `Unit at ${aed(price)}: ${plan.rows.slice(0, 2).map(r => `${r.label} ${aed(r.amount)}`).join(' + ')}`,
@@ -490,6 +513,17 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
   const promoterWaHref = `https://wa.me/?text=${encodeURIComponent(waPromoter)}`
   return (
     <div className="flex flex-col gap-5">
+      <section aria-label="Client page" className="rounded-2xl p-4 flex flex-wrap items-center gap-3" style={{ background: '#e6f4fd', border: '1px solid #b9dcf3' }}>
+        <div className="min-w-[200px] flex-1">
+          <div className="font-display text-[16px] font-semibold text-ink">Client page</div>
+          <p className="m-0 text-[12.5px] text-ink">Film, 3D floor plans, payment plan and brochure. The copied link shows your name.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <a className="swk-btn swk-btn-primary !h-10 no-underline" href={pageUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} /> Open page</a>
+          <button type="button" className="swk-btn swk-btn-ghost !h-10" onClick={async () => { if (await copyText(pageUrl)) onToast('Client link copied with your name') }}><Copy size={15} /> Copy link</button>
+        </div>
+        <div className="w-full"><WebsiteDirectPublishButton entity="properties" recordId={p.swkId} detail /></div>
+      </section>
       {/* Interactive Media Header (Photos / Video / 3D Tour) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -540,7 +574,7 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
         <div className="swk-kv"><span>Construction</span><b>{p.completion}%</b></div>
         <div className="swk-kv"><span>RERA project</span><b>{p.reraNo}</b></div>
         <div className="swk-kv"><span>Escrow bank</span><b>{p.escrow}</b></div>
-        <div className="swk-kv"><span>Units left</span><b>{p.avail} / {p.total}</b></div>
+        <div className="swk-kv"><span>Units left</span><b>{p.availKnown ? `${p.avail} / ${p.total}` : 'Ask the developer'}</b></div>
         <div className="swk-kv"><span>Oqood</span><b style={{ color: p.oqood ? SWK.oasis : SWK.dune }}>{p.oqood ? 'Available' : 'Pending'}</b></div>
         {p.promoterName && <div className="swk-kv"><span>CRM Promoter</span><b>{p.promoterName}</b></div>}
         <div className="swk-kv"><span>Client contact</span><b>{contact.name}, {contact.phone}</b></div>

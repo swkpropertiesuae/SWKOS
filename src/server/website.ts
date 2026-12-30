@@ -614,7 +614,7 @@ export const websiteBlockedReason = (id: number) => buildWebsiteExport({ osPhoto
 
 const PHOTO_DIR = 'img/os'
 /** The website shows pictures from its own address only, so a photo from anywhere else is copied into it, at most 1600 px wide or high. */
-async function websitePhoto(source: string): Promise<Buffer | null> {
+export async function websitePhoto(source: string): Promise<Buffer | null> {
   const img = await loadSourceImage(source)
   if (!img?.width || !img.height) return null
   const scale = Math.min(1, 1600 / Math.max(img.width, img.height))

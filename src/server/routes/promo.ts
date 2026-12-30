@@ -20,6 +20,8 @@ import { bad, fromCents, HttpError, nowIso } from '../util'
 import { ingestLead } from './integrations'
 import { notify } from '../notify'
 import { normalizeMediaList } from '../../shared/media'
+import { openOffPlan, publicOffPlan, publicPhotos } from '../domain/launch-pages'
+import { websitePhoto } from '../website'
 import { UAE_PROJECTS_BY_SLUG } from '../../shared/uae-catalog/projects'
 import { clientContact, ourContactOnly } from '../../shared/client-contact'
 
@@ -208,6 +210,19 @@ export function buildPromoOgMeta(slug: string, origin: string) {
 }
 
 export default async function (app: FastifyInstance) {
+  /** projects.swk.properties reads this list, so a project that staff add in SWK OS gets its page by itself. */
+  app.get('/api/public/offplan', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (_req, reply) => {
+    reply.header('cache-control', 'public, max-age=60')
+    return publicOffPlan()
+  })
+  app.get('/api/public/offplan/:id/photo/:n', { config: { rateLimit: { max: 600, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const { id, n } = req.params as { id: string; n: string }
+    const row = /^\d{1,9}$/.test(id) ? openOffPlan(Number(id)) : undefined, photo = row && /^\d{1,2}$/.test(n) ? publicPhotos(row)[Number(n)] : undefined
+    const file = photo && await websitePhoto(photo.url)
+    if (!file) throw new HttpError(404, 'Photo not found')
+    return reply.header('content-type', 'image/webp').header('cache-control', 'public, max-age=3600').send(file)
+  })
+
   app.get('/api/public/promo/:slug', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
     reply.header('cache-control', 'no-store')
     const hit = resolvePromoProjectBySlug(String((req.params as any).slug || ''))

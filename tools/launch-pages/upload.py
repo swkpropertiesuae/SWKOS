@@ -2,7 +2,7 @@
 import base64,json,os,sys,mimetypes,time,threading,urllib.request,urllib.error
 from concurrent.futures import ThreadPoolExecutor as T
 from blake3 import blake3
-R=__import__('os').environ['LAUNCH_DIR']+'/'; O=R+'out/'; SKIPF={'brochure.html','plan.html','n.json'}; API='https://api.cloudflare.com/client/v4/pages/assets/'
+R=__import__('os').environ['LAUNCH_DIR']+'/'; O=R+'pub/'; SKIPF={'brochure.html','plan.html','n.json'}; API='https://api.cloudflare.com/client/v4/pages/assets/'
 mimetypes.add_type('image/webp','.webp'); mimetypes.add_type('font/woff2','.woff2'); mimetypes.add_type('application/vnd.openxmlformats-officedocument.presentationml.presentation','.pptx'); mimetypes.add_type('text/javascript','.js')
 def call(p,b,n=5):
     for k in range(n):
