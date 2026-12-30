@@ -71,4 +71,10 @@ export async function runStartupDataTasks() {
   } catch (e) {
     console.warn('[uae-catalog] skipped:', (e as Error).message)
   }
+  if (config.offplanLaunches) {
+    try {
+      const t = (await import('./domain/trending')).seedTrendingProjects()
+      if (t.added || t.corrected) console.log(`Trending off-plan projects: ${t.added} added, ${t.corrected} corrected.`)
+    } catch (e) { console.warn('[trending] skipped:', (e as Error).message) }
+  }
 }

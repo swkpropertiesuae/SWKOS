@@ -16,19 +16,20 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { q } from '../db'
 import { dirs } from '../config'
 import { SYSTEM_CTX, getDef, getRecord } from '../engine'
-import { companyDetails, getSetting, publicSettings } from '../settings'
+import { companyDetails, getSetting } from '../settings'
 import { nowIso, safeJson } from '../util'
 import { cloudOf, persistUpload, openStored, removeStored } from '../integrations/storage'
 import { normalizeMediaList } from '../../shared/media'
 import { isAdminSwkUser, isOwnerSwkUser } from '../staff-access'
-import { SWK_COMPANY_ADDRESS, SWK_COMPANY_EMAIL, SWK_COMPANY_PHONE, SWK_RERA_ORN, SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
+import { showDates as dmy } from '../../shared/dates'
+import { SWK_RERA_ORN } from '../../shared/corporate-footer'
 import { extractText } from '../ocr'
 import { buildArchitecturalGlb } from './ecosystem-3d'
-import { brandFrame, drawPoster, type PosterAspect } from './brand-kit'
+import { brandFrame, drawPack, drawPoster, type PackOptions, type PosterAspect } from './brand-kit'
+import { TRENDING, TRENDING_TO, plannedHandover, quarterOf, solidPrices, trendingFacts, trendingPhoto, trendingSources, type TrendingProject } from '../../shared/uae-catalog/trending'
 
 export type EcoEntity = 'properties' | 'units'
 export const ECO_ENTITIES = new Set<string>(['properties', 'units'])
@@ -484,8 +485,7 @@ async function fetchPollinationsFluxImage(prompt: string, aspect: string): Promi
 export function fmtAedGuide(raw: unknown): string {
   const n = Number(raw || 0)
   if (!Number.isFinite(n) || n <= 0) return ''
-  // Handle cents or plain AED cleanly
-  const val = n > 100_000_000 ? Math.round(n / 100) : Math.round(n)
+  const val = Math.round(n)
   if (val >= 1_000_000) return `AED ${(val / 1_000_000).toFixed(2).replace(/\.?0+$/, '')}M`
   return `AED ${val.toLocaleString('en-US')}`
 }
@@ -501,9 +501,9 @@ function buildFreeLuxuryStoryboard(eco: Row, rec: Row, style: string, sceneCount
   const beds = rec.bedrooms ? `${rec.bedrooms} Bedroom ${propType}` : propType
 
   const highlights = [
-    `${title} — Prime ${eco.kind} Allocation in ${community}`,
+    `${title}, ${eco.kind} in ${community}`,
     price ? `Guide Value from ${price}` : `Direct SWK Properties Advisory (RERA ORN ${SWK_RERA_ORN})`,
-    plan ? `Structured Payment Plan: ${plan}` : `Verified Title & Institutional Due Diligence`,
+    plan ? `Structured Payment Plan: ${plan}` : '',
     handover ? `Scheduled Completion: ${handover}` : `Curated Dubai Skyline & Waterfront Positioning`,
     brochure ? brochure.split(/\n+/).map(s => s.trim()).find(s => s.length > 25 && s.length < 130) || '' : '',
   ].filter(Boolean).slice(0, 5)
@@ -513,7 +513,7 @@ function buildFreeLuxuryStoryboard(eco: Row, rec: Row, style: string, sceneCount
     { title: 'Architectural Presence', caption: title.toUpperCase().slice(0, 32), voiceover: `Designed with enduring proportion and quiet authority — ${title}.`, visual_prompt: `Slow architectural crane rise along the facade of ${title} in ${community}, limestone and glacial glass details catching twilight sky, ARRI Alexa 65 cinema aesthetics.` },
     { title: 'Living Sanctuary', caption: 'LIGHT · SPACE · POISE', voiceover: `Floor-to-ceiling glazing frames uninterrupted vistas across every residence.`, visual_prompt: `Smooth steadicam glide through a sunlit luxury ${beds} living salon in ${title}, warm travertine floors, minimalist architectural millwork, panoramic Dubai views.` },
     { title: 'Private Amenities', caption: 'CURATED WELLNESS', voiceover: `Private leisure terraces, serene water decks, and bespoke resident lounges.`, visual_prompt: `Twilight architectural showcase of a tranquil infinity pool deck and landscaped podium terrace overlooking ${community}, subtle water reflections, serene luxury atmosphere.` },
-    { title: 'Investment Clarity', caption: price ? `FROM ${price}` : 'INSTITUTIONAL ADVISORY', voiceover: `${price ? `Starting from ${price}${plan ? ` with ${plan} payment terms` : ''}. ` : ''}Presented exclusively by SWK Properties LLC.`, visual_prompt: `Slow macro architectural detail of brushed metal, travertine, and illuminated glass terrace at dusk in ${title}, Dubai.` },
+    { title: 'Investment Clarity', caption: price ? `FROM ${price}` : 'INSTITUTIONAL ADVISORY', voiceover: `${price ? `Starting from ${price}${plan ? ` with ${plan} payment terms` : ''}. ` : ''}Presented by SWK Properties LLC.`, visual_prompt: `Slow macro architectural detail of brushed metal, travertine, and illuminated glass terrace at dusk in ${title}, Dubai.` },
     { title: 'Executive Reveal', caption: 'SWK PROPERTIES · DUBAI', voiceover: `Arrange your private portfolio consultation at Al Saqr Business Tower, Sheikh Zayed Road.`, visual_prompt: `Grand departing aerial pull-back of ${title} illuminated against the Dubai twilight skyline, refined atmospheric depth, no text in frame.` },
   ]
   const scenes = Array.from({ length: sceneCount }, (_, i) => {
@@ -713,7 +713,9 @@ export async function generateCorporatePoster(eco: Row, assetId: number) {
   const aspect: PosterAspect = ['1:1', '4:5', '9:16', '16:9'].includes(meta.aspect_ratio) ? meta.aspect_ratio : '4:5'
   const modelPref = String(meta.model || 'auto')
 
-  const imgs = await sourceImages(eco.entity, rec, eco.id, 3)
+  const t = trendingFor(eco.entity, eco.record_id)
+  const { imgs, own } = await packPhotos(eco, rec, 3)
+  let photoNote = own ? undefined : ILLUSTRATION
   let heroBuf: Buffer | null = imgs[0]?.buf ?? null
   let usedProvider = 'swk-corporate-studio-free'
 
@@ -730,6 +732,7 @@ export async function generateCorporatePoster(eco: Row, assetId: number) {
       const part = j?.candidates?.[0]?.content?.parts?.find((p: any) => p.inlineData)?.inlineData
       if (part?.data) {
         heroBuf = Buffer.from(part.data, 'base64')
+        photoNote = 'Artist picture, made with AI'
         usedProvider = 'gemini+swk-corporate-poster'
       }
     } catch { /* fallback cleanly to real photo / studio backdrop */ }
@@ -740,6 +743,7 @@ export async function generateCorporatePoster(eco: Row, assetId: number) {
     )
     if (aiHero) {
       heroBuf = aiHero
+      photoNote = 'Artist picture, made with AI'
       usedProvider = 'pollinations-flux-free+swk-poster'
     }
   }
@@ -754,7 +758,8 @@ export async function generateCorporatePoster(eco: Row, assetId: number) {
     rec.area_sqft || rec.size_sqft ? `${Math.round(Number(rec.area_sqft || rec.size_sqft)).toLocaleString('en-US')} sq ft` : '',
   ].filter(Boolean).join(' · ')
 
-  const posterPng = await drawPoster({
+  const price = t && solidPrices(t)[0], next = t && plannedHandover(t)
+  const poster = await drawPoster({
     title: a.title && !a.title.startsWith('Corporate Poster') ? a.title : titleOf(eco.entity, rec),
     subtitle: a.prompt && a.prompt.length > 8 && a.prompt.length < 180 ? a.prompt : String(script.logline || ''),
     community,
@@ -766,10 +771,24 @@ export async function generateCorporatePoster(eco: Row, assetId: number) {
     specs,
     aspectRatio: aspect,
     heroImageBuffer: heroBuf,
+    photoNote,
+    jpeg: true,
+    ...(t ? {
+      title: titleOf(eco.entity, rec),
+      community: `${t.area}, Dubai`,
+      developer: '',
+      subtitle: '',
+      facts: ([
+        price ? [price.unit.startsWith('Villa') ? 'Typical price' : `${price.unit}, typical price`, `AED ${price.price.toLocaleString('en-US')}`] : null,
+        ['Sales in 12 months', t.sales.toLocaleString('en-US')],
+        next ? ['Planned handover', quarterOf(next)] : null,
+      ] as ([string, string] | null)[]).filter((f): f is [string, string] => Boolean(f)),
+      note: `${price ? `Typical price: the middle of registered sales in the 12 months to ${dmy(TRENDING_TO)}, not an offer. ` : ''}Source: Dubai Land Department data to ${dmy(TRENDING_TO)}, dubairealestatedata.com${t.reg === t.src ? '' : ' and dubaiwealthindex.com'}`,
+    } : {}),
   }, posterContact())
 
-  const stored = await storeAsset(eco.id, `swk-corporate-poster-${aspect.replace(':', 'x')}.png`, posterPng, 'image/png')
-  patchAsset(assetId, { stored, mime: 'image/png', status: 'ready', error: null, provider: usedProvider })
+  const stored = await storeAsset(eco.id, `swk-corporate-poster-${aspect.replace(':', 'x')}.jpg`, poster, 'image/jpeg')
+  patchAsset(assetId, { stored, mime: 'image/jpeg', status: 'ready', error: null, provider: usedProvider })
 }
 
 export async function generateImage(eco: Row, assetId: number) {
@@ -939,204 +958,86 @@ export async function generateProceduralModel3d(eco: Row, assetId: number) {
   patchAsset(assetId, { stored, mime: 'model/gltf-binary', status: 'ready', error: null, provider: 'swk-3d-engine' })
 }
 
-// ───────────────────────── World-Class Luxury Editorial PDF Pack ─────────────────────────
+// ───────────────────────── PDF pack ─────────────────────────
+/** The register facts of a project on the trending list, or nothing for any other record. */
+export function trendingFor(entity: string, recordId: number): TrendingProject | undefined {
+  if (entity !== 'properties') return undefined
+  const key = q.val<string>(`SELECT key FROM settings WHERE key LIKE 'trending:%' AND value = ?`, String(recordId))
+  return key ? TRENDING.find(p => key === `trending:${p.slug}`) : undefined
+}
+
+export const ILLUSTRATION = 'Photo for illustration, not the project'
+/** Pictures that show the project itself. The catalogue fills gaps with area photos, which are not. */
+export const isOwnPhoto = (m: { url: string }) => !/^\/media\/(communities|properties|illustration)\//.test(m.url)
+async function packPhotos(eco: Row, rec: Row, max: number) {
+  const photos = mediaOf(eco.entity, rec).filter(m => m.kind === 'photo'), shown = photos.filter(isOwnPhoto)
+  const own = shown.length > 0 || assetsOf(eco.id).some(a => a.kind === 'upload' && a.status === 'ready' && String(a.mime || '').startsWith('image/'))
+  const t = trendingFor(eco.entity, eco.record_id), spare = t ? [{ id: 'illustration', kind: 'photo', url: trendingPhoto(t), order: 0 }] : photos.slice(0, 1)
+  return { own, imgs: await sourceImages(eco.entity, { ...rec, property_id: null, media: own ? shown : spare }, eco.id, max) }
+}
+
 export async function buildPdfPack(eco: Row, assetId: number) {
   const rec = loadSource(eco.entity, eco.record_id)!
   const script = safeJson(eco.script_json, {}) as Row
-  const brief = safeJson(eco.brief_json, {}) as Row
-  const co = publicSettings()
-  const pdf = await PDFDocument.create({ updateMetadata: false })
-  const serifBold = await pdf.embedFont(StandardFonts.TimesRomanBold)
-  const serifItalic = await pdf.embedFont(StandardFonts.TimesRomanItalic)
-  const sans = await pdf.embedFont(StandardFonts.Helvetica)
-  const sansBold = await pdf.embedFont(StandardFonts.HelveticaBold)
-
-  const W = 842, H = 595
-  const OBSIDIAN = rgb(0.03, 0.05, 0.09)
-  const NAVY = rgb(0.05, 0.11, 0.2)
-  const GOLD = rgb(0.84, 0.71, 0.42)
-  const GOLD_DIM = rgb(0.55, 0.46, 0.28)
-  const IVORY = rgb(0.97, 0.96, 0.93)
-  const INK = rgb(0.12, 0.14, 0.18)
-  const MUTED = rgb(0.45, 0.48, 0.54)
-  const WHITE = rgb(1, 1, 1)
-
-  const ascii = (s: unknown) => String(s ?? '').replace(/[^\x20-\x7e]/g, ' ').replace(/\s+/g, ' ').trim()
-  const wrap = (s: string, maxChars: number) => {
-    const words = ascii(s).split(' ').filter(Boolean)
-    const lines: string[] = []
-    let cur = ''
-    for (const w of words) {
-      if ((cur + ' ' + w).trim().length > maxChars) {
-        if (cur) lines.push(cur)
-        cur = w
-      } else {
-        cur = (cur + ' ' + w).trim()
-      }
+  const co = companyDetails()
+  const t = trendingFor(eco.entity, eco.record_id)
+  const { imgs, own } = await packPhotos(eco, rec, 6)
+  const photos: PackOptions['photos'] = imgs.map(i => ({ buf: i.buf }))
+  for (const a of assetsOf(eco.id).filter(x => x.kind === 'floor_plan' && x.status === 'ready' && x.stored)) {
+    try { photos.push({ buf: await readStored(a.stored), title: 'Floor plan' }) } catch { /* a missing file must not stop the pack */ }
+  }
+  const community = String(rec._labels?.community_ref || rec.community_id || rec.sub_community || '').trim()
+  const base = { title: titleOf(eco.entity, rec), kind: eco.kind, photos, photoNote: own ? undefined : ILLUSTRATION }
+  let pack: PackOptions
+  if (t) {
+    const price = solidPrices(t)[0], next = plannedHandover(t)
+    pack = {
+      ...base,
+      place: `${t.area}, Dubai`,
+      lead: ([
+        price ? [price.unit.startsWith('Villa') ? 'Typical price' : `${price.unit}, typical price`, `AED ${price.price.toLocaleString('en-US')}`] : null,
+        ['Sales in 12 months', t.sales.toLocaleString('en-US')],
+        next ? ['Planned handover', quarterOf(next)] : null,
+      ] as ([string, string] | null)[]).filter((f): f is [string, string] => Boolean(f)),
+      facts: trendingFacts(t),
+      table: {
+        title: 'What buyers paid',
+        head: ['Home', 'Typical price', 'Per sq ft', 'Typical size', 'Sales'],
+        rows: t.prices.map(p => [p.unit, `AED ${p.price.toLocaleString('en-US')}`, p.psf ? `AED ${p.psf.toLocaleString('en-US')}` : '-', p.sqft ? `${p.sqft.toLocaleString('en-US')} sq ft` : '-', p.sales.toLocaleString('en-US')]),
+        note: `The middle price of registered sales in the 12 months to ${dmy(TRENDING_TO)}. Half of the homes sold for less, half for more. It is not a price list.`,
+      },
+      points: [
+        t.prices.length ? '' : 'The register does not show prices for this project yet. Ask us for the developer’s price list.',
+        'The Dubai Land Department registration fee is 4% of the price.',
+        "Ask us for today's price list, payment plan and available units.",
+      ].filter(Boolean),
+      sources: trendingSources(t),
     }
-    if (cur) lines.push(cur)
-    return lines
-  }
-  const drawFooter = (page: any, pageNum: number, dark = false) => {
-    const c = dark ? GOLD_DIM : MUTED
-    page.drawLine({ start: { x: 44, y: 34 }, end: { x: W - 44, y: 34 }, thickness: 0.5, color: dark ? GOLD_DIM : rgb(0.85, 0.82, 0.75) })
-    page.drawText(ascii(`${co.company_name || 'SWK PROPERTIES LLC'}  |  DUBAI, UAE  |  ORN ${SWK_RERA_ORN}`).toUpperCase(), { x: 44, y: 18, size: 7.5, font: sans, color: c })
-    page.drawText(`${String(pageNum).padStart(2, '0')}`, { x: W - 56, y: 18, size: 8, font: sansBold, color: c })
-  }
-
-  let pageNo = 1
-
-  // ── Page 1: Editorial Luxury Cover ──
-  const cover = pdf.addPage([W, H])
-  cover.drawRectangle({ x: 0, y: 0, width: W, height: H, color: OBSIDIAN })
-  cover.drawRectangle({ x: 24, y: 24, width: W - 48, height: H - 48, borderColor: GOLD_DIM, borderWidth: 0.8 })
-  cover.drawText(ascii(`${co.company_name || 'SWK PROPERTIES DUBAI'}  ·  PRIVATE DOSSIER`).toUpperCase(), { x: 56, y: H - 72, size: 9, font: sansBold, color: GOLD })
-  cover.drawText(ascii(eco.kind).toUpperCase(), { x: W - 150, y: H - 72, size: 9, font: sansBold, color: GOLD })
-  cover.drawLine({ start: { x: 56, y: H - 84 }, end: { x: W - 56, y: H - 84 }, thickness: 0.6, color: GOLD_DIM })
-
-  const titleLines = wrap(eco.title, 28).slice(0, 3)
-  let ty = H - 190
-  for (const tl of titleLines) {
-    cover.drawText(tl, { x: 56, y: ty, size: 42, font: serifBold, color: WHITE })
-    ty -= 48
-  }
-  const loglineLines = wrap(script.logline || `${eco.kind} Architectural Showcase · Curated by SWK Properties`, 74).slice(0, 3)
-  ty -= 8
-  for (const ll of loglineLines) {
-    cover.drawText(ll, { x: 56, y: ty, size: 14, font: serifItalic, color: GOLD })
-    ty -= 20
-  }
-
-  // Highlight bar at bottom of cover
-  const highlights = [
-    rec.emirate ? ['LOCATION', `${rec._labels?.community_ref || ''} ${rec.emirate}`.trim()] : null,
-    rec.handover_quarter ? ['HANDOVER', rec.handover_quarter] : null,
-    rec.payment_plan_summary || rec.payment_plan ? ['PAYMENT PLAN', rec.payment_plan_summary || rec.payment_plan] : null,
-    rec.starting_price || rec.price ? ['STARTING FROM', `AED ${Number(rec.starting_price || rec.price).toLocaleString('en-US')}`] : null,
-  ].filter(Boolean) as [string, string][]
-  if (highlights.length) {
-    cover.drawRectangle({ x: 56, y: 74, width: W - 112, height: 64, color: NAVY, borderColor: GOLD_DIM, borderWidth: 0.6 })
-    const colW = (W - 144) / highlights.length
-    highlights.forEach(([k, v], i) => {
-      const x = 72 + i * colW
-      cover.drawText(ascii(k), { x, y: 118, size: 7.5, font: sansBold, color: GOLD })
-      cover.drawText(ascii(v).slice(0, 26), { x, y: 96, size: 12, font: serifBold, color: WHITE })
-    })
-  }
-  drawFooter(cover, pageNo++, true)
-
-  // ── Page 2: Executive Dossier & Story ──
-  const dossier = pdf.addPage([W, H])
-  dossier.drawRectangle({ x: 0, y: 0, width: W, height: H, color: IVORY })
-  dossier.drawText('EXECUTIVE DOSSIER', { x: 48, y: H - 62, size: 9, font: sansBold, color: GOLD_DIM })
-  dossier.drawText(ascii(eco.title).slice(0, 48), { x: 48, y: H - 90, size: 24, font: serifBold, color: NAVY })
-  dossier.drawLine({ start: { x: 48, y: H - 102 }, end: { x: W - 48, y: H - 102 }, thickness: 0.8, color: GOLD })
-
-  // Left column: Verified Facts
-  let ly = H - 130
-  dossier.drawText('PROJECT SPECIFICATIONS', { x: 48, y: ly, size: 9, font: sansBold, color: NAVY })
-  ly -= 18
-  for (const line of facts(eco.entity, rec).split('\n').slice(0, 18)) {
-    for (const l of wrap(line, 56).slice(0, 3)) {
-      if (ly < 64) break
-      dossier.drawText(l, { x: 48, y: ly, size: 9.5, font: sans, color: INK })
-      ly -= 13.5
+  } else {
+    const price = fmtAedGuide(rec.starting_price || rec.sale_price || rec.price), size = Number(rec.area_sqft || rec.size_sqft || 0)
+    const facts = ([
+      ['Developer', String(rec._labels?.developer_ref || rec.developer_id || '')],
+      ['Location', [community, rec.emirate].filter(Boolean).join(', ')],
+      ['Type', String(rec.property_type || rec.unit_type || '')],
+      ['Bedrooms', rec.unit_mix ? String(rec.unit_mix) : rec.bedrooms == null ? '' : Number(rec.bedrooms) === 0 ? 'Studio' : String(rec.bedrooms)],
+      ['Size', size ? `${Math.round(size).toLocaleString('en-US')} sq ft` : ''],
+      [eco.kind === 'Off-Plan' ? 'Price from' : 'Price', price],
+      ['Payment plan', String(rec.payment_plan_summary || rec.payment_plan || '')],
+      ['Handover', String(rec.handover_quarter || '')],
+      ['Furnishing', String(rec.furnishing || '')],
+    ] as [string, string][]).filter(f => f[1].trim())
+    pack = {
+      ...base,
+      place: [community, rec.emirate].filter(Boolean).join(', '),
+      lead: facts.filter(f => ['Price from', 'Price', 'Payment plan', 'Handover', 'Size'].includes(f[0])).slice(0, 3),
+      facts,
+      text: String(rec.description || ''),
+      points: Array.isArray(script.brochure_highlights) ? script.brochure_highlights.map(String) : [],
     }
   }
-
-  // Right column: Narration / Brochure Highlights / Notes
-  let ry = H - 130
-  const rx = 440
-  if (script.narration) {
-    dossier.drawText('CINEMA NARRATION', { x: rx, y: ry, size: 9, font: sansBold, color: NAVY })
-    ry -= 18
-    for (const l of wrap(script.narration, 56).slice(0, 12)) {
-      if (ry < 64) break
-      dossier.drawText(l, { x: rx, y: ry, size: 10, font: serifItalic, color: INK })
-      ry -= 14
-    }
-    ry -= 14
-  }
-  const bh: string[] = Array.isArray(script.brochure_highlights) ? script.brochure_highlights : []
-  if (bh.length && ry > 110) {
-    dossier.drawText('KEY HIGHLIGHTS', { x: rx, y: ry, size: 9, font: sansBold, color: NAVY })
-    ry -= 18
-    for (const item of bh.slice(0, 6)) {
-      for (const l of wrap(`• ${item}`, 54).slice(0, 2)) {
-        if (ry < 64) break
-        dossier.drawText(l, { x: rx, y: ry, size: 9.5, font: sans, color: INK })
-        ry -= 13.5
-      }
-    }
-    ry -= 10
-  }
-  if (brief.notes && ry > 90) {
-    dossier.drawText('PRIVATE NOTES', { x: rx, y: ry, size: 9, font: sansBold, color: NAVY })
-    ry -= 16
-    for (const l of wrap(brief.notes, 54).slice(0, 4)) {
-      if (ry < 64) break
-      dossier.drawText(l, { x: rx, y: ry, size: 9.5, font: sans, color: MUTED })
-      ry -= 13
-    }
-  }
-  drawFooter(dossier, pageNo++, false)
-
-  // ── Visual Gallery Pages (All generated renders, floor plans + source photos) ──
-  const galleryImgs: { title: string; label: string; buf: Buffer; mime: string }[] = []
-  for (const a of assetsOf(eco.id).filter(x => x.status === 'ready' && (x.kind === 'render' || x.kind === 'floor_plan') && x.stored)) {
-    try {
-      galleryImgs.push({
-        title: a.title || (a.kind === 'floor_plan' ? 'Architectural Floor Plan' : 'Photoreal Visualization'),
-        label: a.kind === 'floor_plan' ? 'Floor plan' : 'PHOTOREAL VISUALIZATION',
-        buf: await readStored(a.stored),
-        mime: String(a.mime || 'image/png'),
-      })
-    } catch { /* skip */ }
-  }
-  const srcImgs = await sourceImages(eco.entity, rec, eco.id, 6)
-  for (const s of srcImgs) {
-    if (s.mime === 'image/png' || s.mime === 'image/jpeg') {
-      galleryImgs.push({ title: s.title || eco.title, label: 'PROJECT GALLERY', buf: s.buf, mime: s.mime })
-    }
-  }
-
-  for (const g of galleryImgs) {
-    try {
-      const img = /png/.test(g.mime) ? await pdf.embedPng(g.buf) : await pdf.embedJpg(g.buf)
-      const p = pdf.addPage([W, H])
-      p.drawRectangle({ x: 0, y: 0, width: W, height: H, color: OBSIDIAN })
-      p.drawText(ascii(g.label), { x: 44, y: H - 36, size: 8, font: sansBold, color: GOLD })
-      p.drawText(ascii(g.title).slice(0, 72), { x: 44, y: H - 56, size: 16, font: serifBold, color: WHITE })
-      const maxW = W - 88, maxH = H - 120
-      const scale = Math.min(maxW / img.width, maxH / img.height)
-      const iw = img.width * scale, ih = img.height * scale
-      const ix = (W - iw) / 2, iy = 48 + (maxH - ih) / 2
-      p.drawRectangle({ x: ix - 2, y: iy - 2, width: iw + 4, height: ih + 4, borderColor: GOLD_DIM, borderWidth: 0.7 })
-      p.drawImage(img, { x: ix, y: iy, width: iw, height: ih })
-      drawFooter(p, pageNo++, true)
-    } catch { /* skip incompatible format (e.g. webp) */ }
-  }
-
-  // ── Closing Page: SWK Properties Dubai Advisory ──
-  const end = pdf.addPage([W, H])
-  end.drawRectangle({ x: 0, y: 0, width: W, height: H, color: OBSIDIAN })
-  end.drawRectangle({ x: 24, y: 24, width: W - 48, height: H - 48, borderColor: GOLD_DIM, borderWidth: 0.8 })
-  end.drawText('PRIVATE ADVISORY & RESERVATIONS', { x: 56, y: H - 180, size: 10, font: sansBold, color: GOLD })
-  end.drawText(ascii(co.company_name || 'SWK Properties LLC'), { x: 56, y: H - 226, size: 36, font: serifBold, color: WHITE })
-  const contactLines = [
-    co.company_address || SWK_COMPANY_ADDRESS,
-    `Tel: ${co.company_phone || SWK_COMPANY_PHONE}   ·   Email: ${co.company_email || SWK_COMPANY_EMAIL}`,
-    `RERA ORN: ${SWK_RERA_ORN}   ·   DET Trade Licence: ${co.company_trade_license || SWK_TRADE_LICENSE}`,
-  ]
-  let cy = H - 270
-  for (const cl of contactLines) {
-    end.drawText(ascii(cl), { x: 56, y: cy, size: 11, font: sans, color: rgb(0.82, 0.84, 0.88) })
-    cy -= 20
-  }
-  drawFooter(end, pageNo++, true)
-
-  const stored = await storeAsset(eco.id, `${eco.title.slice(0, 40)}-dossier.pdf`, Buffer.from(await pdf.save()), 'application/pdf')
-  patchAsset(assetId, { stored, mime: 'application/pdf', status: 'ready', error: null, provider: 'swk-editorial-pdf' })
+  const pdf = await drawPack(pack, { name: co.name, address: co.address, phone: co.phone, email: co.email, website: co.primaryWebsite.replace(/^www\./, '') })
+  const stored = await storeAsset(eco.id, `${eco.title.slice(0, 40)}-pack.pdf`, pdf, 'application/pdf')
+  patchAsset(assetId, { stored, mime: 'application/pdf', status: 'ready', error: null, provider: 'swk-pdf-pack' })
 }
 
 export const newShareToken = () => crypto.randomBytes(18).toString('base64url')

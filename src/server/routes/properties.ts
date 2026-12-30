@@ -144,7 +144,7 @@ function assertSafeOptionalMediaUrl(
 
 const likeEsc = (s: string) => s.replace(/[\\%_]/g, m => '\\' + m)
 
-const PROPERTY_TYPES = ['Apartment', 'Villa', 'Townhouse', 'Studio', 'Penthouse', 'Duplex', 'Loft', 'Bungalow', 'Compound', 'Bulk'] as const
+const PROPERTY_TYPES = ['Apartment', 'Villa', 'Townhouse', 'Studio', 'Penthouse', 'Duplex', 'Loft', 'Bungalow', 'Office', 'Compound', 'Bulk'] as const
 const PROPERTY_STATUS = ['Available', 'Under Offer', 'Sold', 'Off-Plan', 'Rented', 'Reserved', 'Withdrawn'] as const
 const DEPARTMENTS = ['Sales of Off-Plan Projects', 'Secondary Projects', 'Leasing'] as const
 const SOURCES = ['Direct Developer', 'Direct Seller / Owner', 'Direct Landlord', '3rd-Party Agent (A2A)'] as const

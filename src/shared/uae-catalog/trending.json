@@ -1,0 +1,7795 @@
+{
+"dataThrough":"2026-12-28",
+"minSales":100,
+"projects":[
+{
+"slug":"azizi-venice-14",
+"name":"Azizi Venice 14",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIVEN",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":2042,
+"firstSale":"2024-07-29",
+"homes":3358,
+"built":30.29,
+"builtAsOf":"2026-12-01",
+"handover":"2026-05-30",
+"prices":[
+{
+"unit":"Studio",
+"price":630000,
+"psf":1716,
+"sqft":365,
+"sales":1494
+},
+{
+"unit":"1 bedroom",
+"price":1112300,
+"psf":1502,
+"sqft":726,
+"sales":529
+},
+{
+"unit":"2 bedrooms",
+"price":2025000,
+"psf":1860,
+"sqft":1098,
+"sales":8
+},
+{
+"unit":"3 bedrooms",
+"price":2493240,
+"psf":1597,
+"sqft":1561,
+"sales":7
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-venice-14",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"damac-lagoons-valencia",
+"name":"DAMAC Lagoons – Valencia",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DAMACL",
+"area":"DAMAC Lagoons",
+"type":"Apartment",
+"sales":1453,
+"firstSale":"2026-03-16",
+"homes":1558,
+"built":5.21,
+"builtAsOf":"2026-12-01",
+"handover":"2028-02-28",
+"prices":[
+{
+"unit":"Studio",
+"price":731000,
+"psf":1912,
+"sqft":383,
+"sales":745
+},
+{
+"unit":"1 bedroom",
+"price":1254720,
+"psf":1651,
+"sqft":769,
+"sales":532
+},
+{
+"unit":"2 bedrooms",
+"price":1786550,
+"psf":1531,
+"sqft":1165,
+"sales":176
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-lagoons-valencia",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"binghatti-skyterraces",
+"name":"Binghatti Skyterraces",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"MOTOR",
+"area":"Motor City",
+"type":"Apartment",
+"sales":1311,
+"firstSale":"2026-02-11",
+"homes":1860,
+"built":6.99,
+"builtAsOf":"2026-12-01",
+"handover":"2027-10-31",
+"prices":[
+{
+"unit":"Studio",
+"price":814999,
+"psf":2074,
+"sqft":392,
+"sales":580
+},
+{
+"unit":"1 bedroom",
+"price":1100000,
+"psf":1472,
+"sqft":747,
+"sales":642
+},
+{
+"unit":"2 bedrooms",
+"price":1700000,
+"psf":1464,
+"sqft":1269,
+"sales":73
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/binghatti-skyterraces",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"maybach-six",
+"name":"Maybach Six",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"MBRC",
+"area":"Meydan",
+"type":"Apartment",
+"sales":1217,
+"firstSale":"2025-06-03",
+"homes":1844,
+"built":17.46,
+"builtAsOf":"2026-12-01",
+"handover":"2027-08-31",
+"prices":[
+{
+"unit":"Studio",
+"price":1366000,
+"psf":3570,
+"sqft":387,
+"sales":934
+},
+{
+"unit":"1 bedroom",
+"price":2368000,
+"psf":3847,
+"sqft":617,
+"sales":167
+},
+{
+"unit":"2 bedrooms",
+"price":3272500,
+"psf":3355,
+"sqft":973,
+"sales":98
+},
+{
+"unit":"3 bedrooms",
+"price":5176500,
+"psf":3782,
+"sqft":1325,
+"sales":18
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/maybach-six",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"binghatti-vintage",
+"name":"Binghatti Vintage",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"MAJAN",
+"area":"Majan",
+"type":"Apartment",
+"sales":1160,
+"firstSale":"2025-08-14",
+"homes":1572,
+"built":10.6,
+"builtAsOf":"2026-12-01",
+"handover":"2027-03-31",
+"prices":[
+{
+"unit":"Studio",
+"price":701999,
+"psf":1871,
+"sqft":374,
+"sales":988
+},
+{
+"unit":"1 bedroom",
+"price":1119999,
+"psf":1370,
+"sqft":828,
+"sales":143
+},
+{
+"unit":"2 bedrooms",
+"price":1560999,
+"psf":1246,
+"sqft":1244,
+"sales":29
+}
+],
+"cat":"binghatti-vintage-by-binghatti",
+"src":"https://www.dubairealestatedata.com/projects/binghatti-vintage",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"azizi-venice-6",
+"name":"Azizi Venice 6",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIVEN",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":1085,
+"firstSale":"2025-01-22",
+"homes":2893,
+"built":27.42,
+"builtAsOf":"2026-12-01",
+"handover":"2027-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":730000,
+"psf":2062,
+"sqft":354,
+"sales":833
+},
+{
+"unit":"1 bedroom",
+"price":1300000,
+"psf":1606,
+"sqft":812,
+"sales":214
+},
+{
+"unit":"2 bedrooms",
+"price":2242350,
+"psf":1845,
+"sqft":1220,
+"sales":13
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-venice-6",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"binghatti-skyflame-1",
+"name":"Binghatti Skyflame 1",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"MAJAN",
+"area":"Majan",
+"type":"Apartment",
+"sales":1041,
+"firstSale":"2026-04-20",
+"homes":1378,
+"built":15.27,
+"builtAsOf":"2026-12-01",
+"handover":"2027-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":550000,
+"psf":1371,
+"sqft":407,
+"sales":684
+},
+{
+"unit":"1 bedroom",
+"price":1050000,
+"psf":1452,
+"sqft":723,
+"sales":331
+},
+{
+"unit":"2 bedrooms",
+"price":1802999,
+"psf":985,
+"sqft":2113,
+"sales":19
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/binghatti-skyflame-1",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"the-pulse-c",
+"name":"The Pulse C",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"ACADEMIC",
+"area":"Academic City",
+"type":"Apartment",
+"sales":867,
+"firstSale":"2026-12-14",
+"homes":1668,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2028-09-20",
+"prices":[
+{
+"unit":"Studio",
+"price":522660,
+"psf":1327,
+"sqft":394,
+"sales":714
+},
+{
+"unit":"1 bedroom",
+"price":836070,
+"psf":1096,
+"sqft":758,
+"sales":121
+},
+{
+"unit":"2 bedrooms",
+"price":1382445,
+"psf":1046,
+"sqft":1334,
+"sales":32
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/the-pulse-c",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"serenz-by-danube",
+"name":"Serenz by Danube",
+"dev":"DANUBE",
+"devName":null,
+"comm":"JVC",
+"area":"Jumeirah Village Circle",
+"type":"Apartment",
+"sales":857,
+"firstSale":"2026-02-24",
+"homes":1204,
+"built":4,
+"builtAsOf":"2026-12-01",
+"handover":"2029-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":921200,
+"psf":2299,
+"sqft":386,
+"sales":407
+},
+{
+"unit":"1 bedroom",
+"price":1331965,
+"psf":2295,
+"sqft":572,
+"sales":338
+},
+{
+"unit":"2 bedrooms",
+"price":1934470,
+"psf":2138,
+"sqft":863,
+"sales":86
+},
+{
+"unit":"3 bedrooms",
+"price":2288960,
+"psf":1726,
+"sqft":1307,
+"sales":17
+}
+],
+"cat":"serenz-by-danube",
+"src":"https://www.dubairealestatedata.com/projects/serenz-by-danube",
+"reg":"https://dubaiwealthindex.com/developers/danube-properties"
+},
+{
+"slug":"azizi-venice-7",
+"name":"Azizi Venice 7",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIVEN",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":847,
+"firstSale":"2024-04-23",
+"homes":2276,
+"built":29.19,
+"builtAsOf":"2026-12-01",
+"handover":"2026-01-28",
+"prices":[
+{
+"unit":"Studio",
+"price":640000,
+"psf":1894,
+"sqft":339,
+"sales":619
+},
+{
+"unit":"1 bedroom",
+"price":1220000,
+"psf":1780,
+"sqft":684,
+"sales":212
+},
+{
+"unit":"2 bedrooms",
+"price":2232500,
+"psf":2057,
+"sqft":1101,
+"sales":16
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-venice-7",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"azizi-venice-15",
+"name":"Azizi Venice 15",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIVEN",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":801,
+"firstSale":"2025-06-12",
+"homes":1796,
+"built":3.29,
+"builtAsOf":"2026-12-01",
+"handover":"2027-05-30",
+"prices":[
+{
+"unit":"Studio",
+"price":692000,
+"psf":1812,
+"sqft":381,
+"sales":595
+},
+{
+"unit":"1 bedroom",
+"price":1134000,
+"psf":1668,
+"sqft":735,
+"sales":128
+},
+{
+"unit":"2 bedrooms",
+"price":1683200,
+"psf":1451,
+"sqft":1154,
+"sales":75
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-venice-15",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"damac-lagoons-lagoon-views-13",
+"name":"DAMAC Lagoons – Lagoon Views 13",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DAMACL",
+"area":"DAMAC Lagoons",
+"type":"Apartment",
+"sales":795,
+"firstSale":"2024-09-25",
+"homes":1509,
+"built":5.96,
+"builtAsOf":"2026-12-01",
+"handover":"2027-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":715030,
+"psf":1845,
+"sqft":390,
+"sales":530
+},
+{
+"unit":"1 bedroom",
+"price":1256640,
+"psf":1655,
+"sqft":758,
+"sales":183
+},
+{
+"unit":"2 bedrooms",
+"price":1827500,
+"psf":1576,
+"sqft":1163,
+"sales":82
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-lagoons-lagoon-views-13",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"azizi-milan-heights",
+"name":"Azizi Milan Heights",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIMIL",
+"area":"City of Arabia",
+"type":"Apartment",
+"sales":781,
+"firstSale":"2020-02-24",
+"homes":2745,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2028-09-08",
+"prices":[
+{
+"unit":"Studio",
+"price":600000,
+"psf":1765,
+"sqft":340,
+"sales":632
+},
+{
+"unit":"1 bedroom",
+"price":1020180,
+"psf":1549,
+"sqft":654,
+"sales":147
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-milan-heights",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"creek-bay",
+"name":"Creek Bay",
+"dev":"EMAAR",
+"devName":null,
+"comm":"CREEK",
+"area":"Dubai Creek Harbour",
+"type":"Apartment",
+"sales":716,
+"firstSale":"2025-12-30",
+"homes":762,
+"built":7.14,
+"builtAsOf":"2026-12-09",
+"handover":"2030-04-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2030888,
+"psf":2660,
+"sqft":753,
+"sales":326
+},
+{
+"unit":"2 bedrooms",
+"price":3782888,
+"psf":3007,
+"sqft":1434,
+"sales":307
+},
+{
+"unit":"3 bedrooms",
+"price":5948888,
+"psf":3200,
+"sqft":1855,
+"sales":83
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/creek-bay",
+"reg":"https://dubaiwealthindex.com/developers/emaar-properties"
+},
+{
+"slug":"azizi-venice-13",
+"name":"Azizi Venice 13",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIVEN",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":688,
+"firstSale":"2024-10-14",
+"homes":1841,
+"built":45.87,
+"builtAsOf":"2026-12-01",
+"handover":"2027-09-16",
+"prices":[
+{
+"unit":"Studio",
+"price":650000,
+"psf":1710,
+"sqft":381,
+"sales":503
+},
+{
+"unit":"1 bedroom",
+"price":1150000,
+"psf":1507,
+"sqft":736,
+"sales":166
+},
+{
+"unit":"2 bedrooms",
+"price":2069100,
+"psf":1702,
+"sqft":1150,
+"sales":7
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-venice-13",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"azizi-venice-12",
+"name":"Azizi Venice 12",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIVEN",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":675,
+"firstSale":"2024-11-12",
+"homes":1403,
+"built":21.62,
+"builtAsOf":"2026-12-01",
+"handover":"2027-09-25",
+"prices":[
+{
+"unit":"Studio",
+"price":650775,
+"psf":1717,
+"sqft":379,
+"sales":384
+},
+{
+"unit":"1 bedroom",
+"price":1171040,
+"psf":1573,
+"sqft":733,
+"sales":258
+},
+{
+"unit":"2 bedrooms",
+"price":2118600,
+"psf":1513,
+"sqft":1396,
+"sales":25
+},
+{
+"unit":"3 bedrooms",
+"price":2459960,
+"psf":1323,
+"sqft":1867,
+"sales":6
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-venice-12",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"eltiera-views",
+"name":"Eltiera Views",
+"dev":"ELLINGTON",
+"devName":null,
+"comm":"JISL",
+"area":"Jumeirah Islands",
+"type":"Apartment",
+"sales":664,
+"firstSale":"2026-05-22",
+"homes":1180,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2029-12-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2063328,
+"psf":2548,
+"sqft":811,
+"sales":390
+},
+{
+"unit":"2 bedrooms",
+"price":3193828,
+"psf":2389,
+"sqft":1284,
+"sales":213
+},
+{
+"unit":"3 bedrooms",
+"price":4176828,
+"psf":2498,
+"sqft":1672,
+"sales":57
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/eltiera-views",
+"reg":"https://dubaiwealthindex.com/developers/ellington-properties"
+},
+{
+"slug":"sobha-central",
+"name":"Sobha Central",
+"dev":"SOBHA",
+"devName":null,
+"comm":"SOBHASEA",
+"area":"Jumeirah Lake Towers",
+"type":"Apartment",
+"sales":649,
+"firstSale":"2026-03-25",
+"homes":2022,
+"built":2.38,
+"builtAsOf":"2026-12-01",
+"handover":"2031-12-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2008644,
+"psf":3230,
+"sqft":611,
+"sales":486
+},
+{
+"unit":"2 bedrooms",
+"price":3217615,
+"psf":3225,
+"sqft":998,
+"sales":142
+},
+{
+"unit":"3 bedrooms",
+"price":5770991,
+"psf":3100,
+"sqft":1862,
+"sales":21
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/sobha-central",
+"reg":"https://dubaiwealthindex.com/developers/sobha"
+},
+{
+"slug":"raw-district-2-by-imtiaz",
+"name":"RAW District 2",
+"dev":"IMTIAZ",
+"devName":null,
+"comm":"DTJEBEL",
+"area":"Downtown Jebel Ali",
+"type":"Apartment",
+"sales":641,
+"firstSale":"2026-07-03",
+"homes":null,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2029-12-01",
+"prices":[
+{
+"unit":"Studio",
+"price":731417,
+"psf":1820,
+"sqft":397,
+"sales":258
+},
+{
+"unit":"1 bedroom",
+"price":1242034,
+"psf":1690,
+"sqft":708,
+"sales":99
+},
+{
+"unit":"2 bedrooms",
+"price":1732748,
+"psf":1547,
+"sqft":1120,
+"sales":29
+},
+{
+"unit":"3 bedrooms",
+"price":1981511,
+"psf":1303,
+"sqft":1508,
+"sales":15
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/raw-district-2-by-imtiaz",
+"reg":"https://dubaiwealthindex.com/developers/imtiaz"
+},
+{
+"slug":"raw-district-by-imtiaz-r",
+"name":"RAW District R",
+"dev":"IMTIAZ",
+"devName":null,
+"comm":"DTJEBEL",
+"area":"Downtown Jebel Ali",
+"type":"Apartment",
+"sales":641,
+"firstSale":"2026-07-09",
+"homes":654,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2029-12-15",
+"prices":[
+{
+"unit":"Studio",
+"price":713139,
+"psf":1797,
+"sqft":390,
+"sales":373
+},
+{
+"unit":"1 bedroom",
+"price":1189383,
+"psf":1703,
+"sqft":704,
+"sales":194
+},
+{
+"unit":"2 bedrooms",
+"price":1663295,
+"psf":1484,
+"sqft":1132,
+"sales":45
+},
+{
+"unit":"3 bedrooms",
+"price":1961938,
+"psf":1256,
+"sqft":1531,
+"sales":13
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/raw-district-by-imtiaz-r",
+"reg":"https://dubaiwealthindex.com/developers/imtiaz"
+},
+{
+"slug":"hado-by-beyond",
+"name":"Hado by Beyond",
+"dev":"BEYOND",
+"devName":null,
+"comm":"DISLANDS",
+"area":"Dubai Islands",
+"type":"Apartment",
+"sales":632,
+"firstSale":"2026-01-12",
+"homes":1310,
+"built":0.69,
+"builtAsOf":"2026-12-28",
+"handover":"2029-06-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2586000,
+"psf":3097,
+"sqft":832,
+"sales":358
+},
+{
+"unit":"2 bedrooms",
+"price":4390000,
+"psf":3324,
+"sqft":1266,
+"sales":209
+},
+{
+"unit":"3 bedrooms",
+"price":7427000,
+"psf":3543,
+"sqft":2044,
+"sales":62
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/hado-by-beyond",
+"reg":"https://www.dubairealestatedata.com/projects/hado-by-beyond"
+},
+{
+"slug":"lunaya",
+"name":"Lunaya",
+"dev":null,
+"devName":"Zaya",
+"comm":"JABALALIH",
+"area":"Jebel Ali Hills",
+"type":"Apartment",
+"sales":607,
+"firstSale":"2026-04-20",
+"homes":910,
+"built":4.06,
+"builtAsOf":"2026-12-28",
+"handover":"2029-03-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2203382,
+"psf":1969,
+"sqft":1114,
+"sales":86
+},
+{
+"unit":"2 bedrooms",
+"price":3671132,
+"psf":1930,
+"sqft":1864,
+"sales":54
+},
+{
+"unit":"3 bedrooms",
+"price":4753689,
+"psf":1978,
+"sqft":2403,
+"sales":9
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/lunaya",
+"reg":"https://www.dubairealestatedata.com/projects/lunaya"
+},
+{
+"slug":"binghatti-skyflame-2",
+"name":"Binghatti Skyflame 2",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"MAJAN",
+"area":"Majan",
+"type":"Apartment",
+"sales":599,
+"firstSale":"2026-04-22",
+"homes":782,
+"built":12.2,
+"builtAsOf":"2026-12-01",
+"handover":"2027-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":570000,
+"psf":1399,
+"sqft":407,
+"sales":386
+},
+{
+"unit":"1 bedroom",
+"price":1050000,
+"psf":1419,
+"sqft":740,
+"sales":178
+},
+{
+"unit":"2 bedrooms",
+"price":1762499,
+"psf":1397,
+"sqft":1254,
+"sales":26
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/binghatti-skyflame-2",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"damac-district",
+"name":"DAMAC District",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DAMACH",
+"area":"DAMAC Hills",
+"type":"Apartment",
+"sales":594,
+"firstSale":"2025-10-22",
+"homes":1090,
+"built":4.07,
+"builtAsOf":"2026-12-01",
+"handover":"2029-03-30",
+"prices":[
+{
+"unit":"Studio",
+"price":796500,
+"psf":1856,
+"sqft":438,
+"sales":120
+},
+{
+"unit":"1 bedroom",
+"price":1251840,
+"psf":1802,
+"sqft":688,
+"sales":381
+},
+{
+"unit":"2 bedrooms",
+"price":2030000,
+"psf":1657,
+"sqft":1230,
+"sales":71
+}
+],
+"cat":"damac-district-by-damac",
+"src":"https://www.dubairealestatedata.com/projects/damac-district",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"binghatti-cullinan",
+"name":"Binghatti Cullinan",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"ALJADDAF",
+"area":"Al Jaddaf",
+"type":"Apartment",
+"sales":580,
+"firstSale":"2007-10-22",
+"homes":632,
+"built":18.26,
+"builtAsOf":"2026-12-01",
+"handover":"2027-06-30",
+"prices":[
+{
+"unit":"Studio",
+"price":841299,
+"psf":2204,
+"sqft":383,
+"sales":215
+},
+{
+"unit":"1 bedroom",
+"price":1505999,
+"psf":2143,
+"sqft":699,
+"sales":317
+},
+{
+"unit":"2 bedrooms",
+"price":2217999,
+"psf":2255,
+"sqft":1000,
+"sales":38
+}
+],
+"cat":"binghatti-cullinan-by-binghatti",
+"src":"https://www.dubairealestatedata.com/projects/binghatti-cullinan",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"raw-district-by-imtiaz-cr",
+"name":"RAW District CR",
+"dev":"IMTIAZ",
+"devName":null,
+"comm":"DTJEBEL",
+"area":"Downtown Jebel Ali",
+"type":"Apartment",
+"sales":574,
+"firstSale":"2026-03-16",
+"homes":null,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2029-12-15",
+"prices":[
+{
+"unit":"Studio",
+"price":703086,
+"psf":1788,
+"sqft":390,
+"sales":241
+},
+{
+"unit":"1 bedroom",
+"price":1159976,
+"psf":1719,
+"sqft":664,
+"sales":99
+},
+{
+"unit":"2 bedrooms",
+"price":1662389,
+"psf":1663,
+"sqft":965,
+"sales":42
+},
+{
+"unit":"3 bedrooms",
+"price":1948265,
+"psf":1335,
+"sqft":1460,
+"sales":7
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/raw-district-by-imtiaz-cr",
+"reg":"https://dubaiwealthindex.com/developers/imtiaz"
+},
+{
+"slug":"azizi-venice-10",
+"name":"Azizi Venice 10",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIVEN",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":563,
+"firstSale":"2024-03-15",
+"homes":1260,
+"built":36.27,
+"builtAsOf":"2026-12-01",
+"handover":null,
+"prices":[
+{
+"unit":"Studio",
+"price":599000,
+"psf":1736,
+"sqft":345,
+"sales":390
+},
+{
+"unit":"1 bedroom",
+"price":999000,
+"psf":1454,
+"sqft":700,
+"sales":141
+},
+{
+"unit":"2 bedrooms",
+"price":2112735,
+"psf":1842,
+"sqft":1126,
+"sales":32
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-venice-10",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"shahrukhz-by-danube",
+"name":"Shahrukhz Offices",
+"dev":"DANUBE",
+"devName":null,
+"comm":"ALSUFOUH",
+"area":"Al Sufouh",
+"type":"Office",
+"sales":542,
+"firstSale":"2026-01-20",
+"homes":917,
+"built":5.2,
+"builtAsOf":"2026-12-28",
+"handover":"2029-06-30",
+"prices":[],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/shahrukhz-by-danube",
+"reg":"https://www.dubairealestatedata.com/projects/shahrukhz-by-danube"
+},
+{
+"slug":"breez-by-danube",
+"name":"Breez by Danube",
+"dev":"DANUBE",
+"devName":null,
+"comm":"DMC",
+"area":"Dubai Maritime City",
+"type":"Apartment",
+"sales":538,
+"firstSale":"2025-10-10",
+"homes":1188,
+"built":0.68,
+"builtAsOf":"2026-12-01",
+"handover":"2029-06-30",
+"prices":[
+{
+"unit":"Studio",
+"price":1385010,
+"psf":3488,
+"sqft":395,
+"sales":317
+},
+{
+"unit":"1 bedroom",
+"price":2398000,
+"psf":3532,
+"sqft":662,
+"sales":181
+},
+{
+"unit":"2 bedrooms",
+"price":4107950,
+"psf":3708,
+"sqft":1029,
+"sales":25
+},
+{
+"unit":"3 bedrooms",
+"price":5605440,
+"psf":3168,
+"sqft":1769,
+"sales":7
+}
+],
+"cat":"breez-by-danube",
+"src":"https://www.dubairealestatedata.com/projects/breez-by-danube",
+"reg":"https://dubaiwealthindex.com/developers/danube-properties"
+},
+{
+"slug":"terra-woods",
+"name":"Terra Woods",
+"dev":"EMAAR",
+"devName":null,
+"comm":"EXPO",
+"area":"Expo City",
+"type":"Apartment",
+"sales":537,
+"firstSale":"2026-03-18",
+"homes":824,
+"built":0.08,
+"builtAsOf":"2026-11-26",
+"handover":"2030-03-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1639888,
+"psf":2187,
+"sqft":746,
+"sales":334
+},
+{
+"unit":"2 bedrooms",
+"price":2478888,
+"psf":2223,
+"sqft":1119,
+"sales":191
+},
+{
+"unit":"3 bedrooms",
+"price":3597888,
+"psf":2150,
+"sqft":1669,
+"sales":12
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/terra-woods",
+"reg":"https://dubaiwealthindex.com/developers/emaar-properties"
+},
+{
+"slug":"the-meriva-collection",
+"name":"The Meriva Collection",
+"dev":null,
+"devName":"Crestarc Developers",
+"comm":"DISLANDS",
+"area":"Dubai Islands",
+"type":"Apartment",
+"sales":536,
+"firstSale":"2026-04-16",
+"homes":939,
+"built":0.1,
+"builtAsOf":"2026-12-28",
+"handover":"2031-12-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2913828,
+"psf":3469,
+"sqft":837,
+"sales":241
+},
+{
+"unit":"2 bedrooms",
+"price":4694828,
+"psf":3344,
+"sqft":1287,
+"sales":218
+},
+{
+"unit":"3 bedrooms",
+"price":6702828,
+"psf":3622,
+"sqft":1751,
+"sales":67
+},
+{
+"unit":"4 bedrooms",
+"price":13154328,
+"psf":4398,
+"sqft":3097,
+"sales":10
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/the-meriva-collection",
+"reg":"https://www.dubairealestatedata.com/projects/the-meriva-collection"
+},
+{
+"slug":"sierra-by-iman",
+"name":"Sierra by Iman",
+"dev":"IMAN",
+"devName":null,
+"comm":"MOTOR",
+"area":"Motor City",
+"type":"Apartment",
+"sales":533,
+"firstSale":"2024-11-26",
+"homes":593,
+"built":3.74,
+"builtAsOf":"2026-12-01",
+"handover":"2029-06-30",
+"prices":[
+{
+"unit":"Studio",
+"price":857677,
+"psf":2059,
+"sqft":416,
+"sales":177
+},
+{
+"unit":"1 bedroom",
+"price":1306376,
+"psf":1640,
+"sqft":791,
+"sales":176
+},
+{
+"unit":"2 bedrooms",
+"price":1809601,
+"psf":1641,
+"sqft":1064,
+"sales":163
+},
+{
+"unit":"4 bedrooms",
+"price":4264055,
+"psf":1100,
+"sqft":3861,
+"sales":16
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/sierra-by-iman",
+"reg":"https://dubaiwealthindex.com/developers/iman"
+},
+{
+"slug":"azizi-venice-11",
+"name":"Azizi Venice 11",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIVEN",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":525,
+"firstSale":"2024-09-13",
+"homes":1094,
+"built":25.92,
+"builtAsOf":"2026-12-01",
+"handover":"2027-08-30",
+"prices":[
+{
+"unit":"Studio",
+"price":641900,
+"psf":1690,
+"sqft":380,
+"sales":293
+},
+{
+"unit":"1 bedroom",
+"price":1168500,
+"psf":1602,
+"sqft":732,
+"sales":214
+},
+{
+"unit":"2 bedrooms",
+"price":1993500,
+"psf":1596,
+"sqft":1247,
+"sales":18
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-venice-11",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"binghatti-spectre",
+"name":"Binghatti Spectre",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"JADDAFWF",
+"area":"Jaddaf Waterfront",
+"type":"Apartment",
+"sales":523,
+"firstSale":"2026-10-22",
+"homes":712,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":798949,
+"psf":1905,
+"sqft":422,
+"sales":57
+},
+{
+"unit":"1 bedroom",
+"price":1243619,
+"psf":1711,
+"sqft":721,
+"sales":331
+},
+{
+"unit":"2 bedrooms",
+"price":2000000,
+"psf":1796,
+"sqft":1128,
+"sales":47
+}
+],
+"cat":"binghatti-spectre-by-binghatti",
+"src":"https://www.dubairealestatedata.com/projects/binghatti-spectre",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"skyvue",
+"name":"Skyvue",
+"dev":"SOBHA",
+"devName":null,
+"comm":"SOBHAH2",
+"area":"Sobha Hartland II",
+"type":"Apartment",
+"sales":522,
+"firstSale":"2025-04-07",
+"homes":2708,
+"built":16.14,
+"builtAsOf":"2026-12-01",
+"handover":"2030-03-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1875687,
+"psf":2975,
+"sqft":627,
+"sales":311
+},
+{
+"unit":"2 bedrooms",
+"price":2708491,
+"psf":3035,
+"sqft":882,
+"sales":197
+},
+{
+"unit":"3 bedrooms",
+"price":4652417,
+"psf":2588,
+"sqft":1683,
+"sales":10
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/skyvue",
+"reg":"https://dubaiwealthindex.com/developers/sobha"
+},
+{
+"slug":"damac-islands-2-bahamas-2",
+"name":"DAMAC Islands 2 – Bahamas 2",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DAMACIS",
+"area":"DAMAC Islands 2",
+"type":"Villa",
+"sales":501,
+"firstSale":"2025-12-22",
+"homes":666,
+"built":1.92,
+"builtAsOf":"2026-12-10",
+"handover":"2030-06-30",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":2824000,
+"psf":1822,
+"sqft":1550,
+"sales":237
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-islands-2-bahamas-2",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"binghatti-starfall",
+"name":"Binghatti Starfall",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"ALJADDAF",
+"area":"Al Jaddaf",
+"type":"Apartment",
+"sales":492,
+"firstSale":"2026-04-21",
+"homes":754,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2028-09-30",
+"prices":[
+{
+"unit":"Studio",
+"price":766079,
+"psf":1964,
+"sqft":391,
+"sales":380
+},
+{
+"unit":"1 bedroom",
+"price":1235779,
+"psf":1919,
+"sqft":640,
+"sales":93
+},
+{
+"unit":"2 bedrooms",
+"price":2127000,
+"psf":1941,
+"sqft":1077,
+"sales":18
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/binghatti-starfall",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"creek-haven",
+"name":"Creek Haven",
+"dev":"EMAAR",
+"devName":null,
+"comm":"CREEK",
+"area":"Dubai Creek Harbour",
+"type":"Apartment",
+"sales":484,
+"firstSale":"2026-01-05",
+"homes":593,
+"built":0.87,
+"builtAsOf":"2026-12-01",
+"handover":"2030-03-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1921888,
+"psf":2623,
+"sqft":733,
+"sales":247
+},
+{
+"unit":"2 bedrooms",
+"price":3512888,
+"psf":2920,
+"sqft":1196,
+"sales":211
+},
+{
+"unit":"3 bedrooms",
+"price":5660388,
+"psf":3044,
+"sqft":1863,
+"sales":26
+}
+],
+"cat":"creek-haven-by-emaar",
+"src":"https://www.dubairealestatedata.com/projects/creek-haven",
+"reg":"https://dubaiwealthindex.com/developers/emaar-properties"
+},
+{
+"slug":"samana-boulevard-heights",
+"name":"Samana Boulevard Heights",
+"dev":"SAMANA",
+"devName":null,
+"comm":"DLRC",
+"area":"Dubailand Residence Complex",
+"type":"Apartment",
+"sales":482,
+"firstSale":"2014-12-15",
+"homes":541,
+"built":6.62,
+"builtAsOf":"2026-12-01",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":723751,
+"psf":1710,
+"sqft":419,
+"sales":249
+},
+{
+"unit":"1 bedroom",
+"price":1152357,
+"psf":1487,
+"sqft":770,
+"sales":203
+},
+{
+"unit":"2 bedrooms",
+"price":1694686,
+"psf":1194,
+"sqft":1511,
+"sales":30
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/samana-boulevard-heights",
+"reg":"https://dubaiwealthindex.com/developers/samana-developers"
+},
+{
+"slug":"valia",
+"name":"Valia",
+"dev":"EMAAR",
+"devName":null,
+"comm":"CREEK",
+"area":"Dubai Creek Harbour",
+"type":"Apartment",
+"sales":476,
+"firstSale":"2026-08-25",
+"homes":491,
+"built":0.24,
+"builtAsOf":"2026-12-18",
+"handover":"2030-08-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2132888,
+"psf":2592,
+"sqft":821,
+"sales":243
+},
+{
+"unit":"2 bedrooms",
+"price":3167888,
+"psf":2528,
+"sqft":1255,
+"sales":196
+},
+{
+"unit":"3 bedrooms",
+"price":4439888,
+"psf":2656,
+"sqft":1672,
+"sales":31
+},
+{
+"unit":"4 bedrooms",
+"price":7052388,
+"psf":2754,
+"sqft":2561,
+"sales":6
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/valia",
+"reg":"https://dubaiwealthindex.com/developers/emaar-properties"
+},
+{
+"slug":"damac-islands-2-cuba",
+"name":"DAMAC Islands 2 – Cuba",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DAMACIS",
+"area":"DAMAC Islands 2",
+"type":"Villa",
+"sales":455,
+"firstSale":"2026-01-13",
+"homes":544,
+"built":0.18,
+"builtAsOf":"2026-12-01",
+"handover":"2030-06-30",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":2903000,
+"psf":1772,
+"sqft":1550,
+"sales":173
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-islands-2-cuba",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"binghatti-wraith",
+"name":"Binghatti Wraith",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"ALJADDAF",
+"area":"Al Jaddaf",
+"type":"Apartment",
+"sales":452,
+"firstSale":"2026-04-02",
+"homes":869,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2027-12-30",
+"prices":[
+{
+"unit":"Studio",
+"price":775000,
+"psf":2046,
+"sqft":378,
+"sales":150
+},
+{
+"unit":"1 bedroom",
+"price":1250000,
+"psf":1805,
+"sqft":752,
+"sales":261
+},
+{
+"unit":"2 bedrooms",
+"price":2119289,
+"psf":1814,
+"sqft":1121,
+"sales":40
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/binghatti-wraith",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"damac-islands-2-bermuda",
+"name":"DAMAC Islands 2 – Bermuda",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DAMACIS",
+"area":"DAMAC Islands 2",
+"type":"Villa",
+"sales":446,
+"firstSale":"2026-01-13",
+"homes":462,
+"built":0.22,
+"builtAsOf":"2026-12-01",
+"handover":"2030-06-30",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":2903000,
+"psf":1872,
+"sqft":1550,
+"sales":204
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-islands-2-bermuda",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"the-woods",
+"name":"The Woods",
+"dev":"SOBHA",
+"devName":null,
+"comm":"ELWOOD",
+"area":"Sobha Sanctuary",
+"type":"Apartment",
+"sales":427,
+"firstSale":"2026-07-22",
+"homes":1264,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2030-12-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1042046,
+"psf":1930,
+"sqft":540,
+"sales":322
+},
+{
+"unit":"2 bedrooms",
+"price":1714921,
+"psf":1930,
+"sqft":889,
+"sales":105
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/the-woods",
+"reg":"https://dubaiwealthindex.com/developers/sobha"
+},
+{
+"slug":"damac-islands-2-bahamas-1",
+"name":"DAMAC Islands 2 – Bahamas 1",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DAMACIS",
+"area":"DAMAC Islands 2",
+"type":"Villa",
+"sales":423,
+"firstSale":"2025-12-22",
+"homes":526,
+"built":0.33,
+"builtAsOf":"2026-12-01",
+"handover":"2030-06-30",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":2903000,
+"psf":1822,
+"sqft":1550,
+"sales":229
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-islands-2-bahamas-1",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"binghatti-titania",
+"name":"Binghatti Titania",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"MAJAN",
+"area":"Majan",
+"type":"Apartment",
+"sales":420,
+"firstSale":"2024-06-10",
+"homes":789,
+"built":14.7,
+"builtAsOf":"2026-12-01",
+"handover":"2027-02-28",
+"prices":[
+{
+"unit":"Studio",
+"price":688999,
+"psf":1827,
+"sqft":375,
+"sales":260
+},
+{
+"unit":"1 bedroom",
+"price":1134999,
+"psf":1430,
+"sqft":795,
+"sales":139
+},
+{
+"unit":"2 bedrooms",
+"price":1565999,
+"psf":1301,
+"sqft":1200,
+"sales":21
+}
+],
+"cat":"binghatti-titania-by-binghatti",
+"src":"https://www.dubairealestatedata.com/projects/binghatti-titania",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"windsor-house-ii",
+"name":"Windsor House II",
+"dev":"ELLINGTON",
+"devName":null,
+"comm":"DSOUTH",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":408,
+"firstSale":"2026-02-18",
+"homes":414,
+"built":0.6,
+"builtAsOf":"2026-12-01",
+"handover":"2029-07-31",
+"prices":[
+{
+"unit":"Studio",
+"price":730328,
+"psf":1680,
+"sqft":434,
+"sales":20
+},
+{
+"unit":"1 bedroom",
+"price":1223828,
+"psf":1567,
+"sqft":781,
+"sales":169
+},
+{
+"unit":"2 bedrooms",
+"price":1741828,
+"psf":1512,
+"sqft":1137,
+"sales":173
+},
+{
+"unit":"3 bedrooms",
+"price":2268328,
+"psf":1519,
+"sqft":1495,
+"sales":36
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/windsor-house-ii",
+"reg":"https://dubaiwealthindex.com/developers/ellington-properties"
+},
+{
+"slug":"arian-by-azizi",
+"name":"Arian by Azizi",
+"dev":"AZIZI",
+"devName":null,
+"comm":"DTJEBEL",
+"area":"Downtown Jebel Ali",
+"type":"Apartment",
+"sales":405,
+"firstSale":"2021-02-18",
+"homes":629,
+"built":2,
+"builtAsOf":"2026-12-01",
+"handover":"2028-01-16",
+"prices":[
+{
+"unit":"Studio",
+"price":588000,
+"psf":1704,
+"sqft":342,
+"sales":210
+},
+{
+"unit":"1 bedroom",
+"price":910915,
+"psf":1319,
+"sqft":680,
+"sales":162
+},
+{
+"unit":"2 bedrooms",
+"price":1488960,
+"psf":1491,
+"sqft":999,
+"sales":11
+}
+],
+"cat":"azizi-arian-by-azizi",
+"src":"https://www.dubairealestatedata.com/projects/arian-by-azizi",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"damac-islands-2-tahiti-2",
+"name":"DAMAC Islands 2 – Tahiti 2",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DAMACIS",
+"area":"DAMAC Islands 2",
+"type":"Villa",
+"sales":400,
+"firstSale":"2026-01-06",
+"homes":484,
+"built":0.32,
+"builtAsOf":"2026-12-01",
+"handover":"2030-06-30",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":2905000,
+"psf":1822,
+"sqft":1553,
+"sales":112
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-islands-2-tahiti-2",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"windsor-house",
+"name":"Windsor House",
+"dev":"ELLINGTON",
+"devName":null,
+"comm":"DSOUTH",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":399,
+"firstSale":"2025-04-01",
+"homes":414,
+"built":3.08,
+"builtAsOf":"2026-12-01",
+"handover":"2029-07-31",
+"prices":[
+{
+"unit":"Studio",
+"price":690828,
+"psf":1599,
+"sqft":432,
+"sales":19
+},
+{
+"unit":"1 bedroom",
+"price":1155828,
+"psf":1482,
+"sqft":781,
+"sales":171
+},
+{
+"unit":"2 bedrooms",
+"price":1647828,
+"psf":1437,
+"sqft":1135,
+"sales":166
+},
+{
+"unit":"3 bedrooms",
+"price":2146828,
+"psf":1433,
+"sqft":1510,
+"sales":33
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/windsor-house",
+"reg":"https://dubaiwealthindex.com/developers/ellington-properties"
+},
+{
+"slug":"binghatti-luxuria",
+"name":"Binghatti Luxuria",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"JVT",
+"area":"Jumeirah Village Triangle",
+"type":"Apartment",
+"sales":373,
+"firstSale":"2026-02-19",
+"homes":457,
+"built":7.04,
+"builtAsOf":"2026-12-01",
+"handover":"2027-07-30",
+"prices":[
+{
+"unit":"Studio",
+"price":779999,
+"psf":2309,
+"sqft":337,
+"sales":185
+},
+{
+"unit":"1 bedroom",
+"price":1200000,
+"psf":1790,
+"sqft":658,
+"sales":162
+},
+{
+"unit":"2 bedrooms",
+"price":1830999,
+"psf":1901,
+"sqft":963,
+"sales":21
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/binghatti-luxuria",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"damac-islands-2-maui",
+"name":"DAMAC Islands 2 – Maui",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DAMACIS",
+"area":"DAMAC Islands 2",
+"type":"Villa",
+"sales":362,
+"firstSale":"2026-01-19",
+"homes":434,
+"built":0.18,
+"builtAsOf":"2026-12-01",
+"handover":"2030-06-30",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":2904000,
+"psf":1872,
+"sqft":1551,
+"sales":139
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-islands-2-maui",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"beach-oasis-2",
+"name":"Beach Oasis 2",
+"dev":"AZIZI",
+"devName":null,
+"comm":"STUDIO",
+"area":"Dubai Studio City",
+"type":"Apartment",
+"sales":357,
+"firstSale":"2023-10-16",
+"homes":694,
+"built":57.01,
+"builtAsOf":"2026-12-01",
+"handover":"2026-04-30",
+"prices":[
+{
+"unit":"Studio",
+"price":554265,
+"psf":1578,
+"sqft":347,
+"sales":270
+},
+{
+"unit":"1 bedroom",
+"price":967090,
+"psf":1440,
+"sqft":678,
+"sales":83
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/beach-oasis-2",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"azizi-venice-9",
+"name":"Azizi Venice 9",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIVEN",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":348,
+"firstSale":"2023-12-21",
+"homes":740,
+"built":53.97,
+"builtAsOf":"2026-12-01",
+"handover":null,
+"prices":[
+{
+"unit":"Studio",
+"price":674000,
+"psf":1973,
+"sqft":345,
+"sales":234
+},
+{
+"unit":"1 bedroom",
+"price":1031000,
+"psf":1611,
+"sqft":633,
+"sales":91
+},
+{
+"unit":"2 bedrooms",
+"price":1788000,
+"psf":1769,
+"sqft":1016,
+"sales":7
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-venice-9",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"azizi-milan-20",
+"name":"Azizi Milan 20",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIMIL",
+"area":"City of Arabia",
+"type":"Apartment",
+"sales":339,
+"firstSale":"2024-08-12",
+"homes":731,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2027-04-30",
+"prices":[
+{
+"unit":"Studio",
+"price":578000,
+"psf":1635,
+"sqft":354,
+"sales":261
+},
+{
+"unit":"1 bedroom",
+"price":982000,
+"psf":1365,
+"sqft":717,
+"sales":71
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-milan-20",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"boulevard-park-2",
+"name":"Boulevard Park 2",
+"dev":null,
+"devName":"JAG Development",
+"comm":"FURJAN",
+"area":"Al Furjan",
+"type":"Apartment",
+"sales":337,
+"firstSale":"2026-03-10",
+"homes":555,
+"built":0,
+"builtAsOf":"2026-12-28",
+"handover":"2029-11-30",
+"prices":[
+{
+"unit":"Studio",
+"price":948000,
+"psf":1816,
+"sqft":525,
+"sales":7
+},
+{
+"unit":"1 bedroom",
+"price":1460000,
+"psf":1733,
+"sqft":840,
+"sales":127
+},
+{
+"unit":"2 bedrooms",
+"price":2190000,
+"psf":1684,
+"sqft":1295,
+"sales":168
+},
+{
+"unit":"3 bedrooms",
+"price":3142000,
+"psf":1696,
+"sqft":1797,
+"sales":34
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/boulevard-park-2",
+"reg":"https://www.dubairealestatedata.com/projects/boulevard-park-2"
+},
+{
+"slug":"damac-islands-2-barbados-1",
+"name":"DAMAC Islands 2 – Barbados 1",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DAMACIS",
+"area":"DAMAC Islands 2",
+"type":"Villa",
+"sales":333,
+"firstSale":"2026-01-13",
+"homes":382,
+"built":0.18,
+"builtAsOf":"2026-12-01",
+"handover":"2030-06-30",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":2903000,
+"psf":1841,
+"sqft":1550,
+"sales":119
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-islands-2-barbados-1",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"azizi-milan-30",
+"name":"Azizi Milan 30",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIMIL",
+"area":"City of Arabia",
+"type":"Apartment",
+"sales":333,
+"firstSale":"2024-03-06",
+"homes":780,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2027-04-04",
+"prices":[
+{
+"unit":"Studio",
+"price":588000,
+"psf":1675,
+"sqft":348,
+"sales":270
+},
+{
+"unit":"1 bedroom",
+"price":1002705,
+"psf":1327,
+"sqft":756,
+"sales":62
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-milan-30",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"kanyon-by-beyond",
+"name":"Kanyon by Beyond",
+"dev":"BEYOND",
+"devName":null,
+"comm":"DMC",
+"area":"Dubai Maritime City",
+"type":"Apartment",
+"sales":331,
+"firstSale":"2025-04-10",
+"homes":411,
+"built":4.14,
+"builtAsOf":"2026-12-01",
+"handover":"2028-09-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2569000,
+"psf":2834,
+"sqft":919,
+"sales":198
+},
+{
+"unit":"2 bedrooms",
+"price":4204000,
+"psf":3029,
+"sqft":1401,
+"sales":122
+},
+{
+"unit":"3 bedrooms",
+"price":7543000,
+"psf":3178,
+"sqft":2367,
+"sales":11
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/kanyon-by-beyond",
+"reg":"https://dubaiwealthindex.com/developers/beyond"
+},
+{
+"slug":"sobha-central-phase-i",
+"name":"Sobha Central Phase I",
+"dev":"SOBHA",
+"devName":null,
+"comm":"SOBHASEA",
+"area":"Jumeirah Lake Towers",
+"type":"Apartment",
+"sales":329,
+"firstSale":"2025-08-05",
+"homes":2383,
+"built":7.08,
+"builtAsOf":"2026-12-01",
+"handover":"2030-06-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1850676,
+"psf":2855,
+"sqft":632,
+"sales":88
+},
+{
+"unit":"2 bedrooms",
+"price":2788460,
+"psf":2830,
+"sqft":957,
+"sales":241
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/sobha-central-phase-i",
+"reg":"https://dubaiwealthindex.com/developers/sobha"
+},
+{
+"slug":"binghatti-aquarise",
+"name":"Binghatti Aquarise",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"BBAY",
+"area":"Business Bay",
+"type":"Apartment",
+"sales":325,
+"firstSale":"2025-05-05",
+"homes":1562,
+"built":97.52,
+"builtAsOf":"2026-12-15",
+"handover":"2026-10-31",
+"prices":[
+{
+"unit":"Studio",
+"price":1194499,
+"psf":2623,
+"sqft":468,
+"sales":38
+},
+{
+"unit":"1 bedroom",
+"price":2006499,
+"psf":2525,
+"sqft":822,
+"sales":224
+},
+{
+"unit":"2 bedrooms",
+"price":3164999,
+"psf":2748,
+"sqft":1238,
+"sales":48
+}
+],
+"cat":"binghatti-aquarise-by-binghatti",
+"src":"https://www.dubairealestatedata.com/projects/binghatti-aquarise",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"binghatti-hillcrest",
+"name":"Binghatti Hillcrest",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"ARJAN",
+"area":"Arjan",
+"type":"Apartment",
+"sales":321,
+"firstSale":"2025-08-25",
+"homes":368,
+"built":60,
+"builtAsOf":"2026-12-01",
+"handover":"2026-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":824999,
+"psf":2260,
+"sqft":364,
+"sales":183
+},
+{
+"unit":"1 bedroom",
+"price":1340999,
+"psf":1815,
+"sqft":719,
+"sales":125
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/binghatti-hillcrest",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"the-edit-at-d3",
+"name":"The Edit at d3",
+"dev":"MERAAS",
+"devName":null,
+"comm":"D3",
+"area":"Dubai Design District",
+"type":"Apartment",
+"sales":316,
+"firstSale":"2026-02-19",
+"homes":557,
+"built":0.24,
+"builtAsOf":"2026-12-01",
+"handover":"2030-01-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2445500,
+"psf":2782,
+"sqft":874,
+"sales":146
+},
+{
+"unit":"2 bedrooms",
+"price":4557000,
+"psf":3417,
+"sqft":1330,
+"sales":123
+},
+{
+"unit":"3 bedrooms",
+"price":7842500,
+"psf":3639,
+"sqft":2153,
+"sales":40
+},
+{
+"unit":"4 bedrooms",
+"price":11201000,
+"psf":3996,
+"sqft":2813,
+"sales":7
+}
+],
+"cat":"the-edit-at-d3-by-meraas",
+"src":"https://www.dubairealestatedata.com/projects/the-edit-at-d3",
+"reg":"https://dubaiwealthindex.com/developers/meraas"
+},
+{
+"slug":"reportage-hills",
+"name":"Reportage Hills",
+"dev":"REPORTAGE",
+"devName":null,
+"comm":null,
+"area":"Reportage Hills",
+"type":"Villa",
+"sales":313,
+"firstSale":"2025-06-17",
+"homes":902,
+"built":0.39,
+"builtAsOf":"2026-12-01",
+"handover":"2028-06-30",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":2143100,
+"psf":1396,
+"sqft":1137,
+"sales":35
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/reportage-hills",
+"reg":"https://dubaiwealthindex.com/developers/reportage-properties"
+},
+{
+"slug":"vista-by-vision",
+"name":"Vista by Vision",
+"dev":"VISION",
+"devName":null,
+"comm":"IMPZ",
+"area":"Dubai Production City",
+"type":"Apartment",
+"sales":313,
+"firstSale":"2025-09-16",
+"homes":328,
+"built":12.2,
+"builtAsOf":"2026-12-28",
+"handover":"2027-09-01",
+"prices":[
+{
+"unit":"Studio",
+"price":655000,
+"psf":1385,
+"sqft":470,
+"sales":109
+},
+{
+"unit":"1 bedroom",
+"price":1111900,
+"psf":1243,
+"sqft":898,
+"sales":134
+},
+{
+"unit":"2 bedrooms",
+"price":1554300,
+"psf":1100,
+"sqft":1446,
+"sales":67
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/vista-by-vision",
+"reg":"https://www.dubairealestatedata.com/projects/vista-by-vision"
+},
+{
+"slug":"arancia-yards-2-by-beyond",
+"name":"Arancia Yards 2 by Beyond",
+"dev":"BEYOND",
+"devName":null,
+"comm":"COARABIA",
+"area":"City of Arabia",
+"type":"Apartment",
+"sales":311,
+"firstSale":"2026-08-07",
+"homes":370,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2029-01-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1311000,
+"psf":1702,
+"sqft":734,
+"sales":259
+},
+{
+"unit":"2 bedrooms",
+"price":2325000,
+"psf":2059,
+"sqft":1096,
+"sales":40
+},
+{
+"unit":"3 bedrooms",
+"price":3658500,
+"psf":2088,
+"sqft":1751,
+"sales":8
+}
+],
+"cat":"arancia-yards-2-by-beyond",
+"src":"https://www.dubairealestatedata.com/projects/arancia-yards-2-by-beyond",
+"reg":"https://dubaiwealthindex.com/developers/beyond"
+},
+{
+"slug":"greenfield-by-samana-developers",
+"name":"Greenfield by Samana",
+"dev":"SAMANA",
+"devName":null,
+"comm":"ALWARSAN4",
+"area":"International City Phase 2",
+"type":"Apartment",
+"sales":301,
+"firstSale":"2024-12-09",
+"homes":304,
+"built":3.17,
+"builtAsOf":"2026-12-01",
+"handover":"2028-10-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":899440,
+"psf":1446,
+"sqft":626,
+"sales":230
+},
+{
+"unit":"2 bedrooms",
+"price":1270876,
+"psf":1271,
+"sqft":1022,
+"sales":70
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/greenfield-by-samana-developers",
+"reg":"https://dubaiwealthindex.com/developers/samana-developers"
+},
+{
+"slug":"maybach-ultimate-luxury",
+"name":"Maybach Ultimate Luxury",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"MBRC",
+"area":"Meydan",
+"type":"Apartment",
+"sales":295,
+"firstSale":"2025-06-03",
+"homes":1204,
+"built":17.68,
+"builtAsOf":"2026-12-01",
+"handover":"2027-08-31",
+"prices":[
+{
+"unit":"Studio",
+"price":1367000,
+"psf":3552,
+"sqft":387,
+"sales":178
+},
+{
+"unit":"1 bedroom",
+"price":2346000,
+"psf":3800,
+"sqft":617,
+"sales":92
+},
+{
+"unit":"2 bedrooms",
+"price":3306000,
+"psf":3380,
+"sqft":977,
+"sales":19
+},
+{
+"unit":"3 bedrooms",
+"price":5195000,
+"psf":4020,
+"sqft":1292,
+"sales":6
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/maybach-ultimate-luxury",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"le-blanc-residence-by-imtiaz",
+"name":"Le Blanc Residence by Imtiaz",
+"dev":"IMTIAZ",
+"devName":null,
+"comm":"DLRC",
+"area":"Dubailand Residence Complex",
+"type":"Apartment",
+"sales":295,
+"firstSale":"2016-10-04",
+"homes":323,
+"built":5.95,
+"builtAsOf":"2026-12-01",
+"handover":"2028-10-15",
+"prices":[
+{
+"unit":"Studio",
+"price":768061,
+"psf":1745,
+"sqft":440,
+"sales":171
+},
+{
+"unit":"1 bedroom",
+"price":1256888,
+"psf":1486,
+"sqft":857,
+"sales":92
+},
+{
+"unit":"2 bedrooms",
+"price":1707358,
+"psf":1343,
+"sqft":1262,
+"sales":16
+},
+{
+"unit":"3 bedrooms",
+"price":2116060,
+"psf":1293,
+"sqft":1614,
+"sales":16
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/le-blanc-residence-by-imtiaz",
+"reg":"https://dubaiwealthindex.com/developers/imtiaz"
+},
+{
+"slug":"ellington-sands-i",
+"name":"Ellington Sands I",
+"dev":"ELLINGTON",
+"devName":null,
+"comm":"DISLANDS",
+"area":"Dubai Islands",
+"type":"Apartment",
+"sales":294,
+"firstSale":"2024-11-18",
+"homes":467,
+"built":0.37,
+"builtAsOf":"2026-12-01",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2250828,
+"psf":2788,
+"sqft":803,
+"sales":127
+},
+{
+"unit":"2 bedrooms",
+"price":3467828,
+"psf":2752,
+"sqft":1209,
+"sales":121
+},
+{
+"unit":"3 bedrooms",
+"price":5036828,
+"psf":2763,
+"sqft":1775,
+"sales":44
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/ellington-sands-i",
+"reg":"https://dubaiwealthindex.com/developers/ellington-properties"
+},
+{
+"slug":"samana-barari-heights",
+"name":"Samana Barari Heights",
+"dev":"SAMANA",
+"devName":null,
+"comm":"MAJAN",
+"area":"Majan",
+"type":"Apartment",
+"sales":290,
+"firstSale":"2016-09-08",
+"homes":694,
+"built":5.71,
+"builtAsOf":"2026-12-01",
+"handover":"2028-10-31",
+"prices":[
+{
+"unit":"Studio",
+"price":790796,
+"psf":1899,
+"sqft":422,
+"sales":213
+},
+{
+"unit":"1 bedroom",
+"price":1231604,
+"psf":1635,
+"sqft":751,
+"sales":34
+},
+{
+"unit":"2 bedrooms",
+"price":1559556,
+"psf":1420,
+"sqft":1085,
+"sales":17
+},
+{
+"unit":"3 bedrooms",
+"price":2464076,
+"psf":1197,
+"sqft":2197,
+"sales":6
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/samana-barari-heights",
+"reg":"https://dubaiwealthindex.com/developers/samana-developers"
+},
+{
+"slug":"damac-islands-2-barbados-2",
+"name":"DAMAC Islands 2 – Barbados 2",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DAMACIS",
+"area":"DAMAC Islands 2",
+"type":"Villa",
+"sales":290,
+"firstSale":"2026-01-12",
+"homes":362,
+"built":0.18,
+"builtAsOf":"2026-12-01",
+"handover":"2030-06-30",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":2903000,
+"psf":1822,
+"sqft":1550,
+"sales":120
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-islands-2-barbados-2",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"azizi-venice-16",
+"name":"Azizi Venice 16",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIVEN",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":288,
+"firstSale":"2025-08-25",
+"homes":1022,
+"built":3.67,
+"builtAsOf":"2026-12-01",
+"handover":"2027-06-02",
+"prices":[
+{
+"unit":"Studio",
+"price":734290,
+"psf":1935,
+"sqft":385,
+"sales":201
+},
+{
+"unit":"1 bedroom",
+"price":1385010,
+"psf":1844,
+"sqft":764,
+"sales":51
+},
+{
+"unit":"2 bedrooms",
+"price":1858000,
+"psf":1611,
+"sqft":1126,
+"sales":33
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-venice-16",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"imtiaz-symphony-tower",
+"name":"Imtiaz Symphony Tower",
+"dev":"IMTIAZ",
+"devName":null,
+"comm":"MEYDAN1",
+"area":"Bukadra",
+"type":"Apartment",
+"sales":277,
+"firstSale":"2025-07-01",
+"homes":283,
+"built":6.3,
+"builtAsOf":"2026-12-01",
+"handover":"2029-06-15",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1958946,
+"psf":2478,
+"sqft":842,
+"sales":182
+},
+{
+"unit":"2 bedrooms",
+"price":3374692,
+"psf":2416,
+"sqft":1421,
+"sales":37
+},
+{
+"unit":"3 bedrooms",
+"price":4116440,
+"psf":2291,
+"sqft":1861,
+"sales":9
+}
+],
+"cat":"symphony-tower-by-imtiaz",
+"src":"https://www.dubairealestatedata.com/projects/imtiaz-symphony-tower",
+"reg":"https://dubaiwealthindex.com/developers/imtiaz"
+},
+{
+"slug":"tilal-binghatti",
+"name":"Tilal Binghatti",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"ACADEMIC",
+"area":"Academic City",
+"type":"Villa",
+"sales":276,
+"firstSale":"2026-10-24",
+"homes":1104,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2029-12-31",
+"prices":[],
+"cat":"tilal-binghatti-by-binghatti",
+"src":"https://www.dubairealestatedata.com/projects/tilal-binghatti",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"samana-imperial-garden",
+"name":"Samana Imperial Garden",
+"dev":"SAMANA",
+"devName":null,
+"comm":"ARJAN",
+"area":"Arjan",
+"type":"Apartment",
+"sales":273,
+"firstSale":"2018-09-17",
+"homes":344,
+"built":4.22,
+"builtAsOf":"2026-12-01",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":799000,
+"psf":1871,
+"sqft":435,
+"sales":125
+},
+{
+"unit":"1 bedroom",
+"price":1255318,
+"psf":1904,
+"sqft":709,
+"sales":127
+},
+{
+"unit":"2 bedrooms",
+"price":1978511,
+"psf":1596,
+"sqft":1253,
+"sales":21
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/samana-imperial-garden",
+"reg":"https://dubaiwealthindex.com/developers/samana-developers"
+},
+{
+"slug":"sobha-central-phase-ii",
+"name":"Sobha Central Phase II",
+"dev":"SOBHA",
+"devName":null,
+"comm":"SOBHASEA",
+"area":"Jumeirah Lake Towers",
+"type":"Apartment",
+"sales":273,
+"firstSale":"2025-04-21",
+"homes":2156,
+"built":6.42,
+"builtAsOf":"2026-12-01",
+"handover":"2030-06-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2053814,
+"psf":2965,
+"sqft":686,
+"sales":168
+},
+{
+"unit":"2 bedrooms",
+"price":2557422,
+"psf":2970,
+"sqft":853,
+"sales":100
+},
+{
+"unit":"3 bedrooms",
+"price":5061652,
+"psf":3035,
+"sqft":1668,
+"sales":5
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/sobha-central-phase-ii",
+"reg":"https://dubaiwealthindex.com/developers/sobha"
+},
+{
+"slug":"azizi-venice-8",
+"name":"Azizi Venice 8",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIVEN",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":269,
+"firstSale":"2024-01-04",
+"homes":740,
+"built":53,
+"builtAsOf":"2026-12-01",
+"handover":null,
+"prices":[
+{
+"unit":"Studio",
+"price":624000,
+"psf":1808,
+"sqft":345,
+"sales":180
+},
+{
+"unit":"1 bedroom",
+"price":977000,
+"psf":1558,
+"sqft":623,
+"sales":80
+},
+{
+"unit":"2 bedrooms",
+"price":1702000,
+"psf":1661,
+"sqft":1024,
+"sales":5
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-venice-8",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"damac-islands-2-tahiti-1",
+"name":"DAMAC Islands 2 – Tahiti 1",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DAMACIS",
+"area":"DAMAC Islands 2",
+"type":"Villa",
+"sales":268,
+"firstSale":"2026-01-06",
+"homes":306,
+"built":0.32,
+"builtAsOf":"2026-12-01",
+"handover":"2030-06-30",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":3469000,
+"psf":1822,
+"sqft":1555,
+"sales":93
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-islands-2-tahiti-1",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"greenz-by-danube",
+"name":"Greenz by Danube",
+"dev":"DANUBE",
+"devName":null,
+"comm":"ACADEMIC",
+"area":"Academic City",
+"type":"Villa",
+"sales":264,
+"firstSale":"2026-08-25",
+"homes":1456,
+"built":0.1,
+"builtAsOf":"2026-12-01",
+"handover":"2029-12-31",
+"prices":[],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/greenz-by-danube",
+"reg":"https://dubaiwealthindex.com/developers/danube-properties"
+},
+{
+"slug":"interstellar-tower",
+"name":"Interstellar Tower",
+"dev":null,
+"devName":"Boujee Real Estate Development",
+"comm":"JVT",
+"area":"Jumeirah Village Triangle",
+"type":"Apartment",
+"sales":264,
+"firstSale":"2008-11-27",
+"homes":341,
+"built":0.02,
+"builtAsOf":"2026-12-28",
+"handover":"2028-09-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1215000,
+"psf":1726,
+"sqft":711,
+"sales":176
+},
+{
+"unit":"2 bedrooms",
+"price":1823000,
+"psf":1698,
+"sqft":1039,
+"sales":55
+},
+{
+"unit":"3 bedrooms",
+"price":2772000,
+"psf":1685,
+"sqft":1645,
+"sales":17
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/interstellar-tower",
+"reg":"https://www.dubairealestatedata.com/projects/interstellar-tower"
+},
+{
+"slug":"damac-riverside-views-azure-2",
+"name":"DAMAC Riverside Views – Azure 2",
+"dev":"DAMAC",
+"devName":null,
+"comm":"RIVERSIDE",
+"area":"DAMAC Riverside",
+"type":"Apartment",
+"sales":258,
+"firstSale":"2025-11-17",
+"homes":720,
+"built":5.8,
+"builtAsOf":"2026-12-01",
+"handover":"2029-03-31",
+"prices":[
+{
+"unit":"Studio",
+"price":801000,
+"psf":1646,
+"sqft":488,
+"sales":51
+},
+{
+"unit":"1 bedroom",
+"price":1189400,
+"psf":1436,
+"sqft":852,
+"sales":207
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-riverside-views-azure-2",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"arancia-yards-by-beyond",
+"name":"Arancia Yards by Beyond",
+"dev":"BEYOND",
+"devName":null,
+"comm":"COARABIA",
+"area":"City of Arabia",
+"type":"Apartment",
+"sales":255,
+"firstSale":"2026-06-29",
+"homes":272,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2028-10-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1246000,
+"psf":1618,
+"sqft":733,
+"sales":189
+},
+{
+"unit":"2 bedrooms",
+"price":2289000,
+"psf":2024,
+"sqft":1096,
+"sales":60
+},
+{
+"unit":"3 bedrooms",
+"price":3584500,
+"psf":2087,
+"sqft":1744,
+"sales":6
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/arancia-yards-by-beyond",
+"reg":"https://dubaiwealthindex.com/developers/beyond"
+},
+{
+"slug":"aspirz-by-danube",
+"name":"Aspirz by Danube",
+"dev":"DANUBE",
+"devName":null,
+"comm":"SPORTS",
+"area":"Dubai Sports City",
+"type":"Apartment",
+"sales":255,
+"firstSale":"2016-05-31",
+"homes":326,
+"built":8.62,
+"builtAsOf":"2026-12-01",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":866880,
+"psf":2245,
+"sqft":389,
+"sales":51
+},
+{
+"unit":"1 bedroom",
+"price":1294170,
+"psf":1963,
+"sqft":704,
+"sales":62
+},
+{
+"unit":"2 bedrooms",
+"price":2014650,
+"psf":2351,
+"sqft":851,
+"sales":5
+}
+],
+"cat":"aspirz-by-danube",
+"src":"https://www.dubairealestatedata.com/projects/aspirz-by-danube",
+"reg":"https://dubaiwealthindex.com/developers/danube-properties"
+},
+{
+"slug":"ellington-sands-ii",
+"name":"Ellington Sands II",
+"dev":"ELLINGTON",
+"devName":null,
+"comm":"DISLANDS",
+"area":"Dubai Islands",
+"type":"Apartment",
+"sales":248,
+"firstSale":"2024-11-18",
+"homes":456,
+"built":0.38,
+"builtAsOf":"2026-12-01",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2291828,
+"psf":2852,
+"sqft":802,
+"sales":103
+},
+{
+"unit":"2 bedrooms",
+"price":3495828,
+"psf":2770,
+"sqft":1204,
+"sales":99
+},
+{
+"unit":"3 bedrooms",
+"price":5298328,
+"psf":2877,
+"sqft":1770,
+"sales":44
+}
+],
+"cat":"ellington-sands-ii-by-ellington",
+"src":"https://www.dubairealestatedata.com/projects/ellington-sands-ii",
+"reg":"https://dubaiwealthindex.com/developers/ellington-properties"
+},
+{
+"slug":"binghatti-hillside",
+"name":"Binghatti Hillside",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"DSP",
+"area":"Dubai Science Park",
+"type":"Apartment",
+"sales":244,
+"firstSale":"2024-10-24",
+"homes":402,
+"built":80,
+"builtAsOf":"2026-12-01",
+"handover":"2026-06-30",
+"prices":[
+{
+"unit":"Studio",
+"price":785999,
+"psf":2158,
+"sqft":361,
+"sales":231
+},
+{
+"unit":"1 bedroom",
+"price":1299999,
+"psf":1521,
+"sqft":855,
+"sales":13
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/binghatti-hillside",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"portside-square",
+"name":"Portside Square",
+"dev":"ELLINGTON",
+"devName":null,
+"comm":"MINARASH",
+"area":"Mina Rashid",
+"type":"Apartment",
+"sales":243,
+"firstSale":"2026-10-23",
+"homes":408,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2029-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":1324828,
+"psf":3251,
+"sqft":410,
+"sales":38
+},
+{
+"unit":"1 bedroom",
+"price":2460828,
+"psf":3102,
+"sqft":803,
+"sales":93
+},
+{
+"unit":"2 bedrooms",
+"price":3604328,
+"psf":2865,
+"sqft":1278,
+"sales":86
+},
+{
+"unit":"3 bedrooms",
+"price":5064828,
+"psf":2894,
+"sqft":1746,
+"sales":21
+}
+],
+"cat":"portside-square-by-ellington",
+"src":"https://www.dubairealestatedata.com/projects/portside-square",
+"reg":"https://dubaiwealthindex.com/developers/ellington-properties"
+},
+{
+"slug":"oxford-cove",
+"name":"Oxford Cove",
+"dev":"IMAN",
+"devName":null,
+"comm":"JVC",
+"area":"Jumeirah Village Circle",
+"type":"Apartment",
+"sales":242,
+"firstSale":"2026-06-13",
+"homes":247,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2029-03-30",
+"prices":[
+{
+"unit":"Studio",
+"price":744098,
+"psf":1801,
+"sqft":414,
+"sales":104
+},
+{
+"unit":"1 bedroom",
+"price":1177978,
+"psf":1486,
+"sqft":799,
+"sales":95
+},
+{
+"unit":"2 bedrooms",
+"price":1540224,
+"psf":1316,
+"sqft":1146,
+"sales":37
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/oxford-cove",
+"reg":"https://dubaiwealthindex.com/developers/iman"
+},
+{
+"slug":"expo-valley-views",
+"name":"Expo Valley Views",
+"dev":"EXPOCITY",
+"devName":null,
+"comm":"EXPOVALLEY",
+"area":"Expo City",
+"type":"Apartment",
+"sales":241,
+"firstSale":"2025-12-12",
+"homes":816,
+"built":0,
+"builtAsOf":"2026-12-28",
+"handover":"2029-10-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1723000,
+"psf":1926,
+"sqft":890,
+"sales":79
+},
+{
+"unit":"2 bedrooms",
+"price":2622000,
+"psf":1920,
+"sqft":1361,
+"sales":134
+},
+{
+"unit":"3 bedrooms",
+"price":3708500,
+"psf":2020,
+"sqft":1853,
+"sales":28
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/expo-valley-views",
+"reg":"https://www.dubairealestatedata.com/projects/expo-valley-views"
+},
+{
+"slug":"golf-vale",
+"name":"Golf Vale",
+"dev":"EMAAR",
+"devName":null,
+"comm":"DWC",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":239,
+"firstSale":"2026-04-08",
+"homes":262,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2030-03-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1147888,
+"psf":1679,
+"sqft":676,
+"sales":117
+},
+{
+"unit":"2 bedrooms",
+"price":1675888,
+"psf":1607,
+"sqft":993,
+"sales":117
+},
+{
+"unit":"3 bedrooms",
+"price":3402888,
+"psf":1972,
+"sqft":1725,
+"sales":5
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/golf-vale",
+"reg":"https://dubaiwealthindex.com/developers/emaar-dubai-south"
+},
+{
+"slug":"project-maybach",
+"name":"Project Maybach",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"MBRC",
+"area":"Meydan",
+"type":"Apartment",
+"sales":238,
+"firstSale":"2025-06-03",
+"homes":816,
+"built":19.07,
+"builtAsOf":"2026-12-01",
+"handover":"2027-06-30",
+"prices":[
+{
+"unit":"Studio",
+"price":1377000,
+"psf":3529,
+"sqft":390,
+"sales":172
+},
+{
+"unit":"1 bedroom",
+"price":2348500,
+"psf":3704,
+"sqft":636,
+"sales":36
+},
+{
+"unit":"2 bedrooms",
+"price":3261000,
+"psf":3274,
+"sqft":992,
+"sales":29
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/project-maybach",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"ayami-residence-by-ayat-development",
+"name":"Ayami Residence",
+"dev":null,
+"devName":"Ayat Development",
+"comm":"INTCITY",
+"area":"International City",
+"type":"Apartment",
+"sales":236,
+"firstSale":"2026-06-05",
+"homes":376,
+"built":0.1,
+"builtAsOf":"2026-12-28",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":520700,
+"psf":1373,
+"sqft":377,
+"sales":165
+},
+{
+"unit":"1 bedroom",
+"price":879546,
+"psf":1261,
+"sqft":710,
+"sales":55
+},
+{
+"unit":"2 bedrooms",
+"price":1315796,
+"psf":1220,
+"sqft":1099,
+"sales":16
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/ayami-residence-by-ayat-development",
+"reg":"https://www.dubairealestatedata.com/projects/ayami-residence-by-ayat-development"
+},
+{
+"slug":"avenew888-loom",
+"name":"Avenew888 Loom",
+"dev":null,
+"devName":"Avenew Real Estate Development",
+"comm":"DSOUTH",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":234,
+"firstSale":"2024-12-30",
+"homes":661,
+"built":2.87,
+"builtAsOf":"2026-12-28",
+"handover":"2028-03-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1011000,
+"psf":1429,
+"sqft":641,
+"sales":168
+},
+{
+"unit":"2 bedrooms",
+"price":1495000,
+"psf":1492,
+"sqft":988,
+"sales":63
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/avenew888-loom",
+"reg":"https://www.dubairealestatedata.com/projects/avenew888-loom"
+},
+{
+"slug":"samana-business-hub",
+"name":"Samana Business Hub",
+"dev":"SAMANA",
+"devName":null,
+"comm":"DTJEBEL",
+"area":"Downtown Jebel Ali",
+"type":"Office",
+"sales":230,
+"firstSale":"2026-06-01",
+"homes":323,
+"built":0.8,
+"builtAsOf":"2026-12-28",
+"handover":"2029-09-30",
+"prices":[],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/samana-business-hub",
+"reg":"https://www.dubairealestatedata.com/projects/samana-business-hub"
+},
+{
+"slug":"boulevard-park-1",
+"name":"Boulevard Park 1",
+"dev":null,
+"devName":"JAG Development",
+"comm":"FURJAN",
+"area":"Al Furjan",
+"type":"Apartment",
+"sales":229,
+"firstSale":"2026-04-30",
+"homes":717,
+"built":0,
+"builtAsOf":"2026-12-28",
+"handover":"2030-04-30",
+"prices":[
+{
+"unit":"Studio",
+"price":981000,
+"psf":1755,
+"sqft":559,
+"sales":8
+},
+{
+"unit":"1 bedroom",
+"price":1528000,
+"psf":1796,
+"sqft":840,
+"sales":67
+},
+{
+"unit":"2 bedrooms",
+"price":2224000,
+"psf":1689,
+"sqft":1296,
+"sales":130
+},
+{
+"unit":"3 bedrooms",
+"price":3072000,
+"psf":1717,
+"sqft":1759,
+"sales":24
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/boulevard-park-1",
+"reg":"https://www.dubairealestatedata.com/projects/boulevard-park-1"
+},
+{
+"slug":"damac-islands-2-antigua-1",
+"name":"DAMAC Islands 2 – Antigua 1",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DAMACIS",
+"area":"DAMAC Islands 2",
+"type":"Villa",
+"sales":226,
+"firstSale":"2026-04-28",
+"homes":468,
+"built":0.32,
+"builtAsOf":"2026-12-01",
+"handover":"2030-12-31",
+"prices":[],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-islands-2-antigua-1",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"azizi-milan-55",
+"name":"Azizi Milan 55",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIMIL",
+"area":"City of Arabia",
+"type":"Apartment",
+"sales":218,
+"firstSale":"2024-12-06",
+"homes":460,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2027-04-30",
+"prices":[
+{
+"unit":"Studio",
+"price":583000,
+"psf":1726,
+"sqft":335,
+"sales":194
+},
+{
+"unit":"1 bedroom",
+"price":997920,
+"psf":1487,
+"sqft":665,
+"sales":24
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-milan-55",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"palm-central-private-residences-frond-n",
+"name":"Palm Central Private Residences – Frond N",
+"dev":"NAKHEEL",
+"devName":null,
+"comm":"PJEBEL",
+"area":"Palm Jebel Ali",
+"type":"Apartment",
+"sales":214,
+"firstSale":"2026-07-09",
+"homes":222,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2030-12-13",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2775000,
+"psf":3330,
+"sqft":839,
+"sales":90
+},
+{
+"unit":"2 bedrooms",
+"price":4932000,
+"psf":3630,
+"sqft":1397,
+"sales":70
+},
+{
+"unit":"3 bedrooms",
+"price":7702500,
+"psf":3793,
+"sqft":2028,
+"sales":38
+},
+{
+"unit":"4 bedrooms",
+"price":13107000,
+"psf":3987,
+"sqft":3251,
+"sales":14
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/palm-central-private-residences-frond-n",
+"reg":"https://dubaiwealthindex.com/developers/nakheel"
+},
+{
+"slug":"damac-city-2",
+"name":"DAMAC City 2",
+"dev":"DAMAC",
+"devName":null,
+"comm":"ALWASL",
+"area":"Al Wasl",
+"type":"Apartment",
+"sales":214,
+"firstSale":"2025-06-04",
+"homes":729,
+"built":13.82,
+"builtAsOf":"2026-12-01",
+"handover":null,
+"prices":[
+{
+"unit":"Studio",
+"price":1315000,
+"psf":3344,
+"sqft":395,
+"sales":53
+},
+{
+"unit":"1 bedroom",
+"price":2263680,
+"psf":2906,
+"sqft":769,
+"sales":113
+},
+{
+"unit":"2 bedrooms",
+"price":3547200,
+"psf":2660,
+"sqft":1260,
+"sales":48
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-city-2",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"azizi-abraham",
+"name":"Azizi Abraham",
+"dev":"AZIZI",
+"devName":null,
+"comm":"DTJEBEL",
+"area":"Downtown Jebel Ali",
+"type":"Apartment",
+"sales":213,
+"firstSale":"2026-08-04",
+"homes":420,
+"built":2,
+"builtAsOf":"2026-12-01",
+"handover":"2027-08-04",
+"prices":[
+{
+"unit":"Studio",
+"price":545000,
+"psf":1564,
+"sqft":349,
+"sales":142
+},
+{
+"unit":"1 bedroom",
+"price":922000,
+"psf":1335,
+"sqft":691,
+"sales":55
+},
+{
+"unit":"2 bedrooms",
+"price":1394540,
+"psf":1369,
+"sqft":1019,
+"sales":5
+}
+],
+"cat":"azizi-abraham-by-azizi",
+"src":"https://www.dubairealestatedata.com/projects/azizi-abraham",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"azizi-venice-5",
+"name":"Azizi Venice 5",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIVEN",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":210,
+"firstSale":"2023-10-10",
+"homes":468,
+"built":63.48,
+"builtAsOf":"2026-12-01",
+"handover":"2025-10-30",
+"prices":[
+{
+"unit":"Studio",
+"price":589000,
+"psf":1660,
+"sqft":358,
+"sales":141
+},
+{
+"unit":"1 bedroom",
+"price":1120000,
+"psf":1657,
+"sqft":676,
+"sales":65
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-venice-5",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"palace-residences-hillside-a",
+"name":"Palace Residences Hillside A",
+"dev":"EMAAR",
+"devName":null,
+"comm":"DHILLS",
+"area":"Dubai Hills Estate",
+"type":"Apartment",
+"sales":210,
+"firstSale":"2025-11-18",
+"homes":359,
+"built":16.03,
+"builtAsOf":"2026-12-01",
+"handover":"2029-06-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1850888,
+"psf":2707,
+"sqft":681,
+"sales":74
+},
+{
+"unit":"2 bedrooms",
+"price":2652888,
+"psf":2412,
+"sqft":1062,
+"sales":103
+},
+{
+"unit":"3 bedrooms",
+"price":4983888,
+"psf":2625,
+"sqft":1882,
+"sales":33
+}
+],
+"cat":"palace-residences-hillside-by-emaar",
+"src":"https://www.dubairealestatedata.com/projects/palace-residences-hillside-a",
+"reg":"https://dubaiwealthindex.com/developers/emaar-properties"
+},
+{
+"slug":"azizi-venice-2",
+"name":"Azizi Venice 2",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIVEN",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":209,
+"firstSale":"2023-10-10",
+"homes":504,
+"built":57.22,
+"builtAsOf":"2026-12-01",
+"handover":"2025-12-30",
+"prices":[
+{
+"unit":"Studio",
+"price":692010,
+"psf":2039,
+"sqft":334,
+"sales":161
+},
+{
+"unit":"1 bedroom",
+"price":1185000,
+"psf":1786,
+"sqft":665,
+"sales":43
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-venice-2",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"the-wilds-residences",
+"name":"The Wilds Residences",
+"dev":"ALDAR",
+"devName":null,
+"comm":"WADISAFA",
+"area":"The Wilds, Dubailand",
+"type":"Apartment",
+"sales":200,
+"firstSale":"2026-05-13",
+"homes":747,
+"built":0.02,
+"builtAsOf":"2026-12-28",
+"handover":"2030-06-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1660650,
+"psf":1898,
+"sqft":873,
+"sales":102
+},
+{
+"unit":"2 bedrooms",
+"price":2718750,
+"psf":1771,
+"sqft":1511,
+"sales":54
+},
+{
+"unit":"3 bedrooms",
+"price":3729282,
+"psf":1601,
+"sqft":2364,
+"sales":44
+}
+],
+"cat":"the-wilds-residences-by-aldar",
+"src":"https://www.dubairealestatedata.com/projects/the-wilds-residences",
+"reg":"https://www.dubairealestatedata.com/projects/the-wilds-residences"
+},
+{
+"slug":"weston",
+"name":"Weston",
+"dev":null,
+"devName":"Wadan Real Estate Development",
+"comm":"DLRC",
+"area":"Dubailand Residence Complex",
+"type":"Apartment",
+"sales":199,
+"firstSale":"2026-09-10",
+"homes":373,
+"built":0,
+"builtAsOf":"2026-12-28",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":695031,
+"psf":1509,
+"sqft":441,
+"sales":111
+},
+{
+"unit":"1 bedroom",
+"price":1093656,
+"psf":1449,
+"sqft":771,
+"sales":58
+},
+{
+"unit":"2 bedrooms",
+"price":1634802,
+"psf":1331,
+"sqft":1225,
+"sales":16
+},
+{
+"unit":"3 bedrooms",
+"price":2001000,
+"psf":1235,
+"sqft":1584,
+"sales":14
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/weston",
+"reg":"https://www.dubairealestatedata.com/projects/weston"
+},
+{
+"slug":"sobha-one",
+"name":"Sobha One",
+"dev":"SOBHA",
+"devName":null,
+"comm":"RASALKHOR",
+"area":"Ras Al Khor",
+"type":"Apartment",
+"sales":199,
+"firstSale":"2024-03-19",
+"homes":3028,
+"built":86.21,
+"builtAsOf":"2026-12-01",
+"handover":null,
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1675202,
+"psf":2350,
+"sqft":725,
+"sales":121
+},
+{
+"unit":"2 bedrooms",
+"price":2363340,
+"psf":2178,
+"sqft":1074,
+"sales":64
+},
+{
+"unit":"3 bedrooms",
+"price":4338118,
+"psf":1997,
+"sqft":2093,
+"sales":8
+},
+{
+"unit":"4 bedrooms",
+"price":6138654,
+"psf":2300,
+"sqft":2673,
+"sales":6
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/sobha-one",
+"reg":"https://dubaiwealthindex.com/developers/sobha"
+},
+{
+"slug":"skyscape",
+"name":"Skyscape",
+"dev":"SOBHA",
+"devName":null,
+"comm":"SOBHAH2",
+"area":"Sobha Hartland II",
+"type":"Apartment",
+"sales":198,
+"firstSale":"2024-10-31",
+"homes":1845,
+"built":38.27,
+"builtAsOf":"2026-12-01",
+"handover":"2029-12-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2090073,
+"psf":2400,
+"sqft":867,
+"sales":127
+},
+{
+"unit":"2 bedrooms",
+"price":3908184,
+"psf":2575,
+"sqft":1514,
+"sales":43
+},
+{
+"unit":"3 bedrooms",
+"price":4210974,
+"psf":2595,
+"sqft":1614,
+"sales":27
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/skyscape",
+"reg":"https://dubaiwealthindex.com/developers/sobha"
+},
+{
+"slug":"terra-gardens",
+"name":"Terra Gardens",
+"dev":"EMAAR",
+"devName":null,
+"comm":"EXPO",
+"area":"Expo City",
+"type":"Apartment",
+"sales":196,
+"firstSale":"2025-11-10",
+"homes":560,
+"built":3.62,
+"builtAsOf":"2026-12-01",
+"handover":"2029-10-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1583888,
+"psf":2106,
+"sqft":746,
+"sales":92
+},
+{
+"unit":"2 bedrooms",
+"price":2336966,
+"psf":2075,
+"sqft":1119,
+"sales":91
+},
+{
+"unit":"3 bedrooms",
+"price":3506888,
+"psf":2082,
+"sqft":1675,
+"sales":13
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/terra-gardens",
+"reg":"https://dubaiwealthindex.com/developers/emaar-properties"
+},
+{
+"slug":"linea-by-holm",
+"name":"Linea by Holm",
+"dev":null,
+"devName":"Holm Avenue Real Estate Development",
+"comm":"JGC",
+"area":"Al Satwa",
+"type":"Apartment",
+"sales":194,
+"firstSale":"2026-03-25",
+"homes":210,
+"built":17.96,
+"builtAsOf":"2026-12-28",
+"handover":"2028-06-15",
+"prices":[
+{
+"unit":"Studio",
+"price":1051523,
+"psf":2731,
+"sqft":383,
+"sales":88
+},
+{
+"unit":"1 bedroom",
+"price":1638209,
+"psf":2517,
+"sqft":644,
+"sales":83
+},
+{
+"unit":"2 bedrooms",
+"price":2553819,
+"psf":2624,
+"sqft":970,
+"sales":23
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/linea-by-holm",
+"reg":"https://www.dubairealestatedata.com/projects/linea-by-holm"
+},
+{
+"slug":"azizi-noura",
+"name":"Azizi Noura",
+"dev":"AZIZI",
+"devName":null,
+"comm":"DTJEBEL",
+"area":"Downtown Jebel Ali",
+"type":"Apartment",
+"sales":193,
+"firstSale":"2026-07-15",
+"homes":260,
+"built":2.12,
+"builtAsOf":"2026-12-01",
+"handover":"2028-07-04",
+"prices":[
+{
+"unit":"Studio",
+"price":588000,
+"psf":1731,
+"sqft":340,
+"sales":150
+},
+{
+"unit":"1 bedroom",
+"price":889500,
+"psf":1361,
+"sqft":650,
+"sales":42
+}
+],
+"cat":"azizi-noura-by-azizi",
+"src":"https://www.dubairealestatedata.com/projects/azizi-noura",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"nourelle",
+"name":"Nourelle",
+"dev":"MERAAS",
+"devName":null,
+"comm":"UMMSUQ",
+"area":"Umm Suqeim",
+"type":"Apartment",
+"sales":191,
+"firstSale":"2025-11-13",
+"homes":236,
+"built":6.29,
+"builtAsOf":"2026-12-01",
+"handover":"2029-03-01",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2900000,
+"psf":3283,
+"sqft":849,
+"sales":63
+},
+{
+"unit":"2 bedrooms",
+"price":3773500,
+"psf":2689,
+"sqft":1390,
+"sales":86
+},
+{
+"unit":"3 bedrooms",
+"price":6500000,
+"psf":2899,
+"sqft":2223,
+"sales":41
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/nourelle",
+"reg":"https://dubaiwealthindex.com/developers/meraas"
+},
+{
+"slug":"waada-altura-1",
+"name":"Waada – Altura 1",
+"dev":null,
+"devName":"BT Properties",
+"comm":"DSOUTH",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":187,
+"firstSale":"2025-11-14",
+"homes":381,
+"built":6.92,
+"builtAsOf":"2026-12-28",
+"handover":"2029-04-12",
+"prices":[
+{
+"unit":"Studio",
+"price":470000,
+"psf":1171,
+"sqft":401,
+"sales":131
+},
+{
+"unit":"1 bedroom",
+"price":863000,
+"psf":1143,
+"sqft":749,
+"sales":55
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/waada-altura-1",
+"reg":"https://www.dubairealestatedata.com/projects/waada-altura-1"
+},
+{
+"slug":"rise-by-athlon-1",
+"name":"Rise by Athlon 1",
+"dev":"ALDAR",
+"devName":null,
+"comm":"ATHLON",
+"area":"Athlon, Dubailand",
+"type":"Apartment",
+"sales":186,
+"firstSale":"2025-10-20",
+"homes":650,
+"built":3.72,
+"builtAsOf":"2026-12-28",
+"handover":"2029-12-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1563874,
+"psf":1673,
+"sqft":904,
+"sales":107
+},
+{
+"unit":"2 bedrooms",
+"price":2428117,
+"psf":1636,
+"sqft":1462,
+"sales":64
+},
+{
+"unit":"3 bedrooms",
+"price":3654066,
+"psf":1748,
+"sqft":2068,
+"sales":15
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/rise-by-athlon-1",
+"reg":"https://www.dubairealestatedata.com/projects/rise-by-athlon-1"
+},
+{
+"slug":"city-walk-crestlane-4",
+"name":"City Walk Crestlane 4",
+"dev":"MERAAS",
+"devName":null,
+"comm":"CITYWALK",
+"area":"City Walk",
+"type":"Apartment",
+"sales":186,
+"firstSale":"2026-01-26",
+"homes":201,
+"built":0.01,
+"builtAsOf":"2026-12-01",
+"handover":"2030-04-25",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2769000,
+"psf":3469,
+"sqft":804,
+"sales":83
+},
+{
+"unit":"2 bedrooms",
+"price":4016500,
+"psf":3221,
+"sqft":1258,
+"sales":72
+},
+{
+"unit":"3 bedrooms",
+"price":7663500,
+"psf":3419,
+"sqft":2156,
+"sales":30
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/city-walk-crestlane-4",
+"reg":"https://dubaiwealthindex.com/developers/meraas"
+},
+{
+"slug":"binghatti-amberhall",
+"name":"Binghatti Amberhall",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"JVC",
+"area":"Jumeirah Village Circle",
+"type":"Apartment",
+"sales":185,
+"firstSale":"2008-07-08",
+"homes":647,
+"built":80.22,
+"builtAsOf":"2026-12-15",
+"handover":"2026-02-28",
+"prices":[
+{
+"unit":"Studio",
+"price":764999,
+"psf":2000,
+"sqft":386,
+"sales":75
+},
+{
+"unit":"1 bedroom",
+"price":1179999,
+"psf":1638,
+"sqft":724,
+"sales":71
+},
+{
+"unit":"2 bedrooms",
+"price":1660000,
+"psf":1234,
+"sqft":1446,
+"sales":20
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/binghatti-amberhall",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"evelyn-on-the-park",
+"name":"Evelyn on the Park",
+"dev":"NSHAMA",
+"devName":null,
+"comm":"TSQ",
+"area":"Town Square",
+"type":"Apartment",
+"sales":184,
+"firstSale":"2026-02-02",
+"homes":259,
+"built":0.02,
+"builtAsOf":"2026-12-28",
+"handover":"2029-02-28",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1150888,
+"psf":1874,
+"sqft":613,
+"sales":89
+},
+{
+"unit":"2 bedrooms",
+"price":1640888,
+"psf":1816,
+"sqft":899,
+"sales":88
+},
+{
+"unit":"3 bedrooms",
+"price":2810888,
+"psf":1868,
+"sqft":1473,
+"sales":7
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/evelyn-on-the-park",
+"reg":"https://www.dubairealestatedata.com/projects/evelyn-on-the-park"
+},
+{
+"slug":"azizi-wares",
+"name":"Azizi Wares",
+"dev":"AZIZI",
+"devName":null,
+"comm":"DTJEBEL",
+"area":"Downtown Jebel Ali",
+"type":"Apartment",
+"sales":184,
+"firstSale":"2026-04-30",
+"homes":326,
+"built":2,
+"builtAsOf":"2026-12-01",
+"handover":"2028-03-04",
+"prices":[
+{
+"unit":"Studio",
+"price":580140,
+"psf":1743,
+"sqft":331,
+"sales":133
+},
+{
+"unit":"1 bedroom",
+"price":902460,
+"psf":1462,
+"sqft":632,
+"sales":49
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-wares",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"sakura-gardens-by-hre",
+"name":"Sakura Gardens by HRE",
+"dev":"HRE",
+"devName":null,
+"comm":"LIWAN",
+"area":"Liwan",
+"type":"Apartment",
+"sales":184,
+"firstSale":"2026-02-16",
+"homes":1429,
+"built":3.58,
+"builtAsOf":"2026-12-28",
+"handover":"2029-06-30",
+"prices":[
+{
+"unit":"Studio",
+"price":852388,
+"psf":1866,
+"sqft":452,
+"sales":76
+},
+{
+"unit":"1 bedroom",
+"price":1343106,
+"psf":1493,
+"sqft":916,
+"sales":96
+},
+{
+"unit":"2 bedrooms",
+"price":2341465,
+"psf":1461,
+"sqft":1622,
+"sales":11
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/sakura-gardens-by-hre",
+"reg":"https://www.dubairealestatedata.com/projects/sakura-gardens-by-hre"
+},
+{
+"slug":"azizi-milan-51",
+"name":"Azizi Milan 51",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIMIL",
+"area":"City of Arabia",
+"type":"Apartment",
+"sales":184,
+"firstSale":"2015-07-08",
+"homes":574,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2027-03-26",
+"prices":[
+{
+"unit":"Studio",
+"price":590000,
+"psf":1744,
+"sqft":337,
+"sales":169
+},
+{
+"unit":"1 bedroom",
+"price":1021500,
+"psf":1455,
+"sqft":691,
+"sales":14
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-milan-51",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"nuve-by-zoya",
+"name":"Nuve by Zoya",
+"dev":"ZOYA",
+"devName":null,
+"comm":"DLRC",
+"area":"Dubailand Residence Complex",
+"type":"Apartment",
+"sales":182,
+"firstSale":"2026-02-21",
+"homes":234,
+"built":2.57,
+"builtAsOf":"2026-12-28",
+"handover":"2028-06-30",
+"prices":[
+{
+"unit":"Studio",
+"price":676000,
+"psf":1647,
+"sqft":403,
+"sales":126
+},
+{
+"unit":"1 bedroom",
+"price":998000,
+"psf":1310,
+"sqft":694,
+"sales":44
+},
+{
+"unit":"2 bedrooms",
+"price":1446500,
+"psf":1282,
+"sqft":1129,
+"sales":12
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/nuve-by-zoya",
+"reg":"https://www.dubairealestatedata.com/projects/nuve-by-zoya"
+},
+{
+"slug":"verdana-4",
+"name":"Verdana 4",
+"dev":"REPORTAGE",
+"devName":null,
+"comm":"DIP1",
+"area":"Dubai Investment Park",
+"type":"Villa",
+"sales":182,
+"firstSale":"2026-03-23",
+"homes":306,
+"built":0.13,
+"builtAsOf":"2026-12-01",
+"handover":"2028-09-30",
+"prices":[],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/verdana-4",
+"reg":"https://dubaiwealthindex.com/developers/reportage-properties"
+},
+{
+"slug":"golf-fields",
+"name":"Golf Fields",
+"dev":"EMAAR",
+"devName":null,
+"comm":"DWC",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":181,
+"firstSale":"2026-08-18",
+"homes":181,
+"built":2.18,
+"builtAsOf":"2026-12-11",
+"handover":"2030-02-28",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1260372,
+"psf":1561,
+"sqft":792,
+"sales":93
+},
+{
+"unit":"2 bedrooms",
+"price":1957332,
+"psf":1541,
+"sqft":1280,
+"sales":59
+},
+{
+"unit":"3 bedrooms",
+"price":3102612,
+"psf":1872,
+"sqft":1635,
+"sales":29
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/golf-fields",
+"reg":"https://dubaiwealthindex.com/developers/emaar-dubai-south"
+},
+{
+"slug":"azizi-lina",
+"name":"Azizi Lina",
+"dev":"AZIZI",
+"devName":null,
+"comm":"DTJEBEL",
+"area":"Downtown Jebel Ali",
+"type":"Apartment",
+"sales":176,
+"firstSale":"2026-04-06",
+"homes":236,
+"built":2.36,
+"builtAsOf":"2026-12-01",
+"handover":"2028-09-30",
+"prices":[
+{
+"unit":"Studio",
+"price":587070,
+"psf":1785,
+"sqft":327,
+"sales":147
+},
+{
+"unit":"1 bedroom",
+"price":937530,
+"psf":1375,
+"sqft":670,
+"sales":23
+},
+{
+"unit":"2 bedrooms",
+"price":1315700,
+"psf":1480,
+"sqft":889,
+"sales":6
+}
+],
+"cat":"azizi-lina-by-azizi",
+"src":"https://www.dubairealestatedata.com/projects/azizi-lina",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"chelsea-residences-by-damac",
+"name":"Chelsea Residences by DAMAC",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DMC",
+"area":"Dubai Maritime City",
+"type":"Apartment",
+"sales":176,
+"firstSale":"2025-04-23",
+"homes":703,
+"built":6.51,
+"builtAsOf":"2026-12-01",
+"handover":"2029-12-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2516640,
+"psf":3207,
+"sqft":774,
+"sales":147
+},
+{
+"unit":"2 bedrooms",
+"price":4482200,
+"psf":2909,
+"sqft":1575,
+"sales":22
+},
+{
+"unit":"3 bedrooms",
+"price":5870050,
+"psf":2612,
+"sqft":2049,
+"sales":7
+}
+],
+"cat":"chelsea-residences-by-damac",
+"src":"https://www.dubairealestatedata.com/projects/chelsea-residences-by-damac",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"sky-line-by-peace-homes",
+"name":"Sky Line by Peace Homes",
+"dev":null,
+"devName":"Peace Homes",
+"comm":"DLRC",
+"area":"Dubailand Residence Complex",
+"type":"Apartment",
+"sales":174,
+"firstSale":"2017-08-23",
+"homes":565,
+"built":0,
+"builtAsOf":"2026-12-28",
+"handover":"2030-05-30",
+"prices":[
+{
+"unit":"Studio",
+"price":720000,
+"psf":1525,
+"sqft":459,
+"sales":131
+},
+{
+"unit":"1 bedroom",
+"price":1135725,
+"psf":1326,
+"sqft":827,
+"sales":30
+},
+{
+"unit":"2 bedrooms",
+"price":1630000,
+"psf":1004,
+"sqft":1623,
+"sales":6
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/sky-line-by-peace-homes",
+"reg":"https://www.dubairealestatedata.com/projects/sky-line-by-peace-homes"
+},
+{
+"slug":"one-by-binghatti",
+"name":"One by Binghatti",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"BBAY",
+"area":"Business Bay",
+"type":"Apartment",
+"sales":173,
+"firstSale":"2023-02-02",
+"homes":744,
+"built":70.03,
+"builtAsOf":"2026-12-01",
+"handover":"2026-05-30",
+"prices":[
+{
+"unit":"Studio",
+"price":1466399,
+"psf":3203,
+"sqft":458,
+"sales":13
+},
+{
+"unit":"1 bedroom",
+"price":2655999,
+"psf":2639,
+"sqft":1020,
+"sales":123
+},
+{
+"unit":"2 bedrooms",
+"price":4599999,
+"psf":2970,
+"sqft":1565,
+"sales":35
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/one-by-binghatti",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"reportage-village-1",
+"name":"Reportage Village 1",
+"dev":"REPORTAGE",
+"devName":null,
+"comm":null,
+"area":"Reportage Village",
+"type":"Villa",
+"sales":173,
+"firstSale":"2024-02-26",
+"homes":1752,
+"built":28.03,
+"builtAsOf":"2026-12-01",
+"handover":"2027-12-31",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":1208619,
+"psf":1267,
+"sqft":947,
+"sales":23
+}
+],
+"cat":"reportage-village-dubailand-by-reportage",
+"src":"https://www.dubairealestatedata.com/projects/reportage-village-1",
+"reg":"https://dubaiwealthindex.com/developers/reportage-properties"
+},
+{
+"slug":"avenue-park-towers-ii",
+"name":"Avenue Park Towers II",
+"dev":null,
+"devName":"Park 1 LLC",
+"comm":"WASL1",
+"area":"Al Kifaf",
+"type":"Apartment",
+"sales":171,
+"firstSale":"2026-09-25",
+"homes":596,
+"built":0,
+"builtAsOf":"2026-12-28",
+"handover":"2030-03-06",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2120777,
+"psf":2410,
+"sqft":858,
+"sales":49
+},
+{
+"unit":"2 bedrooms",
+"price":2949777,
+"psf":2220,
+"sqft":1338,
+"sales":117
+},
+{
+"unit":"3 bedrooms",
+"price":5863777,
+"psf":2860,
+"sqft":2044,
+"sales":5
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/avenue-park-towers-ii",
+"reg":"https://www.dubairealestatedata.com/projects/avenue-park-towers-ii"
+},
+{
+"slug":"azizi-gabriel",
+"name":"Azizi Gabriel",
+"dev":"AZIZI",
+"devName":null,
+"comm":"DTJEBEL",
+"area":"Downtown Jebel Ali",
+"type":"Apartment",
+"sales":169,
+"firstSale":"2026-07-22",
+"homes":225,
+"built":1.13,
+"builtAsOf":"2026-12-01",
+"handover":"2028-07-04",
+"prices":[
+{
+"unit":"Studio",
+"price":590040,
+"psf":1747,
+"sqft":340,
+"sales":119
+},
+{
+"unit":"1 bedroom",
+"price":877920,
+"psf":1357,
+"sqft":648,
+"sales":49
+}
+],
+"cat":"azizi-gabriel-by-azizi",
+"src":"https://www.dubairealestatedata.com/projects/azizi-gabriel",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"enchante-by-grid",
+"name":"Enchante by GRID",
+"dev":"GRID",
+"devName":null,
+"comm":"ARJAN",
+"area":"Arjan",
+"type":"Apartment",
+"sales":169,
+"firstSale":"2026-05-22",
+"homes":286,
+"built":1.64,
+"builtAsOf":"2026-12-28",
+"handover":"2028-12-15",
+"prices":[
+{
+"unit":"Studio",
+"price":595000,
+"psf":1835,
+"sqft":324,
+"sales":87
+},
+{
+"unit":"1 bedroom",
+"price":998130,
+"psf":1624,
+"sqft":647,
+"sales":41
+},
+{
+"unit":"2 bedrooms",
+"price":1296000,
+"psf":1369,
+"sqft":951,
+"sales":41
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/enchante-by-grid",
+"reg":"https://www.dubairealestatedata.com/projects/enchante-by-grid"
+},
+{
+"slug":"cove-grand-residence-by-imtiaz",
+"name":"Cove Grand Residence by Imtiaz",
+"dev":"IMTIAZ",
+"devName":null,
+"comm":"DLRC",
+"area":"Dubailand Residence Complex",
+"type":"Apartment",
+"sales":166,
+"firstSale":"2024-10-15",
+"homes":538,
+"built":13.4,
+"builtAsOf":"2026-12-01",
+"handover":"2027-12-15",
+"prices":[
+{
+"unit":"Studio",
+"price":734082,
+"psf":1761,
+"sqft":408,
+"sales":80
+},
+{
+"unit":"1 bedroom",
+"price":1138845,
+"psf":1469,
+"sqft":786,
+"sales":69
+},
+{
+"unit":"2 bedrooms",
+"price":1558602,
+"psf":1230,
+"sqft":1301,
+"sales":13
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/cove-grand-residence-by-imtiaz",
+"reg":"https://dubaiwealthindex.com/developers/imtiaz"
+},
+{
+"slug":"avarra-by-palace",
+"name":"Avarra Palace",
+"dev":"EMAAR",
+"devName":null,
+"comm":"BBAY",
+"area":"Business Bay",
+"type":"Apartment",
+"sales":164,
+"firstSale":"2026-01-15",
+"homes":688,
+"built":4.4,
+"builtAsOf":"2026-12-07",
+"handover":"2031-06-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2808388,
+"psf":3511,
+"sqft":798,
+"sales":80
+},
+{
+"unit":"2 bedrooms",
+"price":4590210,
+"psf":3432,
+"sqft":1443,
+"sales":51
+},
+{
+"unit":"3 bedrooms",
+"price":6308429,
+"psf":3406,
+"sqft":1848,
+"sales":20
+},
+{
+"unit":"4 bedrooms",
+"price":13824754,
+"psf":3164,
+"sqft":4435,
+"sales":12
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/avarra-by-palace",
+"reg":"https://dubaiwealthindex.com/developers/emaar-properties"
+},
+{
+"slug":"azizi-milan-9",
+"name":"Azizi Milan 9",
+"dev":"AZIZI",
+"devName":null,
+"comm":"AZIZIMIL",
+"area":"City of Arabia",
+"type":"Apartment",
+"sales":163,
+"firstSale":"2025-07-24",
+"homes":1168,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2027-05-30",
+"prices":[
+{
+"unit":"Studio",
+"price":598000,
+"psf":1799,
+"sqft":331,
+"sales":121
+},
+{
+"unit":"1 bedroom",
+"price":996000,
+"psf":1569,
+"sqft":666,
+"sales":39
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-milan-9",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"lyvia-by-palace",
+"name":"Lyvia Palace",
+"dev":"EMAAR",
+"devName":null,
+"comm":"CREEK",
+"area":"Dubai Creek Harbour",
+"type":"Apartment",
+"sales":163,
+"firstSale":"2025-11-03",
+"homes":478,
+"built":4.77,
+"builtAsOf":"2026-12-01",
+"handover":"2029-07-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2160888,
+"psf":2685,
+"sqft":785,
+"sales":64
+},
+{
+"unit":"2 bedrooms",
+"price":3055888,
+"psf":2624,
+"sqft":1144,
+"sales":80
+},
+{
+"unit":"3 bedrooms",
+"price":4420888,
+"psf":2322,
+"sqft":1835,
+"sales":19
+}
+],
+"cat":"lyvia-palace-by-emaar",
+"src":"https://www.dubairealestatedata.com/projects/lyvia-by-palace",
+"reg":"https://dubaiwealthindex.com/developers/emaar-properties"
+},
+{
+"slug":"pearl-house-iv-by-imtiaz",
+"name":"Pearl House IV by Imtiaz",
+"dev":"IMTIAZ",
+"devName":null,
+"comm":"JVC",
+"area":"Jumeirah Village Circle",
+"type":"Apartment",
+"sales":162,
+"firstSale":"2024-11-26",
+"homes":209,
+"built":17.93,
+"builtAsOf":"2026-12-01",
+"handover":"2028-02-29",
+"prices":[
+{
+"unit":"Studio",
+"price":823308,
+"psf":1925,
+"sqft":428,
+"sales":48
+},
+{
+"unit":"1 bedroom",
+"price":1341301,
+"psf":1622,
+"sqft":836,
+"sales":94
+},
+{
+"unit":"2 bedrooms",
+"price":1728197,
+"psf":1357,
+"sqft":1214,
+"sales":19
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/pearl-house-iv-by-imtiaz",
+"reg":"https://dubaiwealthindex.com/developers/imtiaz"
+},
+{
+"slug":"samana-resorts",
+"name":"Samana Resorts",
+"dev":"SAMANA",
+"devName":null,
+"comm":"IMPZ",
+"area":"Dubai Production City",
+"type":"Apartment",
+"sales":161,
+"firstSale":"2016-03-08",
+"homes":969,
+"built":5.89,
+"builtAsOf":"2026-12-01",
+"handover":"2028-05-30",
+"prices":[
+{
+"unit":"Studio",
+"price":752544,
+"psf":1736,
+"sqft":433,
+"sales":49
+},
+{
+"unit":"1 bedroom",
+"price":1163671,
+"psf":1216,
+"sqft":923,
+"sales":103
+},
+{
+"unit":"2 bedrooms",
+"price":1519915,
+"psf":1256,
+"sqft":1147,
+"sales":9
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/samana-resorts",
+"reg":"https://dubaiwealthindex.com/developers/samana-developers"
+},
+{
+"slug":"vista-ridge",
+"name":"Vista Ridge",
+"dev":"EMAAR",
+"devName":null,
+"comm":"DWC",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":160,
+"firstSale":"2026-02-02",
+"homes":198,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2029-09-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1296888,
+"psf":1632,
+"sqft":794,
+"sales":65
+},
+{
+"unit":"2 bedrooms",
+"price":2113888,
+"psf":1473,
+"sqft":1382,
+"sales":93
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/vista-ridge",
+"reg":"https://dubaiwealthindex.com/developers/emaar-dubai-south"
+},
+{
+"slug":"grove-ridge",
+"name":"Grove Ridge",
+"dev":"EMAAR",
+"devName":null,
+"comm":"DWC",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":160,
+"firstSale":"2026-02-04",
+"homes":193,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2029-09-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1296888,
+"psf":1626,
+"sqft":802,
+"sales":64
+},
+{
+"unit":"2 bedrooms",
+"price":2094888,
+"psf":1469,
+"sqft":1375,
+"sales":88
+},
+{
+"unit":"3 bedrooms",
+"price":3383388,
+"psf":1969,
+"sqft":1752,
+"sales":8
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/grove-ridge",
+"reg":"https://dubaiwealthindex.com/developers/emaar-dubai-south"
+},
+{
+"slug":"artistry-one-residences",
+"name":"Artistry One Residences",
+"dev":null,
+"devName":"Select Global Development",
+"comm":"D3",
+"area":"Dubai Design District",
+"type":"Apartment",
+"sales":160,
+"firstSale":"2026-03-16",
+"homes":232,
+"built":0,
+"builtAsOf":"2026-12-28",
+"handover":"2029-02-09",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2361000,
+"psf":3127,
+"sqft":765,
+"sales":49
+},
+{
+"unit":"2 bedrooms",
+"price":4582270,
+"psf":3127,
+"sqft":1469,
+"sales":80
+},
+{
+"unit":"3 bedrooms",
+"price":6314000,
+"psf":3203,
+"sqft":1965,
+"sales":30
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/artistry-one-residences",
+"reg":"https://www.dubairealestatedata.com/projects/artistry-one-residences"
+},
+{
+"slug":"the-hillgate",
+"name":"The Hillgate",
+"dev":"ELLINGTON",
+"devName":null,
+"comm":"DSO",
+"area":"Dubai Silicon Oasis",
+"type":"Apartment",
+"sales":158,
+"firstSale":"2014-03-19",
+"homes":356,
+"built":3.12,
+"builtAsOf":"2026-12-01",
+"handover":"2028-06-30",
+"prices":[
+{
+"unit":"Studio",
+"price":798914,
+"psf":1743,
+"sqft":450,
+"sales":6
+},
+{
+"unit":"1 bedroom",
+"price":1278328,
+"psf":1638,
+"sqft":779,
+"sales":60
+},
+{
+"unit":"2 bedrooms",
+"price":2020828,
+"psf":1635,
+"sqft":1246,
+"sales":87
+},
+{
+"unit":"3 bedrooms",
+"price":2723828,
+"psf":1639,
+"sqft":1661,
+"sales":5
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/the-hillgate",
+"reg":"https://dubaiwealthindex.com/developers/ellington-properties"
+},
+{
+"slug":"bararigate-by-ade",
+"name":"Bararigate by ADE",
+"dev":null,
+"devName":"ADE Properties",
+"comm":"MAJAN",
+"area":"Majan",
+"type":"Apartment",
+"sales":157,
+"firstSale":"2023-04-25",
+"homes":282,
+"built":1.67,
+"builtAsOf":"2026-12-28",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":725000,
+"psf":1631,
+"sqft":443,
+"sales":101
+},
+{
+"unit":"1 bedroom",
+"price":1225400,
+"psf":1493,
+"sqft":817,
+"sales":28
+},
+{
+"unit":"2 bedrooms",
+"price":1840000,
+"psf":1101,
+"sqft":1671,
+"sales":14
+},
+{
+"unit":"3 bedrooms",
+"price":2745000,
+"psf":1067,
+"sqft":2527,
+"sales":6
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/bararigate-by-ade",
+"reg":"https://www.dubairealestatedata.com/projects/bararigate-by-ade"
+},
+{
+"slug":"greencrest",
+"name":"Greencrest",
+"dev":"EMAAR",
+"devName":null,
+"comm":"DHILLS",
+"area":"Dubai Hills Estate",
+"type":"Apartment",
+"sales":156,
+"firstSale":"2026-02-05",
+"homes":195,
+"built":1.2,
+"builtAsOf":"2026-12-01",
+"handover":"2029-06-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1636388,
+"psf":2080,
+"sqft":781,
+"sales":84
+},
+{
+"unit":"2 bedrooms",
+"price":3332388,
+"psf":2381,
+"sqft":1305,
+"sales":46
+},
+{
+"unit":"3 bedrooms",
+"price":4734612,
+"psf":2522,
+"sqft":1877,
+"sales":26
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/greencrest",
+"reg":"https://dubaiwealthindex.com/developers/emaar-properties"
+},
+{
+"slug":"taormina-village-1",
+"name":"Taormina Village 1",
+"dev":"REPORTAGE",
+"devName":null,
+"comm":"WADISAFA",
+"area":"Wadi Al Safa 3",
+"type":"Villa",
+"sales":155,
+"firstSale":"2024-10-31",
+"homes":530,
+"built":20.4,
+"builtAsOf":"2026-12-01",
+"handover":"2027-12-20",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":1811845,
+"psf":2125,
+"sqft":853,
+"sales":19
+}
+],
+"cat":"taormina-village-dubailand-by-reportage",
+"src":"https://www.dubairealestatedata.com/projects/taormina-village-1",
+"reg":"https://dubaiwealthindex.com/developers/reportage-properties"
+},
+{
+"slug":"adeba-azizi",
+"name":"Adeba Azizi",
+"dev":"AZIZI",
+"devName":null,
+"comm":"DHCC2",
+"area":"Dubai Healthcare City Phase 2",
+"type":"Apartment",
+"sales":155,
+"firstSale":"2017-05-23",
+"homes":290,
+"built":92.83,
+"builtAsOf":"2026-12-01",
+"handover":null,
+"prices":[
+{
+"unit":"Studio",
+"price":811122,
+"psf":2204,
+"sqft":368,
+"sales":42
+},
+{
+"unit":"1 bedroom",
+"price":1482588,
+"psf":2029,
+"sqft":731,
+"sales":74
+},
+{
+"unit":"2 bedrooms",
+"price":2204543,
+"psf":1927,
+"sqft":1071,
+"sales":33
+},
+{
+"unit":"3 bedrooms",
+"price":3639075,
+"psf":1925,
+"sqft":1952,
+"sales":6
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/adeba-azizi",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"azizi-jewel",
+"name":"Azizi Jewel",
+"dev":"AZIZI",
+"devName":null,
+"comm":"FURJAN",
+"area":"Al Furjan",
+"type":"Apartment",
+"sales":153,
+"firstSale":"2014-12-16",
+"homes":280,
+"built":43.03,
+"builtAsOf":"2026-12-01",
+"handover":null,
+"prices":[
+{
+"unit":"Studio",
+"price":541000,
+"psf":1533,
+"sqft":348,
+"sales":110
+},
+{
+"unit":"1 bedroom",
+"price":1003575,
+"psf":1411,
+"sqft":696,
+"sales":28
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-jewel",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"samana-south-haven",
+"name":"Samana South Haven",
+"dev":"SAMANA",
+"devName":null,
+"comm":"ALQOUZIND",
+"area":"Dubai Industrial City",
+"type":"Apartment",
+"sales":152,
+"firstSale":"2026-08-17",
+"homes":200,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":619000,
+"psf":1683,
+"sqft":369,
+"sales":51
+},
+{
+"unit":"1 bedroom",
+"price":944000,
+"psf":1477,
+"sqft":636,
+"sales":96
+},
+{
+"unit":"2 bedrooms",
+"price":1237906,
+"psf":1326,
+"sqft":952,
+"sales":5
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/samana-south-haven",
+"reg":"https://dubaiwealthindex.com/developers/samana-developers"
+},
+{
+"slug":"city-walk-crestlane-5",
+"name":"City Walk Crestlane 5",
+"dev":"MERAAS",
+"devName":null,
+"comm":"CITYWALK",
+"area":"City Walk",
+"type":"Apartment",
+"sales":151,
+"firstSale":"2026-01-06",
+"homes":159,
+"built":0.01,
+"builtAsOf":"2026-12-01",
+"handover":"2030-04-25",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2836500,
+"psf":3457,
+"sqft":804,
+"sales":72
+},
+{
+"unit":"2 bedrooms",
+"price":3817000,
+"psf":3030,
+"sqft":1259,
+"sales":51
+},
+{
+"unit":"3 bedrooms",
+"price":7482000,
+"psf":3440,
+"sqft":2101,
+"sales":25
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/city-walk-crestlane-5",
+"reg":"https://dubaiwealthindex.com/developers/meraas"
+},
+{
+"slug":"chelsea-residences-2-by-damac",
+"name":"Chelsea Residences 2 by DAMAC",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DMC",
+"area":"Dubai Maritime City",
+"type":"Apartment",
+"sales":149,
+"firstSale":"2025-04-23",
+"homes":958,
+"built":6.51,
+"builtAsOf":"2026-12-01",
+"handover":"2029-12-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2692000,
+"psf":3218,
+"sqft":776,
+"sales":129
+},
+{
+"unit":"2 bedrooms",
+"price":4966800,
+"psf":2978,
+"sqft":1663,
+"sales":14
+},
+{
+"unit":"3 bedrooms",
+"price":5580500,
+"psf":2728,
+"sqft":2045,
+"sales":6
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/chelsea-residences-2-by-damac",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"binghatti-hills",
+"name":"Binghatti Hills",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"DSP",
+"area":"Dubai Science Park",
+"type":"Apartment",
+"sales":148,
+"firstSale":"2008-04-21",
+"homes":1680,
+"built":90,
+"builtAsOf":"2026-12-01",
+"handover":null,
+"prices":[
+{
+"unit":"Studio",
+"price":1043528,
+"psf":2139,
+"sqft":477,
+"sales":65
+},
+{
+"unit":"1 bedroom",
+"price":1550000,
+"psf":1595,
+"sqft":857,
+"sales":35
+},
+{
+"unit":"2 bedrooms",
+"price":2894116,
+"psf":1808,
+"sqft":1560,
+"sales":48
+}
+],
+"cat":"binghatti-hills-by-binghatti",
+"src":"https://www.dubairealestatedata.com/projects/binghatti-hills",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"azizi-david",
+"name":"Azizi David",
+"dev":"AZIZI",
+"devName":null,
+"comm":"ALJADDAF",
+"area":"Al Jaddaf",
+"type":"Apartment",
+"sales":147,
+"firstSale":"2026-02-24",
+"homes":251,
+"built":2,
+"builtAsOf":"2026-12-01",
+"handover":"2028-09-30",
+"prices":[
+{
+"unit":"Studio",
+"price":804640,
+"psf":2436,
+"sqft":332,
+"sales":99
+},
+{
+"unit":"1 bedroom",
+"price":1340755,
+"psf":2106,
+"sqft":631,
+"sales":38
+},
+{
+"unit":"2 bedrooms",
+"price":1715000,
+"psf":1974,
+"sqft":856,
+"sales":10
+}
+],
+"cat":"azizi-david-by-azizi",
+"src":"https://www.dubairealestatedata.com/projects/azizi-david",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"sera-gardens-by-vision",
+"name":"Sera Gardens by Vision",
+"dev":"VISION",
+"devName":null,
+"comm":"IMPZ",
+"area":"Dubai Production City",
+"type":"Apartment",
+"sales":145,
+"firstSale":"2026-06-01",
+"homes":246,
+"built":0.34,
+"builtAsOf":"2026-12-28",
+"handover":"2028-04-01",
+"prices":[
+{
+"unit":"Studio",
+"price":656100,
+"psf":1550,
+"sqft":424,
+"sales":64
+},
+{
+"unit":"1 bedroom",
+"price":1084500,
+"psf":1513,
+"sqft":727,
+"sales":56
+},
+{
+"unit":"2 bedrooms",
+"price":1642500,
+"psf":1268,
+"sqft":1311,
+"sales":25
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/sera-gardens-by-vision",
+"reg":"https://www.dubairealestatedata.com/projects/sera-gardens-by-vision"
+},
+{
+"slug":"verdana-residence-4",
+"name":"Verdana Residence 4",
+"dev":"REPORTAGE",
+"devName":null,
+"comm":"DIP1",
+"area":"Dubai Investment Park",
+"type":"Apartment",
+"sales":145,
+"firstSale":"2026-03-23",
+"homes":392,
+"built":0.04,
+"builtAsOf":"2026-12-01",
+"handover":"2028-09-30",
+"prices":[
+{
+"unit":"Studio",
+"price":371016,
+"psf":972,
+"sqft":364,
+"sales":52
+},
+{
+"unit":"1 bedroom",
+"price":703509,
+"psf":1005,
+"sqft":683,
+"sales":27
+},
+{
+"unit":"2 bedrooms",
+"price":1324000,
+"psf":1236,
+"sqft":1066,
+"sales":54
+},
+{
+"unit":"3 bedrooms",
+"price":1866400,
+"psf":1237,
+"sqft":1565,
+"sales":12
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/verdana-residence-4",
+"reg":"https://dubaiwealthindex.com/developers/reportage-properties"
+},
+{
+"slug":"verdana-residence-7",
+"name":"Verdana Residence 7",
+"dev":"REPORTAGE",
+"devName":null,
+"comm":"DIP1",
+"area":"Dubai Investment Park",
+"type":"Apartment",
+"sales":144,
+"firstSale":"2026-04-07",
+"homes":392,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":379000,
+"psf":975,
+"sqft":389,
+"sales":47
+},
+{
+"unit":"1 bedroom",
+"price":864400,
+"psf":1235,
+"sqft":687,
+"sales":58
+},
+{
+"unit":"2 bedrooms",
+"price":1212000,
+"psf":1237,
+"sqft":1066,
+"sales":35
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/verdana-residence-7",
+"reg":"https://dubaiwealthindex.com/developers/reportage-properties"
+},
+{
+"slug":"enre-residence-by-imtiaz",
+"name":"Enre Residence by Imtiaz",
+"dev":"IMTIAZ",
+"devName":null,
+"comm":"DSOUTH",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":143,
+"firstSale":"2026-04-09",
+"homes":169,
+"built":24.23,
+"builtAsOf":"2026-12-01",
+"handover":"2028-08-15",
+"prices":[
+{
+"unit":"Studio",
+"price":803912,
+"psf":1888,
+"sqft":420,
+"sales":16
+},
+{
+"unit":"1 bedroom",
+"price":1263799,
+"psf":1612,
+"sqft":774,
+"sales":62
+},
+{
+"unit":"2 bedrooms",
+"price":1773150,
+"psf":1427,
+"sqft":1310,
+"sales":65
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/enre-residence-by-imtiaz",
+"reg":"https://dubaiwealthindex.com/developers/imtiaz"
+},
+{
+"slug":"verdana-residence-6",
+"name":"Verdana Residence 6",
+"dev":"REPORTAGE",
+"devName":null,
+"comm":"DIP1",
+"area":"Dubai Investment Park",
+"type":"Apartment",
+"sales":143,
+"firstSale":"2026-04-02",
+"homes":363,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2028-12-30",
+"prices":[
+{
+"unit":"Studio",
+"price":505500,
+"psf":1233,
+"sqft":389,
+"sales":47
+},
+{
+"unit":"1 bedroom",
+"price":846400,
+"psf":1255,
+"sqft":732,
+"sales":59
+},
+{
+"unit":"2 bedrooms",
+"price":1216000,
+"psf":1067,
+"sqft":1131,
+"sales":27
+},
+{
+"unit":"3 bedrooms",
+"price":2101600,
+"psf":1238,
+"sqft":1697,
+"sales":10
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/verdana-residence-6",
+"reg":"https://dubaiwealthindex.com/developers/reportage-properties"
+},
+{
+"slug":"empire-gardens",
+"name":"Empire Gardens",
+"dev":null,
+"devName":"Empire Gardens Real Estate Development",
+"comm":"DLRC",
+"area":"Dubailand Residence Complex",
+"type":"Apartment",
+"sales":138,
+"firstSale":"2026-03-09",
+"homes":221,
+"built":0.04,
+"builtAsOf":"2026-12-28",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":824777,
+"psf":1785,
+"sqft":454,
+"sales":67
+},
+{
+"unit":"1 bedroom",
+"price":1314777,
+"psf":1530,
+"sqft":868,
+"sales":63
+},
+{
+"unit":"2 bedrooms",
+"price":1849777,
+"psf":1732,
+"sqft":1068,
+"sales":5
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/empire-gardens",
+"reg":"https://www.dubairealestatedata.com/projects/empire-gardens"
+},
+{
+"slug":"vision-iconic",
+"name":"Vision Iconic",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"MBRC",
+"area":"Meydan",
+"type":"Apartment",
+"sales":138,
+"firstSale":"2026-09-09",
+"homes":1426,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2028-12-15",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2467750,
+"psf":3364,
+"sqft":694,
+"sales":88
+},
+{
+"unit":"2 bedrooms",
+"price":3834000,
+"psf":3590,
+"sqft":1037,
+"sales":43
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/vision-iconic",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"grand-polo-equiterra-2",
+"name":"Grand Polo – Equiterra 2",
+"dev":"EMAAR",
+"devName":null,
+"comm":"GRANDPOLO",
+"area":"Grand Polo Club & Resort",
+"type":"Villa",
+"sales":136,
+"firstSale":"2025-12-04",
+"homes":384,
+"built":3.65,
+"builtAsOf":"2026-12-01",
+"handover":"2029-07-31",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":3547042,
+"psf":2076,
+"sqft":1624,
+"sales":122
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/grand-polo-equiterra-2",
+"reg":"https://dubaiwealthindex.com/developers/emaar-properties"
+},
+{
+"slug":"grand-polo-equiterra",
+"name":"Grand Polo – Equiterra",
+"dev":"EMAAR",
+"devName":null,
+"comm":"GRANDPOLO",
+"area":"Grand Polo Club & Resort",
+"type":"Villa",
+"sales":136,
+"firstSale":"2025-12-04",
+"homes":510,
+"built":2.38,
+"builtAsOf":"2026-11-25",
+"handover":"2029-08-31",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":3647888,
+"psf":2254,
+"sqft":1601,
+"sales":114
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/grand-polo-equiterra",
+"reg":"https://dubaiwealthindex.com/developers/emaar-properties"
+},
+{
+"slug":"omya-residences",
+"name":"Omya Residences",
+"dev":"PANTHEON",
+"devName":null,
+"comm":"FURJAN",
+"area":"Al Furjan",
+"type":"Apartment",
+"sales":136,
+"firstSale":"2026-05-19",
+"homes":416,
+"built":0.02,
+"builtAsOf":"2026-12-28",
+"handover":"2028-06-30",
+"prices":[
+{
+"unit":"Studio",
+"price":643351,
+"psf":1767,
+"sqft":363,
+"sales":88
+},
+{
+"unit":"1 bedroom",
+"price":1013552,
+"psf":1618,
+"sqft":636,
+"sales":36
+},
+{
+"unit":"2 bedrooms",
+"price":1267001,
+"psf":1558,
+"sqft":813,
+"sales":12
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/omya-residences",
+"reg":"https://www.dubairealestatedata.com/projects/omya-residences"
+},
+{
+"slug":"verdana-residence-5",
+"name":"Verdana Residence 5",
+"dev":"REPORTAGE",
+"devName":null,
+"comm":"DIP1",
+"area":"Dubai Investment Park",
+"type":"Apartment",
+"sales":135,
+"firstSale":"2026-04-01",
+"homes":392,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2028-09-30",
+"prices":[
+{
+"unit":"Studio",
+"price":358600,
+"psf":939,
+"sqft":389,
+"sales":49
+},
+{
+"unit":"1 bedroom",
+"price":865600,
+"psf":1251,
+"sqft":687,
+"sales":42
+},
+{
+"unit":"2 bedrooms",
+"price":1201600,
+"psf":1238,
+"sqft":1066,
+"sales":39
+},
+{
+"unit":"3 bedrooms",
+"price":2092000,
+"psf":1235,
+"sqft":1693,
+"sales":5
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/verdana-residence-5",
+"reg":"https://dubaiwealthindex.com/developers/reportage-properties"
+},
+{
+"slug":"binghatti-ruby",
+"name":"Binghatti Ruby",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"JVC",
+"area":"Jumeirah Village Circle",
+"type":"Apartment",
+"sales":134,
+"firstSale":"2008-07-09",
+"homes":572,
+"built":65.01,
+"builtAsOf":"2026-12-01",
+"handover":"2026-02-28",
+"prices":[
+{
+"unit":"Studio",
+"price":937499,
+"psf":2316,
+"sqft":401,
+"sales":50
+},
+{
+"unit":"1 bedroom",
+"price":1374999,
+"psf":1963,
+"sqft":753,
+"sales":44
+},
+{
+"unit":"2 bedrooms",
+"price":2337499,
+"psf":1788,
+"sqft":1321,
+"sales":37
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/binghatti-ruby",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"peace-avenue-by-peace-homes",
+"name":"Peace Avenue by Peace Homes",
+"dev":null,
+"devName":"Peace Homes",
+"comm":"DTJEBEL",
+"area":"Downtown Jebel Ali",
+"type":"Apartment",
+"sales":134,
+"firstSale":"2013-12-18",
+"homes":266,
+"built":10.04,
+"builtAsOf":"2026-12-28",
+"handover":"2029-01-31",
+"prices":[
+{
+"unit":"Studio",
+"price":500000,
+"psf":1124,
+"sqft":440,
+"sales":103
+},
+{
+"unit":"1 bedroom",
+"price":800000,
+"psf":1140,
+"sqft":702,
+"sales":25
+},
+{
+"unit":"2 bedrooms",
+"price":1289274,
+"psf":1150,
+"sqft":1121,
+"sales":6
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/peace-avenue-by-peace-homes",
+"reg":"https://www.dubairealestatedata.com/projects/peace-avenue-by-peace-homes"
+},
+{
+"slug":"binghatti-etherea",
+"name":"Binghatti Etherea",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"JVC",
+"area":"Jumeirah Village Circle",
+"type":"Apartment",
+"sales":133,
+"firstSale":"2026-03-17",
+"homes":282,
+"built":7.24,
+"builtAsOf":"2026-12-01",
+"handover":"2027-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":766999,
+"psf":2279,
+"sqft":336,
+"sales":62
+},
+{
+"unit":"1 bedroom",
+"price":1229999,
+"psf":2004,
+"sqft":655,
+"sales":55
+},
+{
+"unit":"2 bedrooms",
+"price":1765499,
+"psf":2019,
+"sqft":872,
+"sales":14
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/binghatti-etherea",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"serenia-district-east",
+"name":"Serenia District – East",
+"dev":"PALMA",
+"devName":null,
+"comm":"JISL",
+"area":"Jumeirah Islands",
+"type":"Apartment",
+"sales":133,
+"firstSale":"2026-03-16",
+"homes":813,
+"built":1.52,
+"builtAsOf":"2026-12-28",
+"handover":"2030-06-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1980250,
+"psf":2295,
+"sqft":855,
+"sales":44
+},
+{
+"unit":"2 bedrooms",
+"price":3911000,
+"psf":2782,
+"sqft":1390,
+"sales":73
+},
+{
+"unit":"3 bedrooms",
+"price":6131000,
+"psf":2659,
+"sqft":2306,
+"sales":9
+},
+{
+"unit":"4 bedrooms",
+"price":7996000,
+"psf":2862,
+"sqft":2850,
+"sales":7
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/serenia-district-east",
+"reg":"https://www.dubairealestatedata.com/projects/serenia-district-east"
+},
+{
+"slug":"binghatti-hillviews",
+"name":"Binghatti Hillviews",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"DSP",
+"area":"Dubai Science Park",
+"type":"Apartment",
+"sales":132,
+"firstSale":"2017-10-04",
+"homes":1552,
+"built":32.6,
+"builtAsOf":"2026-12-01",
+"handover":"2026-04-01",
+"prices":[
+{
+"unit":"Studio",
+"price":824000,
+"psf":1985,
+"sqft":426,
+"sales":76
+},
+{
+"unit":"1 bedroom",
+"price":1251738,
+"psf":1524,
+"sqft":842,
+"sales":39
+},
+{
+"unit":"2 bedrooms",
+"price":1964000,
+"psf":1320,
+"sqft":1488,
+"sales":17
+}
+],
+"cat":"binghatti-hillviews-by-binghatti",
+"src":"https://www.dubairealestatedata.com/projects/binghatti-hillviews",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"aum-99-residences",
+"name":"AUM 99 Residences",
+"dev":null,
+"devName":"AUM 99 Home Real Estate Developments",
+"comm":"DLRC",
+"area":"Dubailand Residence Complex",
+"type":"Apartment",
+"sales":131,
+"firstSale":"2026-04-23",
+"homes":186,
+"built":0,
+"builtAsOf":"2026-12-28",
+"handover":"2029-03-31",
+"prices":[
+{
+"unit":"Studio",
+"price":524293,
+"psf":1525,
+"sqft":344,
+"sales":92
+},
+{
+"unit":"1 bedroom",
+"price":846011,
+"psf":1325,
+"sqft":635,
+"sales":33
+},
+{
+"unit":"2 bedrooms",
+"price":1182312,
+"psf":1212,
+"sqft":975,
+"sales":6
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/aum-99-residences",
+"reg":"https://www.dubairealestatedata.com/projects/aum-99-residences"
+},
+{
+"slug":"the-cape",
+"name":"The Cape",
+"dev":null,
+"devName":"Barari Three Real Estate Development",
+"comm":"MAJAN",
+"area":"Majan",
+"type":"Apartment",
+"sales":131,
+"firstSale":"2026-02-11",
+"homes":288,
+"built":0.71,
+"builtAsOf":"2026-12-28",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":3596024,
+"psf":2942,
+"sqft":1216,
+"sales":36
+},
+{
+"unit":"2 bedrooms",
+"price":5689966,
+"psf":2913,
+"sqft":1881,
+"sales":62
+},
+{
+"unit":"3 bedrooms",
+"price":7357614,
+"psf":2895,
+"sqft":2486,
+"sales":28
+},
+{
+"unit":"4 bedrooms",
+"price":12562333,
+"psf":3222,
+"sqft":3923,
+"sales":5
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/the-cape",
+"reg":"https://www.dubairealestatedata.com/projects/the-cape"
+},
+{
+"slug":"verdana-6",
+"name":"Verdana 6",
+"dev":"REPORTAGE",
+"devName":null,
+"comm":"DIP1",
+"area":"Dubai Investment Park",
+"type":"Villa",
+"sales":131,
+"firstSale":"2026-03-17",
+"homes":280,
+"built":0.14,
+"builtAsOf":"2026-12-01",
+"handover":"2028-12-31",
+"prices":[],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/verdana-6",
+"reg":"https://dubaiwealthindex.com/developers/reportage-properties"
+},
+{
+"slug":"binghatti-elite",
+"name":"Binghatti Elite",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"IMPZ",
+"area":"Dubai Production City",
+"type":"Apartment",
+"sales":128,
+"firstSale":"2024-07-23",
+"homes":1745,
+"built":53.25,
+"builtAsOf":"2026-12-01",
+"handover":"2026-06-30",
+"prices":[
+{
+"unit":"Studio",
+"price":580000,
+"psf":1533,
+"sqft":376,
+"sales":107
+},
+{
+"unit":"1 bedroom",
+"price":1124999,
+"psf":1492,
+"sqft":714,
+"sales":21
+}
+],
+"cat":"binghatti-elite-by-binghatti",
+"src":"https://www.dubairealestatedata.com/projects/binghatti-elite",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"greenfield-2-by-samana-developers",
+"name":"Greenfield 2 by Samana",
+"dev":"SAMANA",
+"devName":null,
+"comm":"ALWARSAN4",
+"area":"International City Phase 2",
+"type":"Apartment",
+"sales":128,
+"firstSale":"2026-09-30",
+"homes":304,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2029-08-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":964612,
+"psf":1507,
+"sqft":635,
+"sales":102
+},
+{
+"unit":"2 bedrooms",
+"price":1314930,
+"psf":1309,
+"sqft":1022,
+"sales":26
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/greenfield-2-by-samana-developers",
+"reg":"https://dubaiwealthindex.com/developers/samana-developers"
+},
+{
+"slug":"wynwood-horizon-by-imtiaz",
+"name":"Wynwood Horizon by Imtiaz",
+"dev":"IMTIAZ",
+"devName":null,
+"comm":"MEYDAN1",
+"area":"Bukadra",
+"type":"Apartment",
+"sales":128,
+"firstSale":"2014-04-01",
+"homes":158,
+"built":9.59,
+"builtAsOf":"2026-12-01",
+"handover":"2028-10-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2082318,
+"psf":2389,
+"sqft":905,
+"sales":76
+},
+{
+"unit":"2 bedrooms",
+"price":3034072,
+"psf":2271,
+"sqft":1317,
+"sales":41
+},
+{
+"unit":"3 bedrooms",
+"price":4377522,
+"psf":2137,
+"sqft":1993,
+"sales":6
+}
+],
+"cat":"wynwood-horizon-by-imtiaz",
+"src":"https://www.dubairealestatedata.com/projects/wynwood-horizon-by-imtiaz",
+"reg":"https://dubaiwealthindex.com/developers/imtiaz"
+},
+{
+"slug":"palm-central-private-residences-frond-m",
+"name":"Palm Central Private Residences – Frond M",
+"dev":"NAKHEEL",
+"devName":null,
+"comm":"PJEBEL",
+"area":"Palm Jebel Ali",
+"type":"Apartment",
+"sales":127,
+"firstSale":"2025-12-09",
+"homes":212,
+"built":0.08,
+"builtAsOf":"2026-12-01",
+"handover":"2029-07-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2853000,
+"psf":3447,
+"sqft":829,
+"sales":39
+},
+{
+"unit":"2 bedrooms",
+"price":4447000,
+"psf":3512,
+"sqft":1243,
+"sales":46
+},
+{
+"unit":"3 bedrooms",
+"price":7705000,
+"psf":3712,
+"sqft":2057,
+"sales":26
+},
+{
+"unit":"4 bedrooms",
+"price":13274000,
+"psf":3291,
+"sqft":3884,
+"sales":12
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/palm-central-private-residences-frond-m",
+"reg":"https://dubaiwealthindex.com/developers/nakheel"
+},
+{
+"slug":"sobha-solis",
+"name":"Sobha Solis",
+"dev":"SOBHA",
+"devName":null,
+"comm":"MOTOR",
+"area":"Motor City",
+"type":"Apartment",
+"sales":126,
+"firstSale":"2024-07-23",
+"homes":2310,
+"built":17.92,
+"builtAsOf":"2026-12-01",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1097691,
+"psf":2005,
+"sqft":545,
+"sales":63
+},
+{
+"unit":"2 bedrooms",
+"price":2263079,
+"psf":2010,
+"sqft":1126,
+"sales":39
+}
+],
+"cat":"sobha-solis-by-sobha",
+"src":"https://www.dubairealestatedata.com/projects/sobha-solis",
+"reg":"https://dubaiwealthindex.com/developers/sobha"
+},
+{
+"slug":"verdana-5",
+"name":"Verdana 5",
+"dev":"REPORTAGE",
+"devName":null,
+"comm":"DIP1",
+"area":"Dubai Investment Park",
+"type":"Villa",
+"sales":126,
+"firstSale":"2026-04-02",
+"homes":271,
+"built":0.1,
+"builtAsOf":"2026-12-01",
+"handover":"2028-09-30",
+"prices":[],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/verdana-5",
+"reg":"https://dubaiwealthindex.com/developers/reportage-properties"
+},
+{
+"slug":"portside-by-samana-developers",
+"name":"Portside by Samana",
+"dev":"SAMANA",
+"devName":null,
+"comm":"DTJEBEL",
+"area":"Downtown Jebel Ali",
+"type":"Apartment",
+"sales":123,
+"firstSale":"2026-09-22",
+"homes":142,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2029-06-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1149000,
+"psf":1754,
+"sqft":640,
+"sales":105
+},
+{
+"unit":"2 bedrooms",
+"price":1414000,
+"psf":1426,
+"sqft":983,
+"sales":16
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/portside-by-samana-developers",
+"reg":"https://dubaiwealthindex.com/developers/samana-developers"
+},
+{
+"slug":"368-park-ln",
+"name":"368 Park Ln",
+"dev":null,
+"devName":"Tabeer Real Estate Development",
+"comm":"JVC",
+"area":"Jumeirah Village Circle",
+"type":"Apartment",
+"sales":123,
+"firstSale":"2018-10-22",
+"homes":213,
+"built":1.68,
+"builtAsOf":"2026-12-28",
+"handover":"2028-08-31",
+"prices":[
+{
+"unit":"Studio",
+"price":710000,
+"psf":1573,
+"sqft":444,
+"sales":39
+},
+{
+"unit":"1 bedroom",
+"price":1100000,
+"psf":1367,
+"sqft":807,
+"sales":77
+},
+{
+"unit":"2 bedrooms",
+"price":1672500,
+"psf":1226,
+"sqft":1364,
+"sales":6
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/368-park-ln",
+"reg":"https://www.dubairealestatedata.com/projects/368-park-ln"
+},
+{
+"slug":"binghatti-flare-02",
+"name":"Binghatti Flare 02",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"JVT",
+"area":"Jumeirah Village Triangle",
+"type":"Apartment",
+"sales":122,
+"firstSale":"2025-07-09",
+"homes":577,
+"built":17.83,
+"builtAsOf":"2026-12-01",
+"handover":"2027-06-15",
+"prices":[
+{
+"unit":"Studio",
+"price":855999,
+"psf":2089,
+"sqft":414,
+"sales":40
+},
+{
+"unit":"1 bedroom",
+"price":1380999,
+"psf":1706,
+"sqft":818,
+"sales":56
+},
+{
+"unit":"2 bedrooms",
+"price":2299999,
+"psf":1055,
+"sqft":2180,
+"sales":11
+},
+{
+"unit":"3 bedrooms",
+"price":2899999,
+"psf":1576,
+"sqft":1887,
+"sales":6
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/binghatti-flare-02",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"tresora-by-wadan",
+"name":"Tresora by Wadan",
+"dev":null,
+"devName":"Wadan Real Estate Development",
+"comm":"JVC",
+"area":"Jumeirah Village Circle",
+"type":"Apartment",
+"sales":121,
+"firstSale":"2026-06-10",
+"homes":160,
+"built":3.22,
+"builtAsOf":"2026-12-28",
+"handover":"2028-03-30",
+"prices":[
+{
+"unit":"Studio",
+"price":771276,
+"psf":1623,
+"sqft":462,
+"sales":47
+},
+{
+"unit":"1 bedroom",
+"price":1099580,
+"psf":1412,
+"sqft":792,
+"sales":55
+},
+{
+"unit":"2 bedrooms",
+"price":1696689,
+"psf":1285,
+"sqft":1335,
+"sales":10
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/tresora-by-wadan",
+"reg":"https://www.dubairealestatedata.com/projects/tresora-by-wadan"
+},
+{
+"slug":"hayat-1",
+"name":"Hayat 1",
+"dev":"DUBAISOUTH",
+"devName":null,
+"comm":"DSOUTH",
+"area":"Dubai South",
+"type":"Villa",
+"sales":119,
+"firstSale":"2026-06-24",
+"homes":122,
+"built":0,
+"builtAsOf":"2026-12-28",
+"handover":"2029-03-30",
+"prices":[],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/hayat-1",
+"reg":"https://www.dubairealestatedata.com/projects/hayat-1"
+},
+{
+"slug":"binghatti-skyrise",
+"name":"Binghatti Skyrise",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"BBAY",
+"area":"Business Bay",
+"type":"Apartment",
+"sales":119,
+"firstSale":"2024-07-11",
+"homes":3327,
+"built":35.89,
+"builtAsOf":"2026-12-01",
+"handover":"2026-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":1147999,
+"psf":2518,
+"sqft":434,
+"sales":69
+},
+{
+"unit":"1 bedroom",
+"price":2526099,
+"psf":2890,
+"sqft":840,
+"sales":40
+},
+{
+"unit":"3 bedrooms",
+"price":5449999,
+"psf":2945,
+"sqft":1846,
+"sales":7
+}
+],
+"cat":"binghatti-skyrise-by-binghatti",
+"src":"https://www.dubairealestatedata.com/projects/binghatti-skyrise",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"soulever-by-beyond",
+"name":"Soulever by Beyond",
+"dev":"BEYOND",
+"devName":null,
+"comm":"DMC",
+"area":"Dubai Maritime City",
+"type":"Apartment",
+"sales":118,
+"firstSale":"2025-10-27",
+"homes":513,
+"built":1.64,
+"builtAsOf":"2026-12-01",
+"handover":"2028-12-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":3088000,
+"psf":3631,
+"sqft":854,
+"sales":65
+},
+{
+"unit":"2 bedrooms",
+"price":5565000,
+"psf":3971,
+"sqft":1425,
+"sales":37
+},
+{
+"unit":"3 bedrooms",
+"price":8023000,
+"psf":4296,
+"sqft":1868,
+"sales":9
+},
+{
+"unit":"4 bedrooms",
+"price":13184000,
+"psf":4309,
+"sqft":3060,
+"sales":7
+}
+],
+"cat":"soulever-1-2-by-beyond",
+"src":"https://www.dubairealestatedata.com/projects/soulever-by-beyond",
+"reg":"https://dubaiwealthindex.com/developers/beyond"
+},
+{
+"slug":"shahrukhz-residences-by-danube",
+"name":"Shahrukhz Residences",
+"dev":"DANUBE",
+"devName":null,
+"comm":"DMC",
+"area":"Dubai Maritime City",
+"type":"Apartment",
+"sales":118,
+"firstSale":"2026-11-25",
+"homes":1042,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2030-06-30",
+"prices":[
+{
+"unit":"Studio",
+"price":2002057,
+"psf":4749,
+"sqft":412,
+"sales":50
+},
+{
+"unit":"1 bedroom",
+"price":2681000,
+"psf":4612,
+"sqft":602,
+"sales":59
+},
+{
+"unit":"2 bedrooms",
+"price":5077000,
+"psf":4465,
+"sqft":1223,
+"sales":9
+}
+],
+"cat":"shahrukhz-by-danube",
+"src":"https://www.dubairealestatedata.com/projects/shahrukhz-residences-by-danube",
+"reg":"https://dubaiwealthindex.com/developers/danube-properties"
+},
+{
+"slug":"rise-by-athlon-2",
+"name":"Rise by Athlon 2",
+"dev":"ALDAR",
+"devName":null,
+"comm":"ATHLON",
+"area":"Athlon, Dubailand",
+"type":"Apartment",
+"sales":118,
+"firstSale":"2025-10-14",
+"homes":407,
+"built":3.73,
+"builtAsOf":"2026-12-28",
+"handover":"2030-01-30",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1599436,
+"psf":1679,
+"sqft":1000,
+"sales":55
+},
+{
+"unit":"2 bedrooms",
+"price":2433516,
+"psf":1645,
+"sqft":1462,
+"sales":41
+},
+{
+"unit":"3 bedrooms",
+"price":3544941,
+"psf":1701,
+"sqft":2068,
+"sales":22
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/rise-by-athlon-2",
+"reg":"https://www.dubairealestatedata.com/projects/rise-by-athlon-2"
+},
+{
+"slug":"the-st-regis-residences-downtown-dubai",
+"name":"The St. Regis Residences, Downtown Dubai",
+"dev":"EMAAR",
+"devName":null,
+"comm":"DOWNTOWN",
+"area":"Downtown Dubai",
+"type":"Apartment",
+"sales":117,
+"firstSale":"2022-02-23",
+"homes":1097,
+"built":87.93,
+"builtAsOf":"2026-11-26",
+"handover":"2026-12-25",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":2625000,
+"psf":3052,
+"sqft":858,
+"sales":40
+},
+{
+"unit":"2 bedrooms",
+"price":4100000,
+"psf":3115,
+"sqft":1335,
+"sales":65
+},
+{
+"unit":"3 bedrooms",
+"price":7500000,
+"psf":4154,
+"sqft":1828,
+"sales":11
+}
+],
+"cat":"st-regis-residences-downtown-by-emaar",
+"src":"https://www.dubairealestatedata.com/projects/the-st-regis-residences-downtown-dubai",
+"reg":"https://dubaiwealthindex.com/developers/emaar-properties"
+},
+{
+"slug":"samana-hills-south-3",
+"name":"Samana Hills South 3",
+"dev":"SAMANA",
+"devName":null,
+"comm":"ALQOUZIND",
+"area":"Dubai Industrial City",
+"type":"Apartment",
+"sales":116,
+"firstSale":"2011-11-14",
+"homes":147,
+"built":14.95,
+"builtAsOf":"2026-12-01",
+"handover":"2028-08-31",
+"prices":[
+{
+"unit":"Studio",
+"price":655399,
+"psf":1785,
+"sqft":367,
+"sales":17
+},
+{
+"unit":"1 bedroom",
+"price":927780,
+"psf":1450,
+"sqft":628,
+"sales":74
+},
+{
+"unit":"2 bedrooms",
+"price":1266764,
+"psf":1400,
+"sqft":880,
+"sales":25
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/samana-hills-south-3",
+"reg":"https://dubaiwealthindex.com/developers/samana-developers"
+},
+{
+"slug":"grand-polo-equestra",
+"name":"Grand Polo – Equestra",
+"dev":"EMAAR",
+"devName":null,
+"comm":"GRANDPOLO",
+"area":"Grand Polo Club & Resort",
+"type":"Villa",
+"sales":114,
+"firstSale":"2025-12-05",
+"homes":334,
+"built":2.64,
+"builtAsOf":"2026-12-01",
+"handover":"2029-08-31",
+"prices":[
+{
+"unit":"Villa or townhouse",
+"price":4012888,
+"psf":2249,
+"sqft":1634,
+"sales":90
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/grand-polo-equestra",
+"reg":"https://dubaiwealthindex.com/developers/emaar-properties"
+},
+{
+"slug":"binghatti-starlight",
+"name":"Binghatti Starlight",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"DHCC2",
+"area":"Dubai Healthcare City Phase 2",
+"type":"Apartment",
+"sales":112,
+"firstSale":"2024-04-05",
+"homes":510,
+"built":63.11,
+"builtAsOf":"2026-12-01",
+"handover":"2026-03-31",
+"prices":[
+{
+"unit":"Studio",
+"price":895500,
+"psf":2054,
+"sqft":447,
+"sales":66
+},
+{
+"unit":"1 bedroom",
+"price":1362000,
+"psf":1740,
+"sqft":758,
+"sales":14
+},
+{
+"unit":"2 bedrooms",
+"price":2151000,
+"psf":1578,
+"sqft":1371,
+"sales":32
+}
+],
+"cat":"binghatti-starlight-by-binghatti",
+"src":"https://www.dubairealestatedata.com/projects/binghatti-starlight",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"bayz-102-by-danube",
+"name":"Bayz 102 by Danube",
+"dev":"DANUBE",
+"devName":null,
+"comm":"BBAY",
+"area":"Business Bay",
+"type":"Apartment",
+"sales":112,
+"firstSale":"2022-05-31",
+"homes":1085,
+"built":6.52,
+"builtAsOf":"2026-12-01",
+"handover":"2029-12-31",
+"prices":[
+{
+"unit":"Studio",
+"price":1656000,
+"psf":3741,
+"sqft":445,
+"sales":8
+},
+{
+"unit":"1 bedroom",
+"price":2508315,
+"psf":3212,
+"sqft":752,
+"sales":46
+},
+{
+"unit":"2 bedrooms",
+"price":3460380,
+"psf":2798,
+"sqft":1209,
+"sales":51
+}
+],
+"cat":"bayz-102-by-danube",
+"src":"https://www.dubairealestatedata.com/projects/bayz-102-by-danube",
+"reg":"https://dubaiwealthindex.com/developers/danube-properties"
+},
+{
+"slug":"rosewell",
+"name":"Rosewell",
+"dev":"NSHAMA",
+"devName":null,
+"comm":"TSQ",
+"area":"Town Square",
+"type":"Apartment",
+"sales":112,
+"firstSale":"2025-11-27",
+"homes":217,
+"built":0.02,
+"builtAsOf":"2026-12-28",
+"handover":"2028-12-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1117888,
+"psf":1825,
+"sqft":611,
+"sales":37
+},
+{
+"unit":"2 bedrooms",
+"price":1630888,
+"psf":1754,
+"sqft":946,
+"sales":75
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/rosewell",
+"reg":"https://www.dubairealestatedata.com/projects/rosewell"
+},
+{
+"slug":"golf-trails",
+"name":"Golf Trails",
+"dev":"EMAAR",
+"devName":null,
+"comm":"DWC",
+"area":"Dubai South",
+"type":"Apartment",
+"sales":108,
+"firstSale":"2026-08-03",
+"homes":161,
+"built":0,
+"builtAsOf":"2026-12-01",
+"handover":"2030-10-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1264888,
+"psf":1707,
+"sqft":738,
+"sales":54
+},
+{
+"unit":"2 bedrooms",
+"price":1986888,
+"psf":1802,
+"sqft":1103,
+"sales":51
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/golf-trails",
+"reg":"https://dubaiwealthindex.com/developers/emaar-dubai-south"
+},
+{
+"slug":"sorrento",
+"name":"Sorrento",
+"dev":"DAMAC",
+"devName":null,
+"comm":"DAMACL",
+"area":"DAMAC Lagoons",
+"type":"Apartment",
+"sales":108,
+"firstSale":"2026-11-17",
+"homes":748,
+"built":0.25,
+"builtAsOf":"2026-12-01",
+"handover":"2030-01-31",
+"prices":[
+{
+"unit":"Studio",
+"price":757570,
+"psf":1902,
+"sqft":398,
+"sales":80
+},
+{
+"unit":"1 bedroom",
+"price":1322980,
+"psf":1642,
+"sqft":800,
+"sales":28
+}
+],
+"cat":"sorrento-at-damac-lagoons-by-damac",
+"src":"https://www.dubairealestatedata.com/projects/sorrento",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"azizi-neila",
+"name":"Azizi Neila",
+"dev":"AZIZI",
+"devName":null,
+"comm":"FURJAN",
+"area":"Al Furjan",
+"type":"Apartment",
+"sales":108,
+"firstSale":"2021-12-15",
+"homes":274,
+"built":38.53,
+"builtAsOf":"2026-12-01",
+"handover":"2027-07-30",
+"prices":[
+{
+"unit":"Studio",
+"price":569000,
+"psf":1608,
+"sqft":351,
+"sales":71
+},
+{
+"unit":"1 bedroom",
+"price":965000,
+"psf":1373,
+"sqft":704,
+"sales":24
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/azizi-neila",
+"reg":"https://dubaiwealthindex.com/developers/azizi-developments"
+},
+{
+"slug":"verdana-7",
+"name":"Verdana 7",
+"dev":"REPORTAGE",
+"devName":null,
+"comm":"DIP1",
+"area":"Dubai Investment Park",
+"type":"Villa",
+"sales":106,
+"firstSale":"2026-04-04",
+"homes":293,
+"built":0.12,
+"builtAsOf":"2026-12-01",
+"handover":"2028-12-31",
+"prices":[],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/verdana-7",
+"reg":"https://dubaiwealthindex.com/developers/reportage-properties"
+},
+{
+"slug":"timez-by-danube",
+"name":"Timez by Danube",
+"dev":"DANUBE",
+"devName":null,
+"comm":"DSO",
+"area":"Dubai Silicon Oasis",
+"type":"Apartment",
+"sales":105,
+"firstSale":"2013-06-24",
+"homes":1163,
+"built":21.45,
+"builtAsOf":"2026-12-01",
+"handover":"2028-07-31",
+"prices":[
+{
+"unit":"Studio",
+"price":836140,
+"psf":2059,
+"sqft":387,
+"sales":15
+},
+{
+"unit":"1 bedroom",
+"price":1178000,
+"psf":1960,
+"sqft":567,
+"sales":17
+},
+{
+"unit":"2 bedrooms",
+"price":1561140,
+"psf":1823,
+"sqft":846,
+"sales":61
+},
+{
+"unit":"3 bedrooms",
+"price":2284700,
+"psf":1625,
+"sqft":1414,
+"sales":8
+}
+],
+"cat":"timez-by-danube",
+"src":"https://www.dubairealestatedata.com/projects/timez-by-danube",
+"reg":"https://dubaiwealthindex.com/developers/danube-properties"
+},
+{
+"slug":"binghatti-skyblade",
+"name":"Binghatti Skyblade",
+"dev":"BINGHATTI",
+"devName":null,
+"comm":"DOWNTOWN",
+"area":"Downtown Dubai",
+"type":"Apartment",
+"sales":104,
+"firstSale":"2024-05-07",
+"homes":594,
+"built":40.02,
+"builtAsOf":"2026-12-01",
+"handover":"2027-11-30",
+"prices":[
+{
+"unit":"Studio",
+"price":1814999,
+"psf":3855,
+"sqft":470,
+"sales":44
+},
+{
+"unit":"1 bedroom",
+"price":3662499,
+"psf":3977,
+"sqft":967,
+"sales":32
+},
+{
+"unit":"2 bedrooms",
+"price":4814999,
+"psf":3819,
+"sqft":1261,
+"sales":27
+}
+],
+"cat":"binghatti-skyblade-by-binghatti",
+"src":"https://www.dubairealestatedata.com/projects/binghatti-skyblade",
+"reg":"https://dubaiwealthindex.com/developers/binghatti-developers"
+},
+{
+"slug":"south-lofts-by-premier-choice",
+"name":"South Lofts by Premier Choice",
+"dev":null,
+"devName":"PCI Real Estate Developers",
+"comm":"ALQOUZIND",
+"area":"Dubai Industrial City",
+"type":"Apartment",
+"sales":103,
+"firstSale":"2026-04-10",
+"homes":149,
+"built":0.64,
+"builtAsOf":"2026-12-28",
+"handover":"2029-01-30",
+"prices":[
+{
+"unit":"Studio",
+"price":459080,
+"psf":1335,
+"sqft":347,
+"sales":103
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/south-lofts-by-premier-choice",
+"reg":"https://www.dubairealestatedata.com/projects/south-lofts-by-premier-choice"
+},
+{
+"slug":"hayat-6",
+"name":"Hayat 6",
+"dev":"DUBAISOUTH",
+"devName":null,
+"comm":"DSOUTH",
+"area":"Dubai South",
+"type":"Villa",
+"sales":103,
+"firstSale":"2026-08-06",
+"homes":104,
+"built":0,
+"builtAsOf":"2026-12-28",
+"handover":"2029-03-30",
+"prices":[],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/hayat-6",
+"reg":"https://www.dubairealestatedata.com/projects/hayat-6"
+},
+{
+"slug":"damac-riverside-views-capri-2",
+"name":"DAMAC Riverside Views – Capri 2",
+"dev":"DAMAC",
+"devName":null,
+"comm":"RIVERSIDE",
+"area":"DAMAC Riverside",
+"type":"Apartment",
+"sales":101,
+"firstSale":"2025-07-25",
+"homes":576,
+"built":8.33,
+"builtAsOf":"2026-12-01",
+"handover":"2029-03-31",
+"prices":[
+{
+"unit":"Studio",
+"price":795970,
+"psf":1585,
+"sqft":506,
+"sales":16
+},
+{
+"unit":"1 bedroom",
+"price":1321000,
+"psf":1472,
+"sqft":873,
+"sales":65
+},
+{
+"unit":"2 bedrooms",
+"price":2090800,
+"psf":1498,
+"sqft":1419,
+"sales":20
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-riverside-views-capri-2",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"damac-riverside-views-capri-1",
+"name":"DAMAC Riverside Views – Capri 1",
+"dev":"DAMAC",
+"devName":null,
+"comm":"RIVERSIDE",
+"area":"DAMAC Riverside",
+"type":"Apartment",
+"sales":101,
+"firstSale":"2025-09-19",
+"homes":824,
+"built":8.18,
+"builtAsOf":"2026-12-01",
+"handover":"2029-03-31",
+"prices":[
+{
+"unit":"1 bedroom",
+"price":1418000,
+"psf":1456,
+"sqft":968,
+"sales":97
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/damac-riverside-views-capri-1",
+"reg":"https://dubaiwealthindex.com/developers/damac-properties"
+},
+{
+"slug":"cove-edition-residence-6-by-imtiaz",
+"name":"Cove Edition Residence 6 by Imtiaz",
+"dev":"IMTIAZ",
+"devName":null,
+"comm":"DLRC",
+"area":"Dubailand Residence Complex",
+"type":"Apartment",
+"sales":101,
+"firstSale":"2016-06-13",
+"homes":264,
+"built":25.86,
+"builtAsOf":"2026-12-01",
+"handover":"2027-09-10",
+"prices":[
+{
+"unit":"Studio",
+"price":736618,
+"psf":1775,
+"sqft":411,
+"sales":67
+},
+{
+"unit":"1 bedroom",
+"price":1100288,
+"psf":1474,
+"sqft":775,
+"sales":30
+}
+],
+"cat":null,
+"src":"https://www.dubairealestatedata.com/projects/cove-edition-residence-6-by-imtiaz",
+"reg":"https://dubaiwealthindex.com/developers/imtiaz"
+}
+]
+}

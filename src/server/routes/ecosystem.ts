@@ -46,6 +46,8 @@ import {
   testGeminiProvider,
 } from '../domain/ecosystem'
 import { openStored } from '../integrations/storage'
+import { listTrending, startTrendingBuild, trendingRun } from '../domain/trending'
+import { TRENDING_TO } from '../../shared/uae-catalog/trending'
 
 const UPLOAD_EXTS: Record<string, { kind: string; mime: string }> = {
   jpg: { kind: 'upload', mime: 'image/jpeg' },
@@ -171,6 +173,17 @@ export default async function (app: FastifyInstance) {
         }
       }),
     }
+  })
+
+  // ── Trending off-plan list: everyone on the team sees it, the Owner and Admin make the presentations
+  app.get('/api/ecosystem/trending', async (req) => {
+    staff(req)
+    return { data_to: TRENDING_TO, manager: isEcoManager(req.user), run: trendingRun(), items: listTrending() }
+  })
+  app.post('/api/ecosystem/trending/build', async (req) => {
+    if (!isEcoManager(req.user)) throw forbidden('Only the Owner or Admin can make the presentations')
+    const b = z.object({ slugs: z.array(z.string().max(200)).max(500).optional(), again: z.boolean().optional() }).parse(body(req) ?? {})
+    return startTrendingBuild(b.slugs, Boolean(b.again), req.user!.id)
   })
 
   /** Opens (creating if needed) the ecosystem for a project or unit; used by the "Ecosystem" button on records. */

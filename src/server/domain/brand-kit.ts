@@ -6,7 +6,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { createCanvas, GlobalFonts, loadImage, type Image, type SKRSContext2D } from '@napi-rs/canvas'
+import { createCanvas, GlobalFonts, loadImage, PDFDocument as DrawnPdf, type Image, type SKRSContext2D } from '@napi-rs/canvas'
 import { PDFDocument } from 'pdf-lib'
 import QRCode from 'qrcode'
 import { SWK_RERA_ORN, SWK_TRADE_LICENSE } from '../../shared/corporate-footer'
@@ -223,6 +223,14 @@ export interface PosterOptions {
   aspectRatio?: PosterAspect
   heroImageBuffer?: Buffer | null
   contact?: { name: string; phone: string }
+  /** Used in place of price, payment plan, handover and size. */
+  facts?: [string, string][]
+  /** Small print above the contact bar, for example where the prices come from. */
+  note?: string
+  /** Small print on the photo when it does not show the project itself. */
+  photoNote?: string
+  /** A JPEG is about a tenth of the PNG; posters kept on the server use it. */
+  jpeg?: boolean
 }
 const SIZES: Record<PosterAspect, [number, number]> = { '1:1': [1080, 1080], '4:5': [1080, 1350], '9:16': [1080, 1920], '16:9': [1920, 1080] }
 
@@ -232,7 +240,7 @@ export async function drawPoster(o: PosterOptions, contactDefault: { phone: stri
   const [W, H] = SIZES[aspect], { canvas, ctx } = sheet(W, H, '#FFFFFF')
   const wide = aspect === '16:9'
   // wide: photo left, panel right. Others: photo on top.
-  const photo = wide ? { x: 0, y: 0, w: 1180, h: H } : { x: 0, y: 0, w: W, h: Math.round(H * (aspect === '9:16' ? 0.6 : aspect === '4:5' ? 0.56 : 0.5)) }
+  const photo = wide ? { x: 0, y: 0, w: 1180, h: H } : { x: 0, y: 0, w: W, h: Math.round(H * (aspect === '9:16' ? 0.6 : aspect === '4:5' ? (o.note ? 0.51 : 0.56) : 0.5)) }
   const hero = (o.heroImageBuffer ? await loadImage(o.heroImageBuffer).catch(() => null) : null) ?? await brandImage('brand/hq/dubai-skyline-twilight.webp')
   if (hero) cover(ctx, hero, photo.x, photo.y, photo.w, photo.h)
   else { ctx.fillStyle = SKY; ctx.fillRect(photo.x, photo.y, photo.w, photo.h) }
@@ -243,13 +251,19 @@ export async function drawPoster(o: PosterOptions, contactDefault: { phone: stri
   if (!wide) { box(ctx, 0, tabY, 420, 190, tabY ? [0, 36, 36, 0] : [0, 0, 36, 0], '#FFFFFF'); await logo(ctx, 'colour', pad, tabY + 32, 276) }
   else await logo(ctx, 'colour', x, 84, 330)
 
+  if (o.photoNote) {
+    ctx.font = sans(20, 500)
+    const w = ctx.measureText(o.photoNote).width + 32
+    box(ctx, 0, photo.h - 40, w, 40, [0, 14, 0, 0], 'rgba(255,255,255,0.86)')
+    ctx.fillStyle = INK; ctx.fillText(o.photoNote, 16, photo.h - 13)
+  }
   const label = o.kind?.trim() || 'New listing'
   ctx.font = sans(30, 650)
   const lw = ctx.measureText(label).width + 56
   box(ctx, wide ? pad : right - lw, wide ? pad : photo.h - 32, lw, 64, 32, SKY)
   ctx.fillStyle = INK; ctx.fillText(label, (wide ? pad : right - lw) + 28, (wide ? pad : photo.h - 32) + 43)
 
-  const facts = ([['Price', o.priceLabel], ['Payment plan', o.paymentPlan], ['Handover', o.handover], ['Size', o.specs]] as [string, string | undefined][]).filter((f): f is [string, string] => Boolean(f[1])).slice(0, wide ? 4 : 3)
+  const facts = (o.facts ?? [['Price', o.priceLabel], ['Payment plan', o.paymentPlan], ['Handover', o.handover], ['Size', o.specs]] as [string, string | undefined][]).filter((f): f is [string, string] => Boolean(f[1])).slice(0, wide ? 4 : 3)
   let y = wide ? 370 : photo.h + 112
   // a long name gets smaller before it is cut
   let titlePx = aspect === '9:16' ? 76 : aspect === '1:1' ? 58 : 64
@@ -287,6 +301,11 @@ export async function drawPoster(o: PosterOptions, contactDefault: { phone: stri
 
   const barH = aspect === '9:16' ? 170 : 116
   const bx = wide ? photo.w : 0
+  if (o.note) {
+    ctx.font = sans(18, 500); ctx.fillStyle = MUTED
+    const lines = wrap(ctx, o.note, max, wide ? 4 : 2)
+    lines.forEach((t, i) => ctx.fillText(t, x, H - barH - 16 - (lines.length - 1 - i) * 24))
+  }
   ctx.fillStyle = SKY; ctx.fillRect(bx, H - barH, W - bx, barH)
   const who = o.contact ? `${o.contact.name}  ${o.contact.phone}` : contactDefault.phone
   const mid = H - barH / 2
@@ -299,7 +318,170 @@ export async function drawPoster(o: PosterOptions, contactDefault: { phone: stri
     line(ctx, `${contactDefault.website}   ORN ${SWK_RERA_ORN}`, right, mid + 10, max * 0.42, 24, s => sans(s, 500), INK)
     ctx.textAlign = 'left'
   }
-  return canvas.toBuffer('image/png')
+  return o.jpeg ? canvas.toBuffer('image/jpeg', 86) : canvas.toBuffer('image/png')
+}
+
+// ---------------------------------------------------------------- PDF pack
+export interface PackOptions {
+  title: string
+  place: string
+  kind: string
+  /** The first photo is the cover, the others get a page each. */
+  photos: { buf: Buffer; title?: string }[]
+  photoNote?: string
+  /** Up to three facts on the cover. */
+  lead: [string, string][]
+  facts: [string, string][]
+  text?: string
+  table?: { title: string; head: string[]; rows: string[][]; note?: string }
+  points?: string[]
+  sources?: string[]
+}
+export interface PackCompany { name: string; address: string; phone: string; email: string; website: string }
+
+/** The PDF a client gets for one project: A4 on its side, white and sky blue, real text that can be copied. */
+export async function drawPack(o: PackOptions, c: PackCompany): Promise<Buffer> {
+  fonts()
+  const W = 842, H = 595, M = 48
+  const pdf = new DrawnPdf({ title: o.title, author: c.name, encodingQuality: 84 })
+  let pageNo = 0
+  const page = async (draw: (ctx: SKRSContext2D) => Promise<void> | void, bg = '#FFFFFF') => {
+    const ctx = pdf.beginPage(W, H) as unknown as SKRSContext2D
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H)
+    ctx.textBaseline = 'alphabetic'
+    await draw(ctx)
+    pdf.endPage()
+  }
+  const foot = (ctx: SKRSContext2D) => {
+    pageNo++
+    ctx.fillStyle = LINE; ctx.fillRect(M, H - 42, W - M * 2, 0.8)
+    line(ctx, `${c.name}    ${c.phone}    ${c.website}    RERA ORN ${SWK_RERA_ORN}`, M, H - 24, W - M * 2 - 40, 9, s => sans(s, 500), MUTED)
+    ctx.textAlign = 'right'; line(ctx, String(pageNo + 1), W - M, H - 24, 30, 9, s => sans(s, 600), MUTED); ctx.textAlign = 'left'
+  }
+  const heading = async (ctx: SKRSContext2D, text: string) => {
+    line(ctx, text, M, 74, W - M * 2 - 170, 26, serif, INK)
+    await logo(ctx, 'colour', W - M - 118, 34, 118)
+  }
+  const imgs: { img: Image; title?: string }[] = []
+  for (const p of o.photos) { const img = await loadImage(p.buf).catch(() => null); if (img) imgs.push({ img, title: p.title }) }
+  const hero = imgs[0]?.img ?? await brandImage('brand/hq/dubai-skyline-twilight.webp')
+
+  await page(async ctx => {
+    const px = 372
+    if (hero) cover(ctx, hero, px, 0, W - px, H)
+    if (o.photoNote) {
+      ctx.font = sans(9, 500)
+      const w = ctx.measureText(o.photoNote).width + 20
+      box(ctx, W - w, H - 22, w, 22, [8, 0, 0, 0], 'rgba(255,255,255,0.86)'); ctx.fillStyle = INK; ctx.fillText(o.photoNote, W - w + 10, H - 8)
+    }
+    await logo(ctx, 'colour', M, 44, 178)
+    ctx.font = sans(11, 650)
+    const lw = ctx.measureText(o.kind).width + 24
+    box(ctx, M, 196, lw, 24, 12, SKY); ctx.fillStyle = INK; ctx.fillText(o.kind, M + 12, 212)
+    let size = 34
+    ctx.font = serif(size)
+    while (size > 22 && wrap(ctx, o.title, px - M - 32, 9).length > 3) ctx.font = serif(size -= 1)
+    let y = 262
+    ctx.fillStyle = INK
+    for (const t of wrap(ctx, o.title, px - M - 32, 3)) { ctx.fillText(t, M, y); y += size * 1.16 }
+    line(ctx, o.place, M, y + 2, px - M - 32, 13, s => sans(s, 500), MUTED)
+    y = Math.max(y + 34, 384)
+    for (const [k, v] of o.lead.slice(0, 3)) {
+      ctx.fillStyle = LINE; ctx.fillRect(M, y, px - M - 32, 0.8)
+      line(ctx, k, M, y + 21, 170, 10, s => sans(s, 500), MUTED)
+      ctx.textAlign = 'right'; line(ctx, v, px - 32, y + 22, 150, 13, s => sans(s, 700), INK); ctx.textAlign = 'left'
+      y += 34
+    }
+    box(ctx, 0, H - 56, px, 56, 0, SKY)
+    line(ctx, c.phone, M, H - 30, px - M - 32, 13, s => sans(s, 700), INK)
+    line(ctx, `${c.website}    RERA ORN ${SWK_RERA_ORN}`, M, H - 14, px - M - 32, 9, s => sans(s, 500), INK)
+  })
+
+  await page(async ctx => {
+    await heading(ctx, 'The project')
+    const lx = M, lw = 344, rx = 440, rw = W - M - rx
+    let y = 116
+    const gap = o.facts.length > 8 ? 14 : 22
+    for (const [k, v] of o.facts.slice(0, 10)) {
+      ctx.font = sans(11, 650)
+      const lines = wrap(ctx, v, lw - 146, 2)
+      line(ctx, k, lx, y, 138, 10.5, s => sans(s, 500), MUTED)
+      ctx.font = sans(11, 650); ctx.fillStyle = INK
+      lines.forEach((t, i) => ctx.fillText(t, lx + 146, y + i * 15))
+      y += 16 + (lines.length - 1) * 15
+      ctx.fillStyle = LINE; ctx.fillRect(lx, y - 12 + gap / 2, lw, 0.8)
+      y += gap
+    }
+    let ry = 116
+    const sub = (t: string) => { line(ctx, t, rx, ry, rw, 13, s => sans(s, 700), DEEP); ry += 22 }
+    if (o.table?.rows.length) {
+      sub(o.table.title)
+      const n = o.table.head.length, first = rw * 0.33, col = (rw - first) / (n - 1)
+      const row = (cells: string[], font: string, color: string) => cells.forEach((t, i) => {
+        ctx.font = font; ctx.fillStyle = color
+        ctx.textAlign = i ? 'right' : 'left'; ctx.fillText(t, i ? rx + first + col * i : rx, ry); ctx.textAlign = 'left'
+      })
+      row(o.table.head, sans(9, 500), MUTED); ry += 10
+      for (const r of o.table.rows.slice(0, 8)) {
+        ctx.fillStyle = LINE; ctx.fillRect(rx, ry - 2, rw, 0.8); ry += 15
+        row(r, sans(10.5, 600), INK); ry += 10
+      }
+      if (o.table.note) {
+        ry += 8; ctx.font = sans(9, 500); ctx.fillStyle = MUTED
+        for (const t of wrap(ctx, o.table.note, rw, 4)) { ctx.fillText(t, rx, ry); ry += 13 }
+      }
+      ry += 22
+    }
+    if (o.text) {
+      sub('About')
+      ctx.font = sans(10.5, 500); ctx.fillStyle = INK
+      for (const t of wrap(ctx, o.text, rw, Math.max(3, Math.floor((H - 90 - ry) / 16)))) { ctx.fillText(t, rx, ry); ry += 16 }
+      ry += 18
+    }
+    if (o.points?.length) {
+      if (ry < H - 130) {
+        sub('Good to know')
+        for (const p of o.points) {
+          ctx.font = sans(10.5, 500)
+          const lines = wrap(ctx, p, rw - 14, 2)
+          if (ry + lines.length * 15 > H - 56) break
+          ctx.fillStyle = SKY; ctx.beginPath(); ctx.arc(rx + 3, ry - 4, 3, 0, Math.PI * 2); ctx.fill()
+          ctx.fillStyle = INK
+          for (const t of lines) { ctx.fillText(t, rx + 14, ry); ry += 15 }
+          ry += 4
+        }
+      }
+    }
+    foot(ctx)
+  })
+
+  for (const g of imgs.slice(1)) {
+    await page(async ctx => {
+      const maxW = W - M * 2, maxH = H - 158, s = Math.min(maxW / g.img.width, maxH / g.img.height), w = g.img.width * s, h = g.img.height * s
+      await heading(ctx, g.title || 'Pictures')
+      ctx.drawImage(g.img, (W - w) / 2, 100 + (maxH - h) / 2, w, h)
+      foot(ctx)
+    })
+  }
+
+  await page(async ctx => {
+    ctx.save(); await pattern(ctx, 'white', 380, -120, 860, 0.1); ctx.restore()
+    await logo(ctx, 'colour', M, 60, 230)
+    line(ctx, 'Talk to us about this project', M, 256, 560, 30, serif, INK)
+    line(ctx, "We confirm today's price, the payment plan and the available units with the developer.", M, 284, 620, 13, s => sans(s, 500), INK)
+    box(ctx, M, 316, W - M * 2, 132, 16, '#FFFFFF')
+    let y = 346
+    for (const [k, v] of [['Phone', c.phone], ['Email', c.email], ['Website', c.website], ['Office', c.address]]) {
+      line(ctx, k, M + 24, y, 80, 11, s => sans(s, 500), MUTED); line(ctx, v, M + 110, y, W - M * 2 - 140, 12, s => sans(s, 650), INK); y += 26
+    }
+    ctx.font = sans(8.5, 500); ctx.fillStyle = INK
+    y = 474
+    for (const src of [...(o.sources ?? []), 'This pack is information, not an offer or a valuation. Prices, plans and dates can change until you sign with the developer.', licence]) {
+      for (const t of wrap(ctx, src, W - M * 2, 2)) { ctx.fillText(t, M, y); y += 13 }
+      y += 3
+    }
+  }, SKY)
+  return pdf.close()
 }
 
 /** A small white tab with the logo and licence number on a picture that has no branding yet. */

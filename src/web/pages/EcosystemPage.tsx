@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowDown, ArrowUp, Box, CheckCircle2, Clapperboard, Copy, Download, Eye, FileText, Film, FolderPlus,
   ImageIcon, KeyRound, Layers, Link2, Loader2, Mic, Music, Pencil, Plus, Rocket, RotateCcw, Save,
@@ -16,6 +16,7 @@ import { del, get, patch, post, put, upload } from '../lib/api'
 import { useToast } from '../lib/toast'
 import { Card, EmptyState, ModuleHeader, Pill } from '../swk/ui'
 import { CinemaTrailerStudio, type EcoAsset, type EcoScene, type EcoScript } from '../components/ecosystem/CinemaTrailerStudio'
+import { TrendingProjects } from '../components/ecosystem/TrendingProjects'
 import { Model3DStudio } from '../components/ecosystem/Model3DStudio'
 import { WebsiteDirectPublishButton } from '../components/WebsiteDirectPublishButton'
 
@@ -51,6 +52,8 @@ export function EcosystemList() {
   const [search, setSearch] = useState('')
   const [kindFilter, setKindFilter] = useState('All')
   const [showProviders, setShowProviders] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const trending = params.get('tab') === 'trending'
   const qc = useQueryClient()
 
   const items = useMemo(() => {
@@ -75,6 +78,16 @@ export function EcosystemList() {
         ) : undefined}
       />
 
+      <nav aria-label="Presentations" className="flex flex-wrap gap-2">
+        {([['All presentations', false], ['Trending off-plan', true]] as const).map(([name, on]) => (
+          <button key={name} aria-current={trending === on ? 'page' : undefined} onClick={() => setParams(on ? { tab: 'trending' } : {}, { replace: true })}
+            className={`rounded-lg px-4 py-2 text-sm font-medium ${trending === on ? 'bg-[#2f5f8f] text-white' : 'border border-black/15 hover:bg-black/5'}`}>
+            {name}
+          </button>
+        ))}
+      </nav>
+
+      {trending ? <TrendingProjects /> : <>
       {data && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#108cce]/30 bg-[#2f5f8f] px-4 py-3 text-sm text-[#e9f6fe]">
           <div className="flex items-center gap-2.5">
@@ -139,6 +152,7 @@ export function EcosystemList() {
           ))}
         </div>
       )}
+      </>}
 
       {showProviders && data && (
         <ProvidersModal
