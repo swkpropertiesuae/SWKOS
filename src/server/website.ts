@@ -198,6 +198,9 @@ export function toWebsiteTeamJson(profiles: readonly SwkTeamProfile[]) {
 /** The website makes an agent's page address from the name, without what stands in brackets. */
 const agentPage = (p: SwkTeamProfile) => slugify(p.name.replace(/\(.*?\)/g, ''))
 
+/** The website's own build stops when the Owner's name is in its files (its scripts/zero-shabib-guard.mjs), so nothing with the name is sent there. */
+const namesOwner = (v: unknown) => /\b(shabib|siraj)\b/i.test(JSON.stringify(v) ?? '')
+
 const ddmmyyyy = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/')
 
 /** Why a published listing cannot be shown on the website; mustLeave: it also has to come off when it is there now. */
@@ -212,6 +215,7 @@ function blockedReason(l: Record<string, any>, today: string, noBedrooms: boolea
   if (!l.images.some((u: string) => !STOCK_PHOTO.test(u))) return { reason: 'add a photo of the property', mustLeave: false }
   if (!(l.priceAed > 0)) return { reason: 'add the price', mustLeave: false }
   if (noBedrooms) return { reason: 'add the number of bedrooms (0 for a studio)', mustLeave: false }
+  if (namesOwner(l)) return { reason: 'take the name of the Owner out of the text, the website does not accept it', mustLeave: true }
   return null
 }
 
@@ -685,6 +689,7 @@ async function pushWebsite(by: { name?: string | null; email?: string | null } |
     promotions = [...hot, ...(await fetchRawWebsiteJson<Record<string, any>[]>(cfg.repo, parent.sha, 'src/data/promotions.json')).filter(p => !String(p.id).startsWith('hot-'))]
   }
   content['promotions.json'] = promotions
+  if (namesOwner(content)) throw new HttpError(400, 'Take the name of the Owner out of the promotions and the site updates: the website does not accept it.')
 
   const result = { scope, listings: listings.length, sent: ready.map(i => i.out.slug), skipped, promotions: promotions.length, team, fingerprint: plan.fingerprint, by: by?.name ?? null }
   const tree = await gh(`/repos/${cfg.repo}/git/trees`, {
