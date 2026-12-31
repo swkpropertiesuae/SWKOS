@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, Info, Layers, Maximize2, MessageCircle, Sparkles, ZoomIn, ZoomOut } from 'lucide-react'
 import type { PromoShowcasePayload, ShowcaseUnit, ShowcaseUnitCategory } from '@shared/offplan-showcase'
 import { ShowcaseDialog } from './ShowcaseDialog'
@@ -59,6 +59,14 @@ export function UnitFinderCard({ data, onSelectUnitForCalc, onEnquireUnit }: Uni
   const [lightboxUnit, setLightboxUnit] = useState<ShowcaseUnit | null>(null)
   const [lightboxPlanIdx, setLightboxPlanIdx] = useState(0)
   const [zoomed, setZoomed] = useState(false)
+
+  useEffect(() => {
+    setCat('all')
+    setViewFilter('all')
+    setBudgetCap(maxP)
+    setExpandedScheduleId(null)
+    setLightboxUnit(null)
+  }, [data.slug, maxP])
 
   const effectiveCap = budgetCap > 0 && budgetCap >= minP ? budgetCap : maxP
 
@@ -142,11 +150,10 @@ export function UnitFinderCard({ data, onSelectUnitForCalc, onEnquireUnit }: Uni
 
         {/* Bedroom / Category segmented filter */}
         {categories.length > 1 ? (
-          <div className="swk-sc-scroll-x pb-0.5" role="tablist" aria-label="Filter by unit type">
+          <div className="swk-sc-scroll-x pb-0.5" role="group" aria-label="Filter by unit type">
             <button
               type="button"
-              role="tab"
-              aria-selected={cat === 'all'}
+              aria-pressed={cat === 'all'}
               onClick={() => setCat('all')}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                 cat === 'all'
@@ -160,8 +167,7 @@ export function UnitFinderCard({ data, onSelectUnitForCalc, onEnquireUnit }: Uni
               <button
                 key={c}
                 type="button"
-                role="tab"
-                aria-selected={cat === c}
+                aria-pressed={cat === c}
                 onClick={() => setCat(c)}
                 className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   cat === c
@@ -305,7 +311,9 @@ export function UnitFinderCard({ data, onSelectUnitForCalc, onEnquireUnit }: Uni
                     <div className="flex items-center justify-between rounded-xl bg-[#0E1925] text-white px-3 py-2 text-xs">
                       <span className="inline-flex items-center gap-1.5 font-medium text-[#B5A180]">
                         <Sparkles className="w-3.5 h-3.5" />
-                        40% Off Full-Cash Entry
+                        {u.priceAed && u.priceAed > u.cashPriceAed
+                          ? `${Math.round(((u.priceAed - u.cashPriceAed) / u.priceAed) * 100)}% Off Full-Cash Entry`
+                          : 'Full-Cash Entry Price'}
                       </span>
                       <span className="swk-sc-mono font-bold text-[#60C6F4]">{fmtAed(u.cashPriceAed)}</span>
                     </div>
@@ -382,6 +390,7 @@ export function UnitFinderCard({ data, onSelectUnitForCalc, onEnquireUnit }: Uni
                     <div className="pt-1 border-t border-[#0C2645]/8">
                       <button
                         type="button"
+                        aria-expanded={isOpenSched}
                         onClick={() => setExpandedScheduleId(isOpenSched ? null : u.id)}
                         className="w-full flex items-center justify-between text-xs font-semibold text-[#1273C5] py-1 cursor-pointer"
                       >

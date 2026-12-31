@@ -200,6 +200,59 @@ try {
   const ogOs = buildPromoOgMeta(osSlug, 'https://os.swk.properties')
   assert.ok(ogOs && ogOs.title.includes('SWK Custom Waterfront'))
 
+  // 9. Security regression: Path traversal in brochure_url must NOT escape /media/launches/
+  q.run(`UPDATE properties SET brochure_url = '/media/launches/../../brand/swk-logo-gold.png' WHERE id = ?`, customProp.id)
+  const travRes = await app.inject({ method: 'GET', url: `/api/public/promo/${osSlug}/brochure.pdf` })
+  assert.equal(travRes.statusCode, 200)
+  assert.equal(travRes.rawPayload.slice(0, 5).toString('utf8'), '%PDF-', 'Traversal brochure_url must fall back to generated PDF, never return PNG bytes')
+
+  // 10. Security regression: ?by= query param must NEVER inject arbitrary phone/email/800 lines
+  const injectRes = await app.inject({
+    method: 'GET',
+    url: `/api/public/promo/kyomi-by-anax?by=${encodeURIComponent('Fake Agent +971 50 999 8888 scam@evil.com')}`,
+  })
+  assert.equal(injectRes.statusCode, 200)
+  const injectJson = injectRes.json()
+  assert.ok(!JSON.stringify(injectJson).includes('999 8888') && !JSON.stringify(injectJson).includes('scam@evil.com'), 'Injected contact in ?by= must be rejected')
+  const tollRes = await app.inject({
+    method: 'GET',
+    url: `/api/public/promo/kyomi-by-anax?by=${encodeURIComponent('Call 800 ANAX')}`,
+  })
+  assert.equal(tollRes.statusCode, 200)
+  assert.ok(!tollRes.json().promoter.name.includes('800'), '800 toll-free injection in ?by= must be rejected')
+
+  // 11. Security regression: Arts District must never leak /api/files/* even if staff uploads a raw file onto brochure_url
+  q.run(`UPDATE properties SET brochure_url = '/api/files/999/download' WHERE lower(title) = 'the arts district by binghatti'`)
+  const artsGuard = await app.inject({ method: 'GET', url: '/api/public/promo/the-arts-district-by-binghatti' })
+  assert.equal(artsGuard.statusCode, 200)
+  assert.ok(!String(artsGuard.json().project.brochureUrl).includes('/api/files/'), 'Arts District brochureUrl must never leak /api/files/*')
+
+  // 12. Correctness: KYOMI exposes 3D satellite tour & hybrid trending project discloses DLD Registered Median
+  assert.ok(kyomi.project.tourUrl && kyomi.project.tourUrl.includes('google.com/maps'), 'KYOMI must expose 3D satellite tour URL')
+  const hybridRes = await app.inject({ method: 'GET', url: '/api/public/promo/damac-lagoons-valencia' })
+  if (hybridRes.statusCode === 200) {
+    const h = hybridRes.json()
+    assert.ok(h.showcase.whatsappMessage.includes('DLD median guide'), 'Hybrid trending project must disclose DLD median guide in WhatsApp broadcast')
+  }
+
+  // 13. Security regression: Deactivated staff signed ref must NOT receive lead attribution
+  const inactiveRes = q.run(
+    `INSERT INTO users (name, email, active, created_at, updated_at) VALUES ('Departed Broker', 'departed@swk.test', 0, datetime('now'), datetime('now'))`,
+  )
+  const inactiveId = Number(inactiveRes.lastInsertRowid)
+  const { signShowcaseRef } = await import('../src/server/lib/showcase-ref')
+  const inactiveRef = signShowcaseRef(inactiveId)
+  const enqInactive = await app.inject({
+    method: 'POST',
+    url: '/api/public/promo/kyomi-by-anax/enquiry',
+    payload: { name: 'Inactive Ref Buyer', phone: '+971507776655', ref: inactiveRef },
+  })
+  assert.equal(enqInactive.statusCode, 200)
+  const inactLeadId = enqInactive.json().lead_id
+  assert.ok(inactLeadId)
+  const inactRow = q.get<any>(`SELECT promoter_id FROM leads WHERE id = ?`, inactLeadId)
+  assert.equal(inactRow.promoter_id, null, 'Deactivated staff ref must not receive attribution')
+
   console.log('offplan-showcase API integration tests: ALL PASSED')
 } finally {
   await app.close()

@@ -493,12 +493,13 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
   const [editedBroadcast, setEditedBroadcast] = useState<string | null>(null)
   useEffect(() => { setEditedBroadcast(null); setShowBroadcast(false) }, [p.swkId])
 
+  const promoReady = Boolean(signedQ.data && !signedQ.isLoading && !signedQ.isError)
   const promoSlug = signedQ.data?.slug || p.project.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   const promoPath = signedQ.data?.path || `/p/os-${p.swkId}`
   const promoFullUrl = signedQ.data?.url || (typeof window !== 'undefined' ? `${window.location.origin}${promoPath}` : `https://os.swk.properties${promoPath}`)
   const wa = editedBroadcast ?? (signedQ.data?.whatsappMessage || [
     `✨ *${p.project.toUpperCase()}* ✨`, `${p.community}, ${p.emirate}`, '',
-    `🏢 ${p.types.join(' | ')}`, `💰 From ${aed(p.from)}`, `📆 ${planLabel(p.plan)} Payment Plan | Handover ${p.handoverQ}`, '',
+    `🏢 ${p.types.join(' | ')}`, p.from > 0 ? `💰 From ${aed(p.from)}` : `💰 Prices on request`, `📆 ${planLabel(p.plan)} Payment Plan | Handover ${p.handoverQ}`, '',
     `👉 Explore full listing, unit finder, floor plans, photos, films & payment plan here:`, `🔗 ${promoFullUrl}`, '',
     `📲 For inquiries, contact:`, `SWK PROPERTIES`, `📞 ${contact.phone}`, `✉️ ${contact.email}`,
   ].join('\n'))
@@ -514,13 +515,19 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
             <p className="m-0 text-[12px] text-white/75 mt-0.5">Interactive unit finder, floor plans, narrated film, SWK brochure PDF, PPTX deck, payment calculator &amp; signed advisor attribution.</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <a className="swk-btn swk-btn-primary !h-10 no-underline" style={{ background: '#1273C5', color: '#fff', border: 'none' }} href={promoPath} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} /> Open Premium Showcase</a>
-          <button type="button" className="swk-btn !h-10" style={{ background: '#B5A180', color: '#0E1925', border: 'none', fontWeight: 700 }} onClick={async () => { if (await copyText(wa)) onToast('WhatsApp broadcast copied with your signed showcase link') }}><Copy size={15} /> Copy WhatsApp Broadcast</button>
-          <a className="swk-btn !h-10 no-underline" style={{ background: '#059669', color: '#fff', border: 'none' }} href={promoterWaHref} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} /> Send on WhatsApp</a>
-          <button type="button" className="swk-btn !h-10" style={{ background: 'rgba(255,255,255,.1)', color: '#fff', border: '1px solid rgba(255,255,255,.2)' }} onClick={async () => { if (await copyText(promoFullUrl)) onToast('Signed showcase link copied') }}><Copy size={14} /> Copy Link</button>
-          <button type="button" className="swk-btn !h-10" style={{ background: 'rgba(255,255,255,.08)', color: '#60C6F4', border: '1px solid rgba(96,198,244,.3)' }} onClick={() => setShowBroadcast(s => !s)}>{showBroadcast ? 'Hide Broadcast' : 'Preview / Edit Broadcast'}</button>
-        </div>
+        {signedQ.isError ? (
+          <div className="rounded-xl px-3 py-2 text-[12px] text-amber-200 bg-amber-500/15 border border-amber-400/30">
+            Premium showcase link is unavailable for inactive or non-off-plan records. Use the classic page link below if published.
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <a className={`swk-btn swk-btn-primary !h-10 no-underline ${!promoReady ? 'opacity-60 pointer-events-none' : ''}`} style={{ background: '#1273C5', color: '#fff', border: 'none' }} href={promoPath} target="_blank" rel="noopener noreferrer" aria-disabled={!promoReady}><ExternalLink size={15} /> {signedQ.isLoading ? 'Signing Link…' : 'Open Premium Showcase'}</a>
+            <button type="button" disabled={!promoReady} className="swk-btn !h-10 disabled:opacity-60" style={{ background: '#B5A180', color: '#0E1925', border: 'none', fontWeight: 700 }} onClick={async () => { if (await copyText(wa)) onToast('WhatsApp broadcast copied with your signed showcase link') }}><Copy size={15} /> Copy WhatsApp Broadcast</button>
+            <a className={`swk-btn !h-10 no-underline ${!promoReady ? 'opacity-60 pointer-events-none' : ''}`} style={{ background: '#059669', color: '#fff', border: 'none' }} href={promoterWaHref} target="_blank" rel="noopener noreferrer" aria-disabled={!promoReady}><MessageCircle size={15} /> Send on WhatsApp</a>
+            <button type="button" disabled={!promoReady} className="swk-btn !h-10 disabled:opacity-60" style={{ background: 'rgba(255,255,255,.1)', color: '#fff', border: '1px solid rgba(255,255,255,.2)' }} onClick={async () => { if (await copyText(promoFullUrl)) onToast('Signed showcase link copied') }}><Copy size={14} /> Copy Link</button>
+            <button type="button" disabled={!promoReady} className="swk-btn !h-10 disabled:opacity-60" style={{ background: 'rgba(255,255,255,.08)', color: '#60C6F4', border: '1px solid rgba(96,198,244,.3)' }} onClick={() => setShowBroadcast(s => !s)}>{showBroadcast ? 'Hide Broadcast' : 'Preview / Edit Broadcast'}</button>
+          </div>
+        )}
         {showBroadcast && (
           <div className="flex flex-col gap-1.5">
             <label className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: '#B5A180' }}>Dedicated WhatsApp Broadcast Message</label>

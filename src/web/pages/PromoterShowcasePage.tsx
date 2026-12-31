@@ -53,6 +53,14 @@ export function PromoterShowcasePage() {
   const [selectedUnitLabel, setSelectedUnitLabel] = useState<string>('')
   const [shareOpen, setShareOpen] = useState(false)
 
+  // Reset selection & favorites when navigating between projects
+  useEffect(() => {
+    setFavorites([])
+    setSelectedUnitLabel('')
+    setSelectedUnitId('')
+    setSelectedPriceAed(0)
+  }, [slug])
+
   // Initialize calculator defaults when payload arrives
   useEffect(() => {
     if (!data) return
@@ -68,7 +76,9 @@ export function PromoterShowcasePage() {
 
   const jumpTo = (id: string) => {
     const el = document.getElementById(id)
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (!el) return
+    const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
   }
 
   const toggleFavorite = (item: string) => {
@@ -92,7 +102,7 @@ export function PromoterShowcasePage() {
       <div className="min-h-dvh bg-[#0E1925] text-white flex flex-col items-center justify-center p-6 text-center gap-5">
         <img src={BRAND.logoWhite} alt="SWK Properties" className="h-11 w-auto object-contain" />
         <div className="w-40 h-0.5 rounded-full bg-white/10 overflow-hidden">
-          <div className="h-full w-1/2 bg-gradient-to-r from-[#1273C5] to-[#B5A180] animate-pulse" />
+          <div className="h-full w-1/2 bg-gradient-to-r from-[#1273C5] to-[#B5A180] motion-safe:animate-pulse" />
         </div>
         <p className="swk-sc-mono text-[11px] uppercase tracking-[0.2em] text-[#B5A180]">
           Preparing Private Client Deal Room…

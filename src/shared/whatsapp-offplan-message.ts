@@ -22,6 +22,7 @@ export interface WhatsAppBroadcastInput {
   typePrices?: WhatsAppTypePrice[]
   fromPriceAed?: number | null
   pricingSource?: PricingSource
+  hasDldMedianPrices?: boolean
   paymentPlanLabel?: string | null
   bookingPct?: number | null
   handover?: string | null
@@ -104,7 +105,8 @@ export function buildOffPlanWhatsAppMessage(
     t => t.label && typeof t.priceAed === 'number' && Number.isFinite(t.priceAed) && t.priceAed > 0,
   )
 
-  const medianSuffix = input.pricingSource === 'dld_median' ? ' (DLD median guide)' : ''
+  const showMedianDisclosure = input.pricingSource === 'dld_median' || Boolean(input.hasDldMedianPrices)
+  const medianSuffix = showMedianDisclosure ? " (DLD median guide) — confirm today's developer price" : ''
   let priceLine = ''
   if (pricedTypes.length > 0) {
     priceLine =

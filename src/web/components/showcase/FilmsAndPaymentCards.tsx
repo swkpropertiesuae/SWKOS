@@ -73,6 +73,7 @@ export function FilmsCard({ data }: { data: PromoShowcasePayload }) {
               controls
               playsInline
               muted={muted}
+              onVolumeChange={e => setMuted(e.currentTarget.muted)}
               preload="metadata"
               className="w-full h-full object-cover"
             />
@@ -121,6 +122,8 @@ export function FilmsCard({ data }: { data: PromoShowcasePayload }) {
             <a
               href={activeUrl}
               download
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-[#60C6F4] hover:text-white font-semibold"
             >
               <Download className="w-3.5 h-3.5" /> Save MP4
@@ -299,13 +302,28 @@ export function PaymentCalculatorCard({
           ))}
           <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-white/[0.06]">
             <div>
-              <span className="text-xs font-medium text-[#B5A180]">+ {paymentSchedule.dldFeePct || 4}% DLD Registration</span>
-              <span className="block text-[10px] text-white/55">Paid to Dubai Land Department</span>
+              <span className="text-xs font-medium text-[#B5A180]">
+                + {paymentSchedule.dldFeePct || 4}%{' '}
+                {/abu\s*dhabi/i.test(data.project.emirate)
+                  ? 'ADM Registration'
+                  : /dubai/i.test(data.project.emirate)
+                    ? 'DLD Registration'
+                    : `${data.project.emirate} Land Dept Fee`}
+              </span>
+              <span className="block text-[10px] text-white/55">
+                {/abu\s*dhabi/i.test(data.project.emirate)
+                  ? 'Paid to Abu Dhabi Municipality (ADM)'
+                  : /dubai/i.test(data.project.emirate)
+                    ? 'Paid to Dubai Land Department'
+                    : `Paid to ${data.project.emirate} Land Department`}
+              </span>
             </div>
             <span className="swk-sc-mono text-xs font-bold text-[#B5A180]">{fmtAed(dldFee)}</span>
           </div>
           <div className="flex items-center justify-between gap-3 px-3.5 py-3 bg-[#1273C5]/22">
-            <span className="text-xs font-bold text-white">Total Purchase + DLD</span>
+            <span className="text-xs font-bold text-white">
+              Total Purchase + {/abu\s*dhabi/i.test(data.project.emirate) ? 'ADM' : /dubai/i.test(data.project.emirate) ? 'DLD' : 'Reg. Fee'}
+            </span>
             <span className="swk-sc-mono text-sm font-bold text-[#60C6F4]">{fmtAed(effectivePrice + dldFee)}</span>
           </div>
         </div>
@@ -320,6 +338,7 @@ export function PaymentCalculatorCard({
 
 export function DownloadsVaultCard({ data }: { data: PromoShowcasePayload }) {
   const { downloads } = data.showcase
+  const regShort = /abu\s*dhabi/i.test(data.project.emirate) ? '2% ADM' : /dubai/i.test(data.project.emirate) ? '4% DLD' : 'Registration'
   const items = [
     {
       label: 'SWK Executive Brochure',
@@ -330,7 +349,7 @@ export function DownloadsVaultCard({ data }: { data: PromoShowcasePayload }) {
     },
     {
       label: 'Payment Plan Schedule',
-      sub: 'Milestone Breakdown & 4% DLD Summary',
+      sub: `Milestone Breakdown & ${regShort} Summary`,
       href: downloads.paymentPlanPdf,
       badge: 'PDF',
       icon: FileSpreadsheet,

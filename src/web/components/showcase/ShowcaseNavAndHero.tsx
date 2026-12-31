@@ -26,7 +26,8 @@ export function ShowcaseNav({ data, onOpenShare, onJumpTo }: Omit<ShowcaseNavAnd
           href="#top"
           onClick={e => {
             e.preventDefault()
-            window.scrollTo({ top: 0, behavior: 'smooth' })
+            const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
           }}
           className="shrink-0 flex items-center pr-2 border-r border-white/15"
           aria-label="SWK Properties"

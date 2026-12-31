@@ -112,7 +112,7 @@ function buildProfile(s: PartnerCompactSeed): FlagshipShowcaseProfile {
     })),
     amenityGroups: s.amenities.map((g, i) => ({ ...g, image: photos[Math.min(i, photos.length - 1)]?.url || null })),
     milestones: s.milestones,
-    dldFeePct: 4,
+    dldFeePct: /abu\s*dhabi/i.test(s.emirate || 'Dubai') ? 2 : 4,
     mapCoords: s.mapCoords,
     locationSummary: `${s.community}, ${s.emirate || 'Dubai'} — curated off-plan allocation verified by SWK Properties LLC (RERA ORN 51517).`,
     locationHighlights: s.highlights.slice(0, 4),

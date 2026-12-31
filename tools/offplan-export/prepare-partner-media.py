@@ -14,12 +14,12 @@ for flagship partner launches backed by official Drive brochures/renders and liv
   - nine-collective-by-wasl (Wasl Properties, Wasl 1 — live Dec 2026 Excel inventory)
   - cedarwood-estates-south-by-wasl (Wasl Properties, Jumeirah Golf Estates — live Dec 2026 Excel inventory)
 """
-import json, os, shutil
+import json, os, shutil, sys
 import pymupdf
 from PIL import Image, ImageDraw, ImageFont
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SCRATCH = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/1df6c9f3-8406-428d-800f-ef403030fb24/scratch/devkits"
+SCRATCH = os.environ.get("SWK_DEVKITS_DIR") or (sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO_ROOT, "exports", "_devkits"))
 SPECS_DIR = os.path.join(REPO_ROOT, "tools/offplan-export/specs")
 os.makedirs(SPECS_DIR, exist_ok=True)
 

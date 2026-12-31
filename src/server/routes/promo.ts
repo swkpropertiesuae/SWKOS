@@ -63,13 +63,29 @@ const LAUNCH_BY_SLUG = new Map<string, LaunchPage>(LAUNCH_PAGES.map(l => [l.slug
 
 const ACTIVE_PROP_FILTER = `deleted_at IS NULL AND COALESCE(active, 1) = 1 AND COALESCE(status, 'Available') NOT IN ('Sold', 'Rented', 'Withdrawn', 'Archived', 'Cancelled')`
 
-function findPublicAssetPath(relUrl: string | null | undefined): string | null {
-  if (!relUrl || !relUrl.startsWith('/media/')) return null
+function findPublicAssetPath(
+  relUrl: string | null | undefined,
+  opts?: { launchesOnly?: boolean; ext?: '.pdf' | '.pptx' },
+): string | null {
+  if (!relUrl || typeof relUrl !== 'string') return null
+  if (relUrl.includes('..') || relUrl.includes('\\') || relUrl.includes('\0') || /[?#]/.test(relUrl)) return null
+  const requiredPrefix = opts?.launchesOnly ? '/media/launches/' : '/media/'
+  if (!relUrl.startsWith(requiredPrefix)) return null
+  if (opts?.ext && !relUrl.toLowerCase().endsWith(opts.ext)) return null
+
   const clean = relUrl.replace(/^\/+/, '')
   for (const base of [path.resolve('dist/web'), path.resolve('public')]) {
+    const allowedRoot = path.resolve(base, opts?.launchesOnly ? path.join('media', 'launches') : 'media')
+    if (!fs.existsSync(allowedRoot)) continue
     const abs = path.resolve(base, clean)
-    if (abs.startsWith(base + path.sep) && fs.existsSync(abs) && fs.statSync(abs).isFile()) {
-      return abs
+    if (!abs.startsWith(allowedRoot + path.sep)) continue
+    if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) continue
+    try {
+      const realRoot = fs.realpathSync(allowedRoot)
+      const realAbs = fs.realpathSync(abs)
+      if (realAbs.startsWith(realRoot + path.sep)) return realAbs
+    } catch {
+      continue
     }
   }
   return null
@@ -77,6 +93,50 @@ function findPublicAssetPath(relUrl: string | null | undefined): string | null {
 
 function publicAssetIfExists(relUrl: string): string | null {
   return findPublicAssetPath(relUrl) ? relUrl : null
+}
+
+/** Whitelist human advisor names for public `?by=` personalization so phones/emails/800-lines can never be injected. */
+function sanitizeAdvisorName(raw: unknown): string | null {
+  const s = String(raw ?? '')
+    .replace(/[\r\n\t<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!s || s.length < 2 || s.length > 60) return null
+  if (/\d|@|:\/\/|\+/.test(s)) return null
+  if (!/^[\p{L}][\p{L}\s.'-]{1,59}$/u.test(s)) return null
+  return s
+}
+
+function resolveActiveStaffNameByRef(refParam: unknown): string | null {
+  if (!refParam) return null
+  const uid = verifyShowcaseRef(refParam)
+  if (!uid) return null
+  const name = q.val<string>(
+    `SELECT name FROM users WHERE id = ? AND deleted_at IS NULL AND COALESCE(active, 1) = 1 AND party_id IS NULL`,
+    uid,
+  )
+  return sanitizeAdvisorName(name)
+}
+
+function registrationFeeForEmirate(emirate: string): { pct: number; note: string } {
+  const em = String(emirate || 'Dubai').trim()
+  if (/abu\s*dhabi/i.test(em)) {
+    return { pct: 2, note: '2% Abu Dhabi Municipality (ADM) registration fee applies.' }
+  }
+  if (/dubai/i.test(em)) {
+    return { pct: 4, note: '4% DLD Oqood registration fee applies per Dubai Land Department regulations.' }
+  }
+  return { pct: 4, note: `Applicable ${em} Land Department registration fee applies (confirm exact tier on SPA).` }
+}
+
+function isVerifiedSwkLaunchAssetUrl(raw: unknown, ext: '.pdf' | '.pptx'): boolean {
+  if (typeof raw !== 'string') return false
+  try {
+    const u = new URL(raw)
+    return u.protocol === 'https:' && u.hostname === 'projects.swk.properties' && u.pathname.toLowerCase().endsWith(ext)
+  } catch {
+    return false
+  }
 }
 
 function trustedPublicOrigin(fallbackOrigin?: string): string {
@@ -109,7 +169,10 @@ export function resolvePromoProjectBySlug(rawSlug: string): ResolvedPromoProject
   // 1. Direct `os-<id>` lookup for any active off-plan property in SWK OS
   const osMatch = /^os-(\d{1,9})$/.exec(slug)
   if (osMatch) {
-    prop = q.get<any>(`SELECT * FROM properties WHERE id = ? AND is_off_plan = 1 AND ${ACTIVE_PROP_FILTER} LIMIT 1`, Number(osMatch[1]))
+    prop = q.get<any>(
+      `SELECT * FROM properties WHERE id = ? AND (is_off_plan = 1 OR lower(COALESCE(status, '')) = 'off-plan') AND ${ACTIVE_PROP_FILTER} LIMIT 1`,
+      Number(osMatch[1]),
+    )
   }
 
   let profile = findShowcaseProfile(slug)
@@ -261,7 +324,7 @@ function buildShowcasePayload(
   const { prop, spec, profile, trending, launchPage, slug } = hit
   const isArts = slug === 'the-arts-district-by-binghatti'
 
-  const cleanBy = String(byParam || '').replace(/[\r\n\t<>]/g, '').trim().slice(0, 80)
+  const cleanBy = resolveActiveStaffNameByRef(refParam) || sanitizeAdvisorName(byParam)
   const effectiveContact = cleanBy ? clientContact(cleanBy) : hit.contact
 
   const devName =
@@ -281,11 +344,12 @@ function buildShowcasePayload(
 
   const emirate = profile?.emirate || prop.emirate || 'Dubai'
 
-  // Safe photos: rewrite any `/api/files/*` to public `/api/public/promo/:slug/photo/:n`
+  // Safe photos: rewrite any `/api/files/*` to public `/api/public/promo/:slug/photo/:n` (sliced to 12 matching publicPhotos)
   const rawMedia = normalizeMediaList(prop.media)
   const rawPhotos = rawMedia
     .filter(m => m.kind === 'photo')
     .sort((a, b) => Number(!!b.is_cover) - Number(!!a.is_cover) || a.order - b.order)
+    .slice(0, 12)
 
   let photos = rawPhotos.map((m, idx) => ({
     url: m.url.startsWith('/api/files/') ? `/api/public/promo/${slug}/photo/${idx}` : m.url,
@@ -397,18 +461,19 @@ function buildShowcasePayload(
       const basePrice = Math.round(launchPage?.start || fromCents(prop.price))
       pricingSource = launchPage?.start ? 'developer_launch' : 'os_starting_price'
       if (trending && trending.prices.length > 0) {
-        pricingDisclosure = `Launch starting from AED ${basePrice.toLocaleString('en-US')} · Unit breakdown guided by DLD registered medians`
+        pricingDisclosure = `Launch starting from AED ${basePrice.toLocaleString('en-US')} · Unit breakdown guided by DLD Registered Medians — confirm today's developer price`
         unitCatalog = trending.prices.map((tp, idx) => ({
           id: `mix-${slug}-${idx + 1}`,
           category: bedCategory(tp.unit),
           title: tp.unit,
-          subtitle: `${tp.sales.toLocaleString('en-US')} DLD Sales (12m) · Confirm Live Price`,
+          subtitle: `DLD Registered Median · ${tp.sales.toLocaleString('en-US')} sales (12m)`,
           areaMinSqft: tp.sqft ? Math.round(tp.sqft) : null,
           areaMaxSqft: tp.sqft ? Math.round(tp.sqft) : null,
           priceAed: Math.round(tp.price),
           pricePerSqft: tp.psf ? Math.round(tp.psf) : null,
           salesCount12m: tp.sales,
-          features: ['Freehold Ownership', '0% Buyer Commission'],
+          priceBasisLabel: 'DLD Registered Median',
+          features: ['Freehold Ownership', '0% Buyer Commission', 'Confirm Today’s Developer Price'],
           floorPlans: floorPlans[idx] ? [{ url: floorPlans[idx]!.url, label: floorPlans[idx]!.title }] : [],
         }))
       } else {
@@ -497,14 +562,14 @@ function buildShowcasePayload(
   // Videos: local static /media/launches/ OR projects.swk.properties film/reel
   const staticDir = `/media/launches/${slug}`
   const localFilm =
-    (profile?.videoUrl && findPublicAssetPath(profile.videoUrl) ? profile.videoUrl : null) ||
+    (profile?.videoUrl && findPublicAssetPath(profile.videoUrl, { launchesOnly: true }) ? profile.videoUrl : null) ||
     publicAssetIfExists(`${staticDir}/film.mp4`) ||
-    (prop.video_url && String(prop.video_url).startsWith('/media/') && findPublicAssetPath(prop.video_url) ? prop.video_url : null) ||
+    (prop.video_url && String(prop.video_url).startsWith('/media/launches/') && findPublicAssetPath(prop.video_url, { launchesOnly: true }) ? prop.video_url : null) ||
     (launchPage ? launchUrl(launchPage.slug, 'film.mp4') : null) ||
-    (prop.video_url && /^https:\/\/projects\.swk\.properties\//i.test(String(prop.video_url)) ? prop.video_url : null)
+    (prop.video_url && /^https:\/\/projects\.swk\.properties\/[^\r\n]+$/i.test(String(prop.video_url)) ? prop.video_url : null)
 
   const localReel =
-    (profile?.reelUrl && findPublicAssetPath(profile.reelUrl) ? profile.reelUrl : null) ||
+    (profile?.reelUrl && findPublicAssetPath(profile.reelUrl, { launchesOnly: true }) ? profile.reelUrl : null) ||
     publicAssetIfExists(`${staticDir}/reel.mp4`) ||
     (launchPage?.reel ? launchUrl(launchPage.slug, 'reel.mp4') : null)
 
@@ -513,10 +578,18 @@ function buildShowcasePayload(
   const paymentPlanApiUrl = `/api/public/promo/${slug}/payment-plan.pdf`
   const pptApiUrl = `/api/public/promo/${slug}/presentation.pptx`
 
-  // Keep legacy Arts District direct static links on project.* while exposing uniform endpoints in showcase.downloads
-  const projectBrochureUrl = isArts ? (prop.brochure_url || profile?.brochureUrl || brochureApiUrl) : brochureApiUrl
-  const projectPaymentUrl = isArts ? (prop.payment_plan_pdf_url || profile?.paymentPlanPdfUrl || paymentPlanApiUrl) : paymentPlanApiUrl
-  const projectPptUrl = isArts ? (prop.ppt_url || profile?.pptUrl || pptApiUrl) : pptApiUrl
+  // Keep legacy Arts District direct static /media/ links on project.* while NEVER leaking raw /api/files/*
+  const safeStaticMediaUrl = (raw: unknown, ext: '.pdf' | '.pptx') =>
+    typeof raw === 'string' && findPublicAssetPath(raw, { launchesOnly: true, ext }) ? raw : null
+  const projectBrochureUrl = isArts
+    ? (safeStaticMediaUrl(prop.brochure_url, '.pdf') || profile?.brochureUrl || brochureApiUrl)
+    : brochureApiUrl
+  const projectPaymentUrl = isArts
+    ? (safeStaticMediaUrl(prop.payment_plan_pdf_url, '.pdf') || profile?.paymentPlanPdfUrl || paymentPlanApiUrl)
+    : paymentPlanApiUrl
+  const projectPptUrl = isArts
+    ? (safeStaticMediaUrl(prop.ppt_url, '.pptx') || profile?.pptUrl || pptApiUrl)
+    : pptApiUrl
 
   const coords: [number, number] | null =
     profile?.mapCoords ||
@@ -526,7 +599,7 @@ function buildShowcasePayload(
   const safeOrigin = trustedPublicOrigin(origin)
   const shareParams = new URLSearchParams()
   if (cleanBy) shareParams.set('by', cleanBy)
-  if (refParam) shareParams.set('ref', refParam)
+  if (refParam && verifyShowcaseRef(refParam)) shareParams.set('ref', String(refParam).trim())
   const shareUrl = `${safeOrigin}/p/${slug}${shareParams.toString() ? `?${shareParams.toString()}` : ''}`
 
   const highlights =
@@ -563,6 +636,8 @@ function buildShowcasePayload(
     if (minP.length) typePrices.push({ label, priceAed: Math.min(...minP) })
   }
 
+  const hasDldMedianPrices = pricingSource === 'dld_median' || unitCatalog.some(u => u.priceBasisLabel === 'DLD Registered Median')
+
   const whatsappMessage = buildOffPlanWhatsAppMessage(
     {
       title: prop.title,
@@ -574,6 +649,7 @@ function buildShowcasePayload(
       typePrices: typePrices.length ? typePrices : undefined,
       fromPriceAed: fromPrice,
       pricingSource,
+      hasDldMedianPrices,
       paymentPlanLabel,
       bookingPct: milestones[0]?.pct ?? null,
       handover,
@@ -597,6 +673,13 @@ function buildShowcasePayload(
     { value: paymentPlanLabel, label: 'Payment Plan', sub: 'Escrow Protected' },
     { value: handover, label: 'Handover', sub: profile?.configuration || `${emirate} Freehold` },
   ]
+
+  const regFee = registrationFeeForEmirate(emirate)
+  const resolvedTourUrl =
+    prop.virtual_tour_url ||
+    profile?.tourUrl ||
+    rawMedia.find(m => m.kind === 'tour3d' && m.url && !m.url.startsWith('/api/files/'))?.url ||
+    null
 
   const payload: PromoShowcasePayload = {
     slug,
@@ -631,7 +714,7 @@ function buildShowcasePayload(
       description: String(profile?.description || prop.description || `${prop.title} in ${commName}, ${emirate}.`),
       amenities: amenityGroups.flatMap(g => g.items),
       features: highlights,
-      tourUrl: prop.virtual_tour_url || profile?.tourUrl || null,
+      tourUrl: resolvedTourUrl,
       photos,
       floorPlans,
       videoUrl: localFilm,
@@ -682,8 +765,8 @@ function buildShowcasePayload(
       paymentSchedule: {
         label: paymentPlanLabel,
         headline: profile?.paymentPlanSummary || prop.payment_plan_summary || `${paymentPlanLabel} structured schedule through ${handover}`,
-        dldFeePct: profile?.dldFeePct ?? 4,
-        adminFeeNote: profile?.adminFeeNote || '4% DLD Oqood registration fee applies per Dubai Land Department regulations.',
+        dldFeePct: profile?.dldFeePct ?? regFee.pct,
+        adminFeeNote: profile?.adminFeeNote || regFee.note,
         milestones,
       },
       goldenVisaBundle: profile?.goldenVisaBundle || null,
@@ -727,7 +810,7 @@ export function buildPromoOgMeta(slug: string, origin: string) {
   try {
     const hit = resolvePromoProjectBySlug(slug)
     if (!hit) return null
-    const { prop, spec, profile, launchPage, promoterName, contact } = hit
+    const { prop, spec, profile, trending, launchPage, promoterName, contact } = hit
     const safeOrigin = trustedPublicOrigin(origin)
     const isArts = hit.slug === 'the-arts-district-by-binghatti'
     const advisorSuffix = promoterName && promoterName !== 'SWK Properties' ? ` with ${promoterName}` : ' — SWK Properties Dubai'
@@ -735,8 +818,14 @@ export function buildPromoOgMeta(slug: string, origin: string) {
       ? `The Arts District by Binghatti — Exclusive Launch with ${promoterName}`
       : `${prop.title}${advisorSuffix}`
 
-    const fromPrice = profile?.fromPriceAed || launchPage?.start || Math.round(fromCents(prop.price) || spec?.fromPrice || 0)
-    const priceSnippet = fromPrice > 0 ? `From AED ${fromPrice.toLocaleString('en-US')}` : 'Live Off-Plan Launch'
+    const devStart = profile?.fromPriceAed || launchPage?.start || Math.round(fromCents(prop.price) || spec?.fromPrice || 0)
+    const dldMedianMin = !devStart && trending?.prices.length ? Math.round(Math.min(...trending.prices.map(p => p.price))) : 0
+    const priceSnippet =
+      devStart > 0
+        ? `From AED ${devStart.toLocaleString('en-US')}`
+        : dldMedianMin > 0
+          ? `DLD Median Guide From AED ${dldMedianMin.toLocaleString('en-US')}`
+          : 'Live Off-Plan Launch'
     const description = isArts
       ? `EOI Now Open · Studios from AED 525,000 (AED 2,500/mo), 1BR from AED 850K, 2BR Corner from AED 1.30M on 60/40 Plan. Watch Official Film, explore 3D Floor Plans & reserve directly with ${promoterName} (${contact.phone}).`
       : `${priceSnippet} · ${profile?.paymentPlan || prop.payment_plan || 'Flexible'} Plan · Handover ${profile?.handover || prop.handover_quarter || 'Upcoming'} · Floor plans, film, brochure & payment calculator via SWK Properties (${contact.phone}).`
@@ -748,7 +837,7 @@ export function buildPromoOgMeta(slug: string, origin: string) {
       media.find(m => m.kind === 'photo' && !m.url.startsWith('/api/files/'))?.url ||
       (launchPage ? launchUrl(launchPage.slug, 'p01.jpg') : null) ||
       spec?.cover ||
-      `/api/public/promo/${hit.slug}/photo/0`
+      (publicPhotos(hit.prop).length > 0 ? `/api/public/promo/${hit.slug}/photo/0` : '/media/communities/dubai-hills-estate.webp')
     const image = firstPublicPhoto.startsWith('http') ? firstPublicPhoto : `${safeOrigin}${firstPublicPhoto}`
     return { title, description, image, url: `${safeOrigin}/p/${hit.slug}` }
   } catch {
@@ -761,11 +850,13 @@ async function servePublicCollateral(
   kind: 'brochure' | 'payment-plan' | 'presentation',
   reply: any,
   advisorName?: string | null,
+  refParam?: string | null,
 ) {
   const { prop, profile, launchPage, slug } = hit
   const meta = {
     brochure: {
       filename: 'brochure.pdf',
+      ext: '.pdf' as const,
       mime: 'application/pdf',
       profileUrl: profile?.brochureUrl,
       propCol: prop.brochure_url,
@@ -773,6 +864,7 @@ async function servePublicCollateral(
     },
     'payment-plan': {
       filename: 'payment-plan.pdf',
+      ext: '.pdf' as const,
       mime: 'application/pdf',
       profileUrl: profile?.paymentPlanPdfUrl,
       propCol: prop.payment_plan_pdf_url,
@@ -780,6 +872,7 @@ async function servePublicCollateral(
     },
     presentation: {
       filename: 'presentation.pptx',
+      ext: '.pptx' as const,
       mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       profileUrl: profile?.pptUrl,
       propCol: prop.ppt_url,
@@ -787,14 +880,14 @@ async function servePublicCollateral(
     },
   }[kind]
 
-  // 1. Static pre-built SWK file under /media/launches/ (NEVER raw /api/files/*!)
+  // 1. Static pre-built SWK file strictly inside /media/launches/ with expected extension (NEVER raw /api/files/* or path traversal)
   const staticCandidates = [
     meta.profileUrl,
     typeof meta.propCol === 'string' && meta.propCol.startsWith('/media/launches/') ? meta.propCol : null,
     `/media/launches/${slug}/${meta.filename}`,
   ]
   for (const cand of staticCandidates) {
-    const abs = findPublicAssetPath(cand)
+    const abs = findPublicAssetPath(cand, { launchesOnly: true, ext: meta.ext })
     if (abs) {
       const buf = fs.readFileSync(abs)
       return reply
@@ -809,12 +902,14 @@ async function servePublicCollateral(
   if (meta.allowLaunchRedirect && launchPage) {
     return reply.redirect(launchUrl(launchPage.slug, meta.filename))
   }
-  if (typeof meta.propCol === 'string' && /^https:\/\/projects\.swk\.properties\/.+\.(pdf|pptx)$/i.test(meta.propCol)) {
-    return reply.redirect(meta.propCol)
+  if (isVerifiedSwkLaunchAssetUrl(meta.propCol, meta.ext)) {
+    return reply.redirect(String(meta.propCol))
   }
 
-  // 3. On-demand zero-leak SWK-branded generation via catalog-kit.ts
-  const who = advisorName || (hit.promoterName !== 'SWK Properties' ? hit.promoterName : null)
+  // 3. On-demand zero-leak SWK-branded generation via catalog-kit.ts (advisor name strictly verified or whitelisted)
+  const verifiedStaff = resolveActiveStaffNameByRef(refParam)
+  const safeBy = verifiedStaff || sanitizeAdvisorName(advisorName)
+  const who = safeBy || (hit.promoterName !== 'SWK Properties' ? sanitizeAdvisorName(hit.promoterName) : null)
   const buf =
     kind === 'brochure'
       ? await buildCatalogBrochurePdf('properties', prop, null, who)
@@ -825,7 +920,7 @@ async function servePublicCollateral(
   return reply
     .header('content-type', meta.mime)
     .header('content-disposition', `inline; filename="${slug}-${meta.filename}"`)
-    .header('cache-control', 'public, max-age=600')
+    .header('cache-control', safeBy ? 'private, max-age=300' : 'public, max-age=600')
     .send(buf)
 }
 
@@ -859,22 +954,22 @@ export default async function (app: FastifyInstance) {
   app.get('/api/public/promo/:slug/brochure.pdf', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req, reply) => {
     const hit = resolvePromoProjectBySlug(String((req.params as any).slug || ''))
     if (!hit) throw new HttpError(404, 'Project not found.')
-    const by = typeof (req.query as any)?.by === 'string' ? (req.query as any).by : null
-    return servePublicCollateral(hit, 'brochure', reply, by)
+    const qObj = (req.query ?? {}) as { by?: string; ref?: string }
+    return servePublicCollateral(hit, 'brochure', reply, qObj.by ?? null, qObj.ref ?? null)
   })
 
   app.get('/api/public/promo/:slug/payment-plan.pdf', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req, reply) => {
     const hit = resolvePromoProjectBySlug(String((req.params as any).slug || ''))
     if (!hit) throw new HttpError(404, 'Project not found.')
-    const by = typeof (req.query as any)?.by === 'string' ? (req.query as any).by : null
-    return servePublicCollateral(hit, 'payment-plan', reply, by)
+    const qObj = (req.query ?? {}) as { by?: string; ref?: string }
+    return servePublicCollateral(hit, 'payment-plan', reply, qObj.by ?? null, qObj.ref ?? null)
   })
 
   app.get('/api/public/promo/:slug/presentation.pptx', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req, reply) => {
     const hit = resolvePromoProjectBySlug(String((req.params as any).slug || ''))
     if (!hit) throw new HttpError(404, 'Project not found.')
-    const by = typeof (req.query as any)?.by === 'string' ? (req.query as any).by : null
-    return servePublicCollateral(hit, 'presentation', reply, by)
+    const qObj = (req.query ?? {}) as { by?: string; ref?: string }
+    return servePublicCollateral(hit, 'presentation', reply, qObj.by ?? null, qObj.ref ?? null)
   })
 
   /** Authenticated endpoint: mints a tamper-proof HMAC-signed advisor share URL + WhatsApp broadcast message. */
@@ -885,7 +980,7 @@ export default async function (app: FastifyInstance) {
     const hit = resolvePromoProjectBySlug(rawSlug)
     if (!hit) throw new HttpError(404, 'Off-plan project not found.')
 
-    const byName = String(req.user?.name || 'SWK Properties').trim()
+    const byName = sanitizeAdvisorName(req.user?.name) || 'SWK Properties'
     const ref = signShowcaseRef(req.user!.id)
     const origin = trustedPublicOrigin(`${req.protocol}://${req.headers.host || 'os.swk.properties'}`)
     const qp = new URLSearchParams({ by: byName, ref }).toString()
@@ -933,12 +1028,15 @@ export default async function (app: FastifyInstance) {
 
     if (!/^\+?[\d\s()-]{6,}$/.test(b.phone)) throw bad('Enter a valid phone number')
 
-    // Strict precedence: explicit CRM promoter_id on property -> HMAC-verified staff ref -> null (never spoofable)
+    // Strict precedence: explicit CRM promoter_id on property -> HMAC-verified active staff ref -> null (never spoofable)
     let attributedPromoterId: number | null = hit.prop.promoter_id ? Number(hit.prop.promoter_id) : null
     if (!attributedPromoterId && b.ref) {
       const verifiedUid = verifyShowcaseRef(b.ref)
       if (verifiedUid) {
-        const validStaff = q.val<number>(`SELECT id FROM users WHERE id = ? AND deleted_at IS NULL AND party_id IS NULL`, verifiedUid)
+        const validStaff = q.val<number>(
+          `SELECT id FROM users WHERE id = ? AND deleted_at IS NULL AND COALESCE(active, 1) = 1 AND party_id IS NULL`,
+          verifiedUid,
+        )
         if (validStaff) attributedPromoterId = Number(validStaff)
       }
     }
@@ -981,9 +1079,19 @@ export default async function (app: FastifyInstance) {
       )
     }
 
-    if (attributedPromoterId && r?.lead_id && !r.duplicate) {
+    // For follow-ups on existing leads, notify the lead's existing owner/promoter rather than an unrelated incoming ?ref= broker
+    let notifyTargetId: number | null = isNewLead ? attributedPromoterId : null
+    if (!isNewLead && r?.lead_id) {
+      const existingOwner = q.get<{ owner_id: number | null; promoter_id: number | null }>(
+        `SELECT owner_id, promoter_id FROM leads WHERE id = ?`,
+        r.lead_id,
+      )
+      notifyTargetId = existingOwner?.owner_id ?? existingOwner?.promoter_id ?? attributedPromoterId
+    }
+
+    if (notifyTargetId && r?.lead_id && !r.duplicate) {
       notify(
-        attributedPromoterId,
+        notifyTargetId,
         `${isNewLead ? 'Off-Plan Showcase Lead' : 'Off-Plan Showcase Follow-up'}: ${b.name}`,
         `${hit.prop.title}${b.unit_type ? ` · ${b.unit_type}` : ''} (${b.phone})`,
         `/e/leads/${r.lead_id}`,

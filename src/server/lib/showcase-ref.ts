@@ -3,9 +3,10 @@
  * Prevents URL-tampering lead hijacking while keeping human-readable `?by=<Staff>` display clean.
  */
 import crypto from 'node:crypto'
+import { hmacWithAppSecret } from '../settings'
 
 let ephemeralFallback: string | null = null
-function signingSecret(): string {
+function fallbackSecret(): string {
   const envSecret = String(process.env.APP_SECRET || '').trim()
   if (envSecret) return envSecret
   if (!ephemeralFallback) ephemeralFallback = crypto.randomBytes(32).toString('hex')
@@ -13,11 +14,12 @@ function signingSecret(): string {
 }
 
 function signUserId(userId: number): string {
-  return crypto
-    .createHmac('sha256', signingSecret())
-    .update(`swk-showcase-ref:${userId}`)
-    .digest('hex')
-    .slice(0, 12)
+  const payload = `swk-showcase-ref:${userId}`
+  try {
+    return hmacWithAppSecret(payload).slice(0, 12)
+  } catch {
+    return crypto.createHmac('sha256', fallbackSecret()).update(payload).digest('hex').slice(0, 12)
+  }
 }
 
 export function signShowcaseRef(userId: number): string {

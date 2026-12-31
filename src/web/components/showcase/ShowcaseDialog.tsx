@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
 interface ShowcaseDialogProps {
@@ -17,7 +17,7 @@ interface ShowcaseDialogProps {
  */
 export function ShowcaseDialog({ open, onClose, title, subtitle, children }: ShowcaseDialogProps) {
   const ref = useRef<HTMLDialogElement | null>(null)
-  const titleId = `sc-dlg-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+  const titleId = useId()
 
   useEffect(() => {
     const dlg = ref.current

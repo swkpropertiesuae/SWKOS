@@ -168,7 +168,7 @@ export function seedShowcaseLaunches(): { added: number; skipped: number } {
           payment_plan, payment_plan_summary, unit_mix, total_units, roi_percent,
           tenure, furnishing, launch_status, promo_badge, promo_headline,
           description, amenities, features, latitude, longitude,
-          video_url, brochure_url, payment_plan_pdf_url, ppt_url, floor_plan_url,
+          virtual_tour_url, video_url, brochure_url, payment_plan_pdf_url, ppt_url, floor_plan_url,
           media, notes, project_page_url, created_at, updated_at
         ) VALUES (
           ?, ?, ?, ?, 'Available',
@@ -177,7 +177,7 @@ export function seedShowcaseLaunches(): { added: number; skipped: number } {
           ?, ?, ?, ?, ?,
           ?, ?, 'Launched', ?, ?,
           ?, ?, ?, ?, ?,
-          ?, ?, ?, ?, ?,
+          ?, ?, ?, ?, ?, ?,
           ?, ?, NULL, ?, ?
         )`,
         propNo,
@@ -208,6 +208,7 @@ export function seedShowcaseLaunches(): { added: number; skipped: number } {
         p.highlights.join('\n'),
         p.mapCoords ? String(p.mapCoords[0]) : null,
         p.mapCoords ? String(p.mapCoords[1]) : null,
+        p.tourUrl || (p.mapCoords ? satelliteViewUrl(p.mapCoords[0], p.mapCoords[1]) : null),
         p.videoUrl,
         p.brochureUrl,
         p.paymentPlanPdfUrl,

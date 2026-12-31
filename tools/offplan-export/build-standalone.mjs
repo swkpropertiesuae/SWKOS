@@ -37,6 +37,13 @@ function fmtCompact(n) {
   return `AED ${Math.round(n / 1000)}K`
 }
 
+function scrubContacts(raw) {
+  return String(raw ?? '')
+    .replace(/\b800[\s-]*(?:[A-Z]{3,10}|\d{3,6})\b/gi, 'SWK Advisory')
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, m => (m.toLowerCase() === 'info@swkpropertiesuae.com' ? m : 'info@swkpropertiesuae.com'))
+    .replace(/(?:\+\d[\d ()-]{6,16}\d|00\d[\d ()-]{7,16}\d)/g, m => (m.replace(/\D/g, '') === '971551554680' ? m : '+971 55 155 4680'))
+}
+
 function buildWhatsAppBroadcast(spec, shareUrl) {
   const emoji = spec.heroEmoji || '✨'
   const cats = [
@@ -61,7 +68,7 @@ function buildWhatsAppBroadcast(spec, shareUrl) {
   const eoiLine = (spec.eoi?.tiers || []).map(t => `${t.label} ${t.amount}`).join(' | ') || 'Studio & 1 BHK AED 50K | 2 BHK & above AED 100K'
   const highlights = (spec.highlights || []).slice(0, 6).join(' • ')
 
-  return [
+  return scrubContacts([
     `${emoji} *${String(spec.title || '').toUpperCase()}* ${emoji}`,
     spec.tagline || `${spec.community}, ${spec.emirate || 'Dubai'}`,
     '',
@@ -82,7 +89,7 @@ function buildWhatsAppBroadcast(spec, shareUrl) {
     '✉️ info@swkpropertiesuae.com',
     '',
     spec.eoi?.priorityNote || 'Pay 10% and get priority allocation of units. Submit your EOI today!',
-  ].join('\n')
+  ].join('\n'))
 }
 
 function buildStandaloneHtml(spec, assets, shareUrl, waMessage) {
@@ -405,6 +412,8 @@ function buildStandaloneHtml(spec, assets, shareUrl, waMessage) {
 
   <script>
     const D = ${safeJson};
+    const escH = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    const safeAsset = u => (typeof u === 'string' && u.startsWith('./assets/') && /^[a-zA-Z0-9._-]+$/.test(u.slice(9))) ? u : '';
     const fmt = n => n ? 'AED ' + Math.round(n).toLocaleString('en-US') : 'On Request';
     const setupBackdrop = dlg => {
       if (!('closedBy' in HTMLDialogElement.prototype)) {
@@ -419,7 +428,7 @@ function buildStandaloneHtml(spec, assets, shareUrl, waMessage) {
     const shareDlg = document.getElementById('shareDialog'); setupBackdrop(shareDlg);
     document.getElementById('waPre').textContent = D.waMessage;
     document.getElementById('sendWaBtn').href = 'https://wa.me/?text=' + encodeURIComponent(D.waMessage);
-    document.getElementById('copyWaBtn').onclick = () => navigator.clipboard?.writeText(D.waMessage).then(() => { document.getElementById('copyWaBtn').textContent = 'Copied!'; setTimeout(() => document.getElementById('copyWaBtn').textContent = 'Copy Broadcast', 1800); });
+    document.getElementById('copyWaBtn').onclick = () => navigator.clipboard?.writeText(D.waMessage).then(() => { document.getElementById('copyWaBtn').textContent = 'Copied!'; setTimeout(() => document.getElementById('copyWaBtn').textContent = 'Copy Broadcast', 1800); }).catch(() => {});
     const openShare = () => shareDlg.showModal();
     document.getElementById('openShareBtn').onclick = openShare;
     document.getElementById('dockShareBtn').onclick = openShare;
@@ -438,7 +447,7 @@ function buildStandaloneHtml(spec, assets, shareUrl, waMessage) {
       rng.oninput = () => { capP = Number(rng.value); renderUnits(); };
     }
     function renderUnits() {
-      document.getElementById('unitCats').innerHTML = cats.map(c => '<button class="chip'+(c===activeCat?' active':'')+'" data-c="'+c+'">'+(catLabels[c]||c)+'</button>').join('');
+      document.getElementById('unitCats').innerHTML = cats.map(c => '<button type="button" class="chip'+(c===activeCat?' active':'')+'" aria-pressed="'+(c===activeCat?'true':'false')+'" data-c="'+escH(c)+'">'+escH(catLabels[c]||c)+'</button>').join('');
       document.querySelectorAll('#unitCats button').forEach(b => b.onclick = () => { activeCat = b.dataset.c; renderUnits(); });
       if (maxP > minP) {
         document.getElementById('budgetVal').textContent = 'Up to ' + fmt(capP);
@@ -448,17 +457,21 @@ function buildStandaloneHtml(spec, assets, shareUrl, waMessage) {
         document.getElementById('hist').innerHTML = cnt.map((v, i) => '<div style="height:'+Math.max(18,Math.round(v/pk*100))+'%;background:'+((minP+(i+1)/bins*(maxP-minP))<=capP+(maxP-minP)/bins?'#1273C5':'rgba(12,38,69,.15)')+'"></div>').join('');
       }
       const list = D.units.filter(u => (activeCat === 'all' || u.category === activeCat) && (!u.priceAed || maxP <= minP || u.priceAed <= capP));
-      document.getElementById('unitList').innerHTML = list.map(u => {
+      document.getElementById('unitList').innerHTML = list.map((u, idx) => {
         const sz = u.areaMinSqft ? (u.areaMaxSqft && u.areaMaxSqft !== u.areaMinSqft ? u.areaMinSqft+'–'+u.areaMaxSqft+' sq ft' : u.areaMinSqft+' sq ft') : '';
-        return '<div class="unit-card"><div style="display:flex;justify-content:space-between;gap:10px"><div><strong style="color:#0C2645">'+u.title+'</strong><div style="font-size:11.5px;color:#5A6B7C;margin-top:2px">'+(u.view||u.subtitle||'')+'</div></div><strong class="mono" style="white-space:nowrap">'+fmt(u.priceAed)+'</strong></div>'+(sz?'<div class="mono" style="font-size:11px;color:#5A6B7C">'+sz+'</div>':'')+(u.floorPlan?'<button class="btn btn-navy fp-btn" data-url="'+u.floorPlan+'" data-title="'+u.title+'">View Floor Plan</button>':'')+'</div>';
+        const fpUrl = safeAsset(u.floorPlan);
+        return '<div class="unit-card"><div style="display:flex;justify-content:space-between;gap:10px"><div><strong style="color:#0C2645">'+escH(u.title)+'</strong><div style="font-size:11.5px;color:#5A6B7C;margin-top:2px">'+escH(u.view||u.subtitle||'')+'</div></div><strong class="mono" style="white-space:nowrap">'+escH(fmt(u.priceAed))+'</strong></div>'+(sz?'<div class="mono" style="font-size:11px;color:#5A6B7C">'+escH(sz)+'</div>':'')+(fpUrl?'<button type="button" class="btn btn-navy fp-btn" data-idx="'+idx+'">View Floor Plan</button>':'')+'</div>';
       }).join('');
       document.querySelectorAll('.fp-btn').forEach(b => b.onclick = () => {
-        document.getElementById('fpDlgTitle').textContent = b.dataset.title;
+        const u = list[Number(b.dataset.idx)];
+        const fpUrl = u && safeAsset(u.floorPlan);
+        if (!u || !fpUrl) return;
+        document.getElementById('fpDlgTitle').textContent = u.title;
         const body = document.getElementById('fpDlgBody');
         body.innerHTML = '';
         const im = document.createElement('img');
-        im.src = b.dataset.url;
-        im.alt = b.dataset.title + ' floor plan';
+        im.src = fpUrl;
+        im.alt = u.title + ' floor plan';
         im.style.cssText = 'width:100%;height:auto;border-radius:14px;background:#fff;display:block';
         body.appendChild(im);
         fpDlg.showModal();
@@ -470,11 +483,12 @@ function buildStandaloneHtml(spec, assets, shareUrl, waMessage) {
     const favs = new Set();
     let activeAmen = D.amenityGroups[0]?.key || '';
     function renderAmen() {
-      document.getElementById('amenTabs').innerHTML = D.amenityGroups.map(g => '<button class="chip'+(g.key===activeAmen?' active':'')+'" data-k="'+g.key+'">'+g.label+'</button>').join('');
+      document.getElementById('amenTabs').innerHTML = D.amenityGroups.map(g => '<button type="button" class="chip'+(g.key===activeAmen?' active':'')+'" aria-pressed="'+(g.key===activeAmen?'true':'false')+'" data-k="'+escH(g.key)+'">'+escH(g.label)+'</button>').join('');
       document.querySelectorAll('#amenTabs button').forEach(b => b.onclick = () => { activeAmen = b.dataset.k; renderAmen(); });
       const grp = D.amenityGroups.find(g => g.key === activeAmen) || D.amenityGroups[0];
-      document.getElementById('amenPills').innerHTML = (grp?.items || []).map(it => '<button class="chip'+(favs.has(it)?' active':'')+'" data-it="'+it.replace(/"/g,'&quot;')+'">'+(favs.has(it)?'✓ ':'+ ')+it+'</button>').join('');
-      document.querySelectorAll('#amenPills button').forEach(b => b.onclick = () => { favs.has(b.dataset.it) ? favs.delete(b.dataset.it) : favs.add(b.dataset.it); renderAmen(); });
+      const items = grp?.items || [];
+      document.getElementById('amenPills').innerHTML = items.map((it, idx) => '<button type="button" class="chip'+(favs.has(it)?' active':'')+'" aria-pressed="'+(favs.has(it)?'true':'false')+'" data-idx="'+idx+'">'+(favs.has(it)?'✓ ':'+ ')+escH(it)+'</button>').join('');
+      document.querySelectorAll('#amenPills button').forEach(b => b.onclick = () => { const it = items[Number(b.dataset.idx)]; if (!it) return; favs.has(it) ? favs.delete(it) : favs.add(it); renderAmen(); });
       document.getElementById('favCount').textContent = favs.size ? favs.size + ' saved' : '';
       const fBtn = document.getElementById('favWaBtn');
       if (favs.size) { fBtn.style.display = 'inline-flex'; fBtn.href = 'https://wa.me/971551554680?text=' + encodeURIComponent('Hi SWK Properties, I shortlisted these features at ' + D.title + ': ' + [...favs].join(', ')); }
@@ -482,14 +496,18 @@ function buildStandaloneHtml(spec, assets, shareUrl, waMessage) {
     }
     renderAmen();
 
-    // Gallery
+    // Gallery (accessible focusable buttons)
     let gIdx = 0;
     function renderGal() {
       if (!D.photos.length) return;
-      document.getElementById('galMain').src = D.photos[gIdx].url;
+      const cur = safeAsset(D.photos[gIdx]?.url);
+      if (cur) document.getElementById('galMain').src = cur;
       document.getElementById('galCounter').textContent = String(gIdx+1).padStart(2,'0') + ' / ' + String(D.photos.length).padStart(2,'0');
-      document.getElementById('galThumbs').innerHTML = D.photos.map((p, i) => '<img src="'+p.url+'" alt="" loading="lazy" data-i="'+i+'" style="width:60px;height:44px;object-fit:cover;border-radius:10px;cursor:pointer;border:2px solid '+(i===gIdx?'#1273C5':'transparent')+';opacity:'+(i===gIdx?1:.6)+'" />').join('');
-      document.querySelectorAll('#galThumbs img').forEach(im => im.onclick = () => { gIdx = Number(im.dataset.i); renderGal(); });
+      document.getElementById('galThumbs').innerHTML = D.photos.map((p, i) => {
+        const u = safeAsset(p.url);
+        return u ? '<button type="button" data-i="'+i+'" aria-label="View image '+(i+1)+'" style="padding:0;background:none;border:2px solid '+(i===gIdx?'#1273C5':'transparent')+';border-radius:10px;overflow:hidden;cursor:pointer;flex-shrink:0;opacity:'+(i===gIdx?1:.65)+'"><img src="'+escH(u)+'" alt="" loading="lazy" style="width:60px;height:44px;object-fit:cover;display:block" /></button>' : '';
+      }).join('');
+      document.querySelectorAll('#galThumbs button').forEach(btn => btn.onclick = () => { gIdx = Number(btn.dataset.i); renderGal(); });
     }
     renderGal();
 
@@ -498,42 +516,48 @@ function buildStandaloneHtml(spec, assets, shareUrl, waMessage) {
     function renderFilm() {
       const sw = document.getElementById('filmSwitcher');
       if (D.film && D.reel) {
-        sw.innerHTML = '<button class="chip'+(filmMode==='film'?' active':'')+'" id="m16">16:9</button><button class="chip'+(filmMode==='reel'?' active':'')+'" id="m9">9:16</button>';
+        sw.innerHTML = '<button type="button" class="chip'+(filmMode==='film'?' active':'')+'" id="m16">16:9</button><button type="button" class="chip'+(filmMode==='reel'?' active':'')+'" id="m9">9:16</button>';
         document.getElementById('m16').onclick = () => { filmMode='film'; renderFilm(); };
         document.getElementById('m9').onclick = () => { filmMode='reel'; renderFilm(); };
       }
-      const src = filmMode === 'reel' && D.reel ? D.reel : D.film;
+      const src = safeAsset(filmMode === 'reel' && D.reel ? D.reel : D.film);
+      const fallbackImg = safeAsset(D.photos[0]?.url);
       document.getElementById('filmStage').innerHTML = src
-        ? '<video src="'+src+'" controls playsinline preload="metadata" style="width:100%;border-radius:16px;background:#000;'+(filmMode==='reel'?'max-width:290px;display:block;margin:0 auto':'')+'"></video>'
-        : '<img src="'+(D.photos[0]?.url||'')+'" style="width:100%;border-radius:16px" />';
+        ? '<video src="'+escH(src)+'" controls playsinline preload="metadata" style="width:100%;border-radius:16px;background:#000;'+(filmMode==='reel'?'max-width:290px;display:block;margin:0 auto':'')+'"></video>'
+        : (fallbackImg ? '<img src="'+escH(fallbackImg)+'" alt="" style="width:100%;border-radius:16px" />' : '');
     }
     renderFilm();
 
     // Payment Calculator
     const colors = { book:'#B5A180', mid:'#1273C5', hand:'#60C6F4', after:'#34D399' };
-    document.getElementById('payBar').innerHTML = D.milestones.map(m => '<div style="width:'+m.pct+'%;background:'+(colors[m.phase]||'#1273C5')+'">'+(m.pct>=8?m.pct+'%':'')+'</div>').join('');
+    document.getElementById('payBar').innerHTML = D.milestones.map(m => '<div style="width:'+Number(m.pct)+'%;background:'+(colors[m.phase]||'#1273C5')+'">'+(Number(m.pct)>=8?Number(m.pct)+'%':'')+'</div>').join('');
     const sel = document.getElementById('calcSelect');
     const calcUnits = D.units.filter(u => u.priceAed);
-    sel.innerHTML = (calcUnits.length ? calcUnits : [{ title: D.shortName, priceAed: D.fromPriceAed || 1000000 }]).map(u => '<option value="'+u.priceAed+'">'+u.title+' — '+fmt(u.priceAed)+'</option>').join('');
+    sel.innerHTML = (calcUnits.length ? calcUnits : [{ title: D.shortName, priceAed: D.fromPriceAed || 1000000 }]).map(u => '<option value="'+Number(u.priceAed)+'">'+escH(u.title)+' — '+escH(fmt(u.priceAed))+'</option>').join('');
     function renderCalc() {
       const p = Number(sel.value) || D.fromPriceAed || 1000000;
-      const dld = Math.round(p * 0.04);
+      const feePct = /abu\\s*dhabi/i.test(D.emirate || '') ? 2 : 4;
+      const feeLabel = feePct === 2 ? 'ADM Registration' : 'DLD Registration';
+      const dld = Math.round(p * (feePct / 100));
       document.getElementById('calcRows').innerHTML =
-        D.milestones.map(m => '<div style="display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.1);font-size:12px"><span><strong class="mono" style="color:'+(colors[m.phase]||'#60C6F4')+'">'+m.pct+'%</strong> '+m.label+'</span><strong class="mono">'+fmt(p*m.pct/100)+'</strong></div>').join('') +
-        '<div style="display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.1);font-size:12px;color:#B5A180"><span>+ 4% DLD Registration</span><strong class="mono">'+fmt(dld)+'</strong></div>' +
-        '<div style="display:flex;justify-content:space-between;padding:12px 14px;background:rgba(18,115,197,.25);font-size:13px;font-weight:700"><span>Total Purchase + DLD</span><span class="mono" style="color:#60C6F4">'+fmt(p+dld)+'</span></div>';
+        D.milestones.map(m => '<div style="display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.1);font-size:12px"><span><strong class="mono" style="color:'+(colors[m.phase]||'#60C6F4')+'">'+Number(m.pct)+'%</strong> '+escH(m.label)+'</span><strong class="mono">'+escH(fmt(p*Number(m.pct)/100))+'</strong></div>').join('') +
+        '<div style="display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.1);font-size:12px;color:#B5A180"><span>+ '+feePct+'% '+escH(feeLabel)+'</span><strong class="mono">'+escH(fmt(dld))+'</strong></div>' +
+        '<div style="display:flex;justify-content:space-between;padding:12px 14px;background:rgba(18,115,197,.25);font-size:13px;font-weight:700"><span>Total Purchase + '+escH(feePct===2?'ADM':'DLD')+'</span><span class="mono" style="color:#60C6F4">'+escH(fmt(p+dld))+'</span></div>';
     }
     sel.onchange = renderCalc; renderCalc();
 
     // Destinations
-    const maxM = Math.max(...D.destinations.map(d => d.mins), 30);
-    document.getElementById('destList').innerHTML = D.destinations.sort((a,b)=>a.mins-b.mins).map(d => '<div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="font-weight:500">'+d.name+'</span><strong class="mono" style="color:#1273C5">'+d.mins+' min</strong></div><div style="height:6px;background:rgba(12,38,69,.08);border-radius:999px;overflow:hidden"><div style="height:100%;width:'+Math.max(10,Math.round(d.mins/maxM*100))+'%;background:linear-gradient(90deg,#1273C5,#60C6F4)"></div></div></div>').join('');
+    const maxM = Math.max(...D.destinations.map(d => Number(d.mins) || 0), 30);
+    document.getElementById('destList').innerHTML = D.destinations.slice().sort((a,b)=>a.mins-b.mins).map(d => '<div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="font-weight:500">'+escH(d.name)+'</span><strong class="mono" style="color:#1273C5">'+Number(d.mins)+' min</strong></div><div style="height:6px;background:rgba(12,38,69,.08);border-radius:999px;overflow:hidden"><div style="height:100%;width:'+Math.max(10,Math.round(Number(d.mins)/maxM*100))+'%;background:linear-gradient(90deg,#1273C5,#60C6F4)"></div></div></div>').join('');
   </script>
 </body>
 </html>`
 }
 
 export function exportStandalone({ slug, specPath, outDir, publicUrl }) {
+  if (slug && !/^[a-z0-9-]+$/.test(slug)) {
+    throw new Error(`Invalid slug "${slug}" — must match /^[a-z0-9-]+$/`)
+  }
   const resolvedSpec =
     specPath ||
     (slug === 'kyomi-by-anax'
@@ -543,6 +567,9 @@ export function exportStandalone({ slug, specPath, outDir, publicUrl }) {
     throw new Error(`Spec file not found for slug "${slug}": ${resolvedSpec}`)
   }
   const spec = JSON.parse(fs.readFileSync(resolvedSpec, 'utf8'))
+  if (!spec.slug || !/^[a-z0-9-]+$/.test(String(spec.slug))) {
+    throw new Error(`Invalid spec.slug "${spec.slug}" in ${resolvedSpec}`)
+  }
   const mediaDir = path.join(REPO_ROOT, 'public/media/launches', spec.slug)
   const targetDir = outDir ? path.resolve(outDir) : path.join(REPO_ROOT, 'exports', spec.slug)
   const assetsDir = path.join(targetDir, 'assets')

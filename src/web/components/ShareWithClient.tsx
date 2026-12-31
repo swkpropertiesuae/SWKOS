@@ -36,7 +36,7 @@ export function ShareWithClient({ entity, ids, label, onClose }: { entity: strin
     try {
       const r = await get<{ url: string; path: string; whatsappMessage: string }>('/api/promo/sign-link', { id: ids[0] })
       const liveFull = typeof window !== 'undefined' ? `${window.location.origin}${r.path}` : r.url
-      const msg = r.whatsappMessage.replace(r.url, liveFull)
+      const msg = r.whatsappMessage.replace(r.url, () => liveFull)
       setIsBroadcast(true)
       setUrl(liveFull)
       setCustomMsg(client ? `Dear ${client},\n\n${msg}` : msg)

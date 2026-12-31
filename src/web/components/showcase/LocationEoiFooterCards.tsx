@@ -216,6 +216,7 @@ export function EoiCard({ data, refToken, favorites, selectedUnitLabel, onChange
               type="text"
               required
               autoComplete="name"
+              aria-label="Your Full Name"
               placeholder="Your Full Name *"
               value={name}
               onChange={e => setName(e.target.value)}
@@ -225,6 +226,7 @@ export function EoiCard({ data, refToken, favorites, selectedUnitLabel, onChange
               type="tel"
               required
               autoComplete="tel"
+              aria-label="WhatsApp or Mobile Number"
               placeholder="WhatsApp / Mobile Number (e.g. +971 50 ...) *"
               value={phone}
               onChange={e => setPhone(e.target.value)}
@@ -233,6 +235,7 @@ export function EoiCard({ data, refToken, favorites, selectedUnitLabel, onChange
             <input
               type="email"
               autoComplete="email"
+              aria-label="Email Address"
               placeholder="Email Address (for Brochure & Floor Plans)"
               value={email}
               onChange={e => setEmail(e.target.value)}
@@ -255,6 +258,7 @@ export function EoiCard({ data, refToken, favorites, selectedUnitLabel, onChange
             ) : null}
             <textarea
               rows={2}
+              aria-label="Preferred floor, view, or payment plan question"
               placeholder="Preferred floor, view, or payment plan question..."
               value={message}
               onChange={e => setMessage(e.target.value)}
@@ -265,7 +269,7 @@ export function EoiCard({ data, refToken, favorites, selectedUnitLabel, onChange
                 ✓ Including {favorites.length} shortlisted amenities with your request
               </div>
             ) : null}
-            {error ? <p className="text-xs text-rose-300 font-medium">{error}</p> : null}
+            {error ? <p role="alert" className="text-xs text-rose-300 font-medium">{error}</p> : null}
             <button
               type="submit"
               disabled={submitting}
@@ -400,11 +404,14 @@ export function ShareBroadcastModal({
   const [copiedMsg, setCopiedMsg] = useState(false)
   const [copiedUrl, setCopiedUrl] = useState(false)
 
-  const liveUrl = typeof window !== 'undefined' ? window.location.href : `https://os.swk.properties/p/${data.slug}`
+  const liveUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}${window.location.pathname}${window.location.search}`
+      : `https://os.swk.properties/p/${data.slug}`
   const liveMessage = useMemo(() => {
     const raw = data.showcase.whatsappMessage
     if (typeof window === 'undefined') return raw
-    return raw.replace(/🔗\s+https?:\/\/\S+/, `🔗 ${liveUrl}`)
+    return raw.replace(/🔗\s+https?:\/\/\S+/, () => `🔗 ${liveUrl}`)
   }, [data.showcase.whatsappMessage, liveUrl])
 
   const copyText = async (text: string, which: 'msg' | 'url') => {
