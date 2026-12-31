@@ -5,6 +5,8 @@ out=[]
 for p in json.load(open(B+'src/data/offplan.json')):
     r=dict(slug=p['slug'],title=p['title'],pics=len(p['pics']),note=p['note'],homes=[[h['k'],h['name']] for h in p['homes'] if h['sheet']],plan=[[s['p'],s['l'],s['k']] for s in p['plan']],built=p['built'])
     if p['hand']: r['handover']=p['hand']['iso'][:10]; r['advertised']=p['hand']['src']!='register'
+    elif p.get('due'): r['due']=p['due']
+    if p.get('checked','30/12/2026')!='30/12/2026': r['checked']=p['checked']
     if p['start']: r['start']=p['start']
     if p['geo'] and p['geoOwn']: r['geo']=p['geo']
     if p['reel']: r['reel']=True

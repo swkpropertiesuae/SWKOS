@@ -58,6 +58,6 @@ def svg(path):
     a('</g>'); return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" role="img">'+''.join(o)+'</svg>'
 if __name__=='__main__':
     import glob,os; os.makedirs('svg',exist_ok=True)
-    for p in glob.glob('js/*.json'): s=svg(p); open('svg/'+os.path.basename(p)[:-5]+'.svg','w').write(s)
+    for p in glob.glob('js/*.json')+glob.glob('png/*.json'): s=svg(p); open('svg/'+os.path.basename(p)[:-5]+'.svg','w').write(s)
     pick=[k for k in ['studio-399','1-735','2-1354','3-1729','4-0',sorted(glob.glob('svg/house*'))[-1][4:-4],'office-0'] if os.path.exists(f'svg/{k}.svg')]; print([round(os.path.getsize(f'svg/{k}.svg')/1024) for k in pick])
     open('t/p.html','w').write('<body style="margin:0;background:#fff;display:grid;grid-template-columns:repeat(4,1fr);gap:10px">'+''.join(f'<div style="height:560px;display:grid;place-items:center"><img src="../svg/{k}.svg" style="max-width:100%;max-height:540px"></div>' for k in pick))

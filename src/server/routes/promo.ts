@@ -562,6 +562,7 @@ function buildShowcasePayload(
   // Videos: local static /media/launches/ OR projects.swk.properties film/reel
   const staticDir = `/media/launches/${slug}`
   const localFilm =
+    (launchPage && !isArts ? launchUrl(launchPage.slug, 'film.mp4') : null) ||
     (profile?.videoUrl && findPublicAssetPath(profile.videoUrl, { launchesOnly: true }) ? profile.videoUrl : null) ||
     publicAssetIfExists(`${staticDir}/film.mp4`) ||
     (prop.video_url && String(prop.video_url).startsWith('/media/launches/') && findPublicAssetPath(prop.video_url, { launchesOnly: true }) ? prop.video_url : null) ||
@@ -569,6 +570,7 @@ function buildShowcasePayload(
     (prop.video_url && /^https:\/\/projects\.swk\.properties\/[^\r\n]+$/i.test(String(prop.video_url)) ? prop.video_url : null)
 
   const localReel =
+    (launchPage?.reel && !isArts ? launchUrl(launchPage.slug, 'reel.mp4') : null) ||
     (profile?.reelUrl && findPublicAssetPath(profile.reelUrl, { launchesOnly: true }) ? profile.reelUrl : null) ||
     publicAssetIfExists(`${staticDir}/reel.mp4`) ||
     (launchPage?.reel ? launchUrl(launchPage.slug, 'reel.mp4') : null)
@@ -833,6 +835,9 @@ async function servePublicCollateral(
       allowLaunchRedirect: Boolean(launchPage),
     },
   }[kind]
+
+  // 0. A project with a page: the paper of that page, so every place shows the same one
+  if (meta.allowLaunchRedirect && launchPage && slug !== 'the-arts-district-by-binghatti') return reply.redirect(launchUrl(launchPage.slug, meta.filename))
 
   // 1. Static pre-built SWK file strictly inside /media/launches/ with expected extension (NEVER raw /api/files/* or path traversal)
   const staticCandidates = [

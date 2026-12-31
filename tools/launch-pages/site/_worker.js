@@ -5,14 +5,17 @@ const NOINDEX = { "X-Robots-Tag": "noindex, nofollow" };
 const json = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", ...NOINDEX, ...h } });
 
 /** Taken out by the Owner on 31/12/2026. SWK OS deletes them at its next update; this hides them already before that. */
-const GONE = new Set(["os-6080", "os-6079", "os-6077", "os-6076", "os-6075", "os-6074", "os-5858"]);
+const GONE = new Set(["os-6079", "os-6076", "os-6075", "os-6074", "os-5858"]);
 
-/** The list from SWK OS. No answer means no extra projects, the 202 pages never depend on it. */
+/** Projects that got a page of their own on 31/12/2026. Until SWK OS knows it, this keeps them from showing twice; links that were already sent go to the new page. */
+const OWN = { "os-6286": "park-gate-residences-by-wasl", "os-6285": "one-residences-by-wasl", "os-6284": "hillside-residences-by-wasl", "os-6283": "pinewood-estates-by-wasl", "os-6282": "cedarwood-estates-south-by-wasl", "os-6281": "avenue-park-towers-by-wasl", "os-6280": "nine-collective-by-wasl", "os-6279": "red-square-by-tiger", "os-6278": "guzel-tower-by-tiger", "os-6277": "auresta-tower-by-tiger", "os-6276": "jade-tower-by-tiger", "os-6275": "sky-gate-tower-by-tiger", "os-6274": "volga-tower-by-tiger", "os-6273": "tiger-sky-tower-by-tiger", "os-6272": "faradis-tower-by-tiger", "os-6271": "orchid-towers-by-tiger", "os-6270": "al-ghaf-tower-by-tiger", "os-6269": "ananda-residences-by-tiger", "os-6268": "lily-tower-by-tiger", "os-6267": "reef-1000-by-reef", "os-6266": "reef-999-by-reef", "os-6265": "reef-998-by-reef", "os-6264": "reef-997-by-reef", "os-6263": "reef-996-by-reef", "os-6262": "reef-995-by-reef", "os-6261": "the-archive-by-imtiaz", "os-6260": "zeta-by-acube", "os-6259": "miorah-maison-by-zoya", "os-6258": "loriza-by-zoya", "os-6257": "elvora-by-zoya", "os-6256": "cellista-by-zoya", "os-6255": "volante-by-zoya", "os-6254": "siana-by-zoya", "os-6253": "eterea-by-zoya", "os-6252": "mirari-lagoons-by-zoya", "os-6251": "greenfield-dubai-south", "os-6250": "the-hudson-by-crystal", "os-6249": "v-suites-by-anax", "os-5429": "orla-infinity", "os-6077": "kyomi-by-anax", "os-6080": "izel-by-zoya" };
+
+/** The list from SWK OS. No answer means no extra projects, the other pages never depend on it. */
 async function feed() {
   try {
     const r = await fetch(OS + "/api/public/offplan", { signal: AbortSignal.timeout(6000), cf: { cacheTtlByStatus: { "200-299": 60, "300-599": 0 }, cacheEverything: true } });
     const d = r.ok ? await r.json() : null;
-    return { items: Array.isArray(d?.items) ? d.items.filter((i) => !GONE.has(i.slug)) : [], off: Array.isArray(d?.off) ? d.off : [] };
+    return { items: Array.isArray(d?.items) ? d.items.filter((i) => !GONE.has(i.slug) && !OWN[i.slug]) : [], off: Array.isArray(d?.off) ? d.off : [] };
   } catch { return { items: [], off: [] }; }
 }
 
@@ -58,6 +61,8 @@ export default {
       const r = await fetch(`${OS}/api/public/offplan/${pic[1]}/photo/${pic[2]}`, { cf: { cacheTtlByStatus: { "200-299": 3600, "300-599": 0 }, cacheEverything: true } }).catch(() => null);
       return r?.ok ? new Response(r.body, { headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=3600", ...NOINDEX } }) : new Response(null, { status: 404 });
     }
+    const own = p === "/new/" && OWN[u.searchParams.get("p")];
+    if (own) { u.searchParams.delete("p"); return new Response(null, { status: 302, headers: { Location: `/${own}/${u.search}` } }); }
     const page = await env.ASSETS.fetch(req);
     if (p !== "/new/" || !u.searchParams.get("p")) return page;
     // WhatsApp shows the name and picture of the project, so they have to be in the page itself

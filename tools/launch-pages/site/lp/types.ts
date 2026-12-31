@@ -1,10 +1,10 @@
 import { offPlanMessage, type OffPlanFacts } from "./offplan-message";
 
-export type Home = { k: string; name: string; sqft: number | null; size?: string; price: number | null; sales: number | null; plan: string; d3: string; sheet: string | null; schedule?: { t: string; p: string; a: number }[] };
+export type Home = { k: string; name: string; sqft: number | null; word?: string; size?: string; price: number | null; sales: number | null; plan: string; d3: string; sheet: string | null; schedule?: { t: string; p: string; a: number }[] };
 export type Unit = { name: string; cat: string; lvl: string; area: [number, number]; views: string[]; feat: string[]; price: number; img: string };
 export type Project = {
   slug: string; name: string; title: string; dev: string; devSlug: string | null; logo: string | null; area: string; kind: string; things: string;
-  say: string; intro: string; tagline: string; sales: number; total: number | null; unitsWord: string; built: number | null; builtAsOf: string | null;
+  city?: string; adv?: boolean; checked?: string; say: string; intro: string; tagline: string; sales: number; total: number | null; unitsWord: string; built: number | null; builtAsOf: string | null;
   hand: { iso: string; text: string; src: string } | null; handfact: string; price: number; priceText: string; priceKind: string; priceNote: string; start: number | null;
   few: string[]; prices: { unit: string; price: number; sqft: number | null; psf: number | null; sales: number }[]; units: Unit[]; homes: Home[];
   plan: { l: string; p: number; k: string }[]; planLine: string; alt: string; months: number; own: number; amen: [string, string[]][]; amenShared: string | null;

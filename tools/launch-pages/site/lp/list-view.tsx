@@ -97,7 +97,7 @@ export function ListView({ cards, logos, areas }: { cards: Card[]; logos: { slug
             <button type="button" onClick={clear} className="mt-6 cursor-pointer rounded-full bg-[#0e1925] px-6 py-2.5 text-xs font-medium uppercase tracking-[0.14em] text-white">Reset Filters</button>
           </div>
         )}
-        <div className="mt-10"><ListingDisclaimer variant="off-plan" /><p className="mt-3 px-1 text-xs leading-relaxed text-[#475569]">Sales and typical prices: Dubai Real Estate Data, based on Dubai Land Department open data to 28/12/2026. They are the middle of registered sales, not an offer. Payment plans are advertised plans, checked 30/12/2026. Pictures are the developers’ images.</p></div>
+        <div className="mt-10"><ListingDisclaimer variant="off-plan" /><p className="mt-3 px-1 text-xs leading-relaxed text-[#475569]">Sales and typical prices: Dubai Real Estate Data, based on Dubai Land Department open data to 28/12/2026. They are the middle of registered sales, not an offer. Payment plans are advertised plans, checked 30/12/2026 or 31/12/2026. Pictures are the developers’ images.</p></div>
       </section>
 
       <section className="border-t border-white/60 bg-white/24 py-20 backdrop-blur-[2px]"><div className="mx-auto max-w-[1260px] px-4 sm:px-8"><LogoCloudMarquee developers={logos} title="Developers on this page" subtitle="Open a developer to see its profile on our main website." /></div></section>

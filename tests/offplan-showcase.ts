@@ -31,8 +31,8 @@ syncSchema()
 await seedReference()
 await runUaeCatalogMigrationAndSeed({ seedProjects: true })
 seedTrendingProjects()
-applyLaunchPages()
 seedShowcaseLaunches()
+applyLaunchPages()
 
 // Pick an active staff user for authenticated sign-link test
 const staff = q.get<any>(`SELECT id, email, name FROM users WHERE deleted_at IS NULL AND party_id IS NULL ORDER BY id ASC LIMIT 1`)!
@@ -119,18 +119,11 @@ try {
   assert.equal(osData.project.title, 'SWK Custom Waterfront Launch')
   assert.equal(osData.promoter.phone, '+971 55 155 4680')
 
-  // 6. Zero-leak public collateral endpoints: static KYOMI + dynamic catalog-kit fallback (NEVER raw /api/files/*)
-  const kPdf = await app.inject({ method: 'GET', url: '/api/public/promo/kyomi-by-anax/brochure.pdf' })
-  assert.equal(kPdf.statusCode, 200)
-  assert.ok(kPdf.rawPayload.subarray(0, 5).toString() === '%PDF-', 'KYOMI brochure must stream valid PDF')
-
-  const kPay = await app.inject({ method: 'GET', url: '/api/public/promo/kyomi-by-anax/payment-plan.pdf' })
-  assert.equal(kPay.statusCode, 200)
-  assert.ok(kPay.rawPayload.subarray(0, 5).toString() === '%PDF-')
-
-  const kPpt = await app.inject({ method: 'GET', url: '/api/public/promo/kyomi-by-anax/presentation.pptx' })
-  assert.equal(kPpt.statusCode, 200)
-  assert.ok(kPpt.rawPayload.subarray(0, 2).toString() === 'PK', 'KYOMI PPTX must stream valid OOXML zip')
+  // 6. Zero-leak public collateral endpoints: the page's files + dynamic catalog-kit fallback (NEVER raw /api/files/*)
+  for (const f of ['brochure.pdf', 'payment-plan.pdf', 'presentation.pptx']) {
+    const res = await app.inject({ method: 'GET', url: `/api/public/promo/kyomi-by-anax/${f}` })
+    assert.deepEqual([res.statusCode, res.headers.location], [302, `https://projects.swk.properties/kyomi-by-anax/${f}`], 'a project with a page gives the paper of that page')
+  }
 
   // Raw /api/files/* on customProp must NEVER be proxied — must synthesize SWK-branded PDF & PPTX via catalog-kit
   const osPdf = await app.inject({ method: 'GET', url: `/api/public/promo/${osSlug}/brochure.pdf` })
@@ -157,7 +150,7 @@ try {
   assert.equal(authSign.statusCode, 200, `Expected 200 for authenticated sign-link, got ${authSign.statusCode}: ${authSign.body}`)
   const signed = authSign.json()
   assert.ok(signed.ref && signed.path.includes('ref='))
-  assert.match(signed.url, /^https:\/\/projects\.swk\.properties\/new\/\?p=os-\d+/, 'staff only get the page on projects.swk.properties')
+  assert.match(signed.url, /^https:\/\/projects\.swk\.properties\/kyomi-by-anax\//, 'staff only get the page on projects.swk.properties')
   assert.ok(signed.whatsappMessage.includes(signed.url))
 
   // Valid signed ref attributes new lead to staff.id
@@ -254,25 +247,20 @@ try {
   const inactRow = q.get<any>(`SELECT promoter_id FROM leads WHERE id = ?`, inactLeadId)
   assert.equal(inactRow.promoter_id, null, 'Deactivated staff ref must not receive attribution')
 
-  // 14. projects.swk.properties live feed (/api/public/offplan) exposes all seeded flagships with films, reels, SWK downloads, homes, units & CORP headers
+  // 14. The live feed of projects.swk.properties has only what has no page of its own; every showcase project has one
   const feedRes = await app.inject({ method: 'GET', url: '/api/public/offplan' })
   assert.equal(feedRes.statusCode, 200)
-  const feed = feedRes.json()
-  assert.ok(Array.isArray(feed.items) && feed.items.length >= 40, `Expected >=40 live items for projects.swk.properties, got ${feed.items?.length}`)
-  const kyomiFeed = feed.items.find((i: any) => i.title === 'KYOMI Residences by ANAX')
-  assert.ok(kyomiFeed, 'KYOMI must appear in /api/public/offplan feed for projects.swk.properties')
-  assert.deepEqual([kyomiFeed.facts.from[0], kyomiFeed.facts.plan.length, kyomiFeed.facts.hand], [['Studio', 560_000], 5, 'Q4 2027'])
-  // every showcase project: the message has the right link, no price that no list gave, and a plan only when it is one
-  const factsOf = (t: string) => feed.items.find((i: any) => i.title === t).facts
-  assert.deepEqual(factsOf('Reef 995 by Reef').from, [['Studio', 753_000]])
-  assert.deepEqual([factsOf('Orchid Towers by Tiger').plan, factsOf('Izel by Zoya').plan], [[[60, 'mid'], [40, 'hand']], []])
-  assert.doesNotMatch(JSON.stringify(feed.items.map((i: any) => i.facts)), /undefined|NaN|Sharjah, Sharjah|Infinity"/)
-  assert.ok(kyomiFeed.film && kyomiFeed.film.endsWith('/media/launches/kyomi-by-anax/film.mp4'), 'KYOMI feed must include narrated film URL')
-  assert.ok(kyomiFeed.reel && kyomiFeed.reel.endsWith('/media/launches/kyomi-by-anax/reel.mp4'), 'KYOMI feed must include vertical reel URL')
-  assert.ok(kyomiFeed.files.length >= 4, 'KYOMI feed must include Brochure, Payment Plan, PPTX, and Film downloads')
-  assert.ok(kyomiFeed.homes.length >= 3 && kyomiFeed.units.length >= 6, 'KYOMI feed must include interactive Homes and Developer Price List units')
-  assert.ok(kyomiFeed.pics.length >= 1, 'KYOMI feed must include /live/<id>/<n> photos')
-  assert.equal(kPdf.headers['cross-origin-resource-policy'], 'cross-origin', 'Public brochure endpoint must allow cross-origin use by projects.swk.properties')
+  assert.deepEqual(feedRes.json().items.map((i: any) => i.title), ['SWK Custom Waterfront Launch'])
+  assert.doesNotMatch(JSON.stringify(feedRes.json().items.map((i: any) => i.facts)), /undefined|NaN|Infinity"/)
+  const { ALL_SHOWCASE_PROFILES } = await import('../src/server/domain/showcase-profiles')
+  for (const p of ALL_SHOWCASE_PROFILES) {
+    const j = (await app.inject({ method: 'GET', url: `/api/public/promo/${p.slug}` })).json()
+    assert.doesNotMatch(JSON.stringify(j), /\/media\/(communities|illustration)\//, `${p.slug}: no stock pictures`)
+    if (p.slug === 'the-arts-district-by-binghatti') continue
+    assert.equal(j.showcase.films.launchUrl, `https://projects.swk.properties/${p.slug}/film.mp4`)
+    assert.ok(j.showcase.films.slides[0].url.startsWith(`https://projects.swk.properties/${p.slug}/p01.jpg`), p.slug)
+  }
+  assert.equal(osPdf.headers['cross-origin-resource-policy'], 'cross-origin', 'Public brochure endpoint must allow cross-origin use by projects.swk.properties')
 
   console.log('offplan-showcase API integration tests: ALL PASSED')
 } finally {

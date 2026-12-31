@@ -16,6 +16,8 @@ const { q } = await import('../src/server/db')
 const { runUaeCatalogMigrationAndSeed } = await import('../src/server/domain/uae-catalog-sync')
 const { seedTrendingProjects } = await import('../src/server/domain/trending')
 const { applyLaunchPages, applyOwnerOrder, offPlanShare, publicOffPlan, retireOldOffPlan, RETIRE_KEY } = await import('../src/server/domain/launch-pages')
+const { seedShowcaseLaunches } = await import('../src/server/domain/showcase-seed')
+const { ALL_SHOWCASE_PROFILES } = await import('../src/server/domain/showcase-profiles')
 const { LAUNCH_PAGES, launchUrl, projectPageUrl } = await import('../src/shared/uae-catalog/launch-pages')
 const { TRENDING, trendingTitle } = await import('../src/shared/uae-catalog/trending')
 const { UAE_OFFPLAN_PROJECTS } = await import('../src/shared/uae-catalog')
@@ -24,14 +26,14 @@ const { hashPassword } = await import('../src/server/auth')
 const { buildApp } = await import('../src/server/app')
 
 // the list
-assert.deepEqual(new Set(LAUNCH_PAGES.map(p => p.slug)), new Set(['the-arts-district-by-binghatti', ...TRENDING.map(p => p.slug)]), 'one page for each project')
+assert.deepEqual(new Set(LAUNCH_PAGES.map(p => p.slug)), new Set(['orla-infinity', ...ALL_SHOWCASE_PROFILES.map(p => p.slug), ...TRENDING.map(p => p.slug)]), 'one page for each project')
 for (const p of LAUNCH_PAGES) {
   assert.ok(p.pics >= 1, p.slug)
   assert.equal(p.plan.reduce((n, s) => n + s[0], 0), p.plan.length ? 100 : 0, `${p.slug}: the plan adds up`)
   // the message that goes with the link: full, and nothing empty or promised in it
   const text = offPlanMessage(p.facts, launchUrl(p.slug), { name: 'Shabib Siraj', phone: '+971 55 155 4680', email: 'info@swkpropertiesuae.com' })
   for (const part of [p.title.toUpperCase(), '🏢 ', '💰 ', `🔗 https://projects.swk.properties/${p.slug}/`, 'Shabib Siraj, +971 55 155 4680', '✉️ info@swkpropertiesuae.com']) assert.ok(text.includes(part), `${p.slug}: ${part}`)
-  assert.equal(text.includes('📆 '), Boolean(p.plan.length || p.handover), p.slug)
+  assert.equal(text.includes('📆 '), Boolean(p.plan.length || p.facts.hand), p.slug)
   assert.doesNotMatch(text, /\b(undefined|null|NaN|ROI)\b|guarantee|\n\n\n/i, p.slug)
 }
 assert.equal(UAE_OFFPLAN_PROJECTS.length, 1 + TRENDING.filter(p => p.cat).length, 'the rest of the catalogue is out')
@@ -67,15 +69,30 @@ const gone = old('Old Tower', 'old-tower'), asked = old('Asked Tower', 'asked-to
 q.run(`INSERT INTO units (unit_no, property_id, created_at, updated_at) VALUES ('101', ?, ?, ?)`, asked, ts, ts)
 q.run(`INSERT INTO audit_log(at, user_id, entity, record_id, action) VALUES (?, 1, 'properties', ?, 'update')`, ts, edited)
 
-seedTrendingProjects()
+seedTrendingProjects(); seedShowcaseLaunches()
+const orla = old('ORLA Infinity Dorchester Collection by Omniyat', 'orla-infinity-dorchester-collection')
 const rowOf = (title: string) => q.get<any>(`SELECT * FROM properties WHERE lower(title) = ? AND deleted_at IS NULL`, title.toLowerCase())
 const fresh = TRENDING.find(p => !p.cat)!, staffPhoto = { id: 'mine', kind: 'photo', url: 'https://example.com/mine.jpg', order: 0, is_cover: true }
 const other = TRENDING.filter(p => !p.cat)[1]!
 q.run(`UPDATE properties SET media = ?, brochure_url = 'https://example.com/staff.pdf' WHERE id = ?`, JSON.stringify([staffPhoto]), rowOf(trendingTitle(other)).id)
 
+// a showcase record as it stands on the live system: stock pictures, a wrong place and date, and two things that a person did
+const loriza = rowOf('Loriza by Zoya'), stock = { id: 'sc-loriza-by-zoya-img-1', kind: 'photo', url: '/media/communities/dubai-hills-estate.webp', order: 0, is_cover: true }
+q.run(`UPDATE properties SET media = ?, community_id = 'Dubailand', sub_community = 'Marked by staff', handover_quarter = 'Q4 2027', brochure_url = '/media/launches/loriza/brochure.pdf' WHERE id = ?`, JSON.stringify([stock, { ...staffPhoto, is_cover: false }]), loriza.id)
+q.run(`INSERT INTO audit_log(at, user_id, entity, record_id, action, changes) VALUES (?, 1, 'properties', ?, 'update', '{"sub_community":["Dubailand","Marked by staff"]}')`, ts, loriza.id)
+
 assert.equal(applyLaunchPages(), LAUNCH_PAGES.length)
 assert.equal(applyLaunchPages(), 0, 'only once')
-assert.deepEqual(retireOldOffPlan(), { removed: 1, kept: 2 })
+// a page that got more pictures and a payment plan after the record was linked
+const safa = LAUNCH_PAGES.find(p => p.slug === 'damac-city-2')!, idOf = () => Number(q.val(`SELECT value FROM settings WHERE key = 'launch-page:damac-city-2'`)), idWas = idOf()
+const few = JSON.parse(q.val(`SELECT media FROM properties WHERE id = ?`, idWas) as string).filter((m: any) => m.kind === 'photo').slice(0, 2).map((m: any, i: number) => ({ ...m, is_cover: i === 1 }))
+q.run(`UPDATE properties SET media = ?, payment_plan_pdf_url = NULL WHERE id = ?`, JSON.stringify([...few, { ...staffPhoto, is_cover: false }]), idWas)
+q.run(`UPDATE settings SET value = '2|3|0|Illustration, not the project' WHERE key = 'launch-content:damac-city-2'`)
+assert.equal(applyLaunchPages(), 1)
+const again = q.get<any>(`SELECT * FROM properties WHERE id = ?`, idWas), pics = JSON.parse(again.media).filter((m: any) => m.url.includes('/damac-city-2/p'))
+assert.deepEqual([pics.filter((m: any) => m.kind === 'photo').length, idOf(), again.payment_plan_pdf_url], [safa.pics, idWas, launchUrl('damac-city-2', 'payment-plan.pdf')])
+assert.deepEqual(JSON.parse(again.media).filter((m: any) => m.is_cover || m.id === 'mine').map((m: any) => m.id), ['launch-damac-city-2-p02.jpg', 'mine'], 'the chosen cover and the picture of staff stay')
+assert.deepEqual(retireOldOffPlan(), { removed: 1, kept: 3 })
 assert.equal(retireOldOffPlan(), null, 'only once')
 const deleted = (id: number) => q.val(`SELECT deleted_at FROM properties WHERE id = ?`, id)
 assert.equal(deleted(gone), q.val(`SELECT value FROM settings WHERE key = ?`, RETIRE_KEY), 'the date in settings brings them back')
@@ -89,6 +106,18 @@ assert.equal(a.video_url, launchUrl(fresh.slug, 'film.mp4'))
 const b = rowOf(trendingTitle(other)), mineFirst = JSON.parse(b.media)
 assert.equal(b.brochure_url, 'https://example.com/staff.pdf', 'what staff typed stays')
 assert.deepEqual(mineFirst.filter((m: any) => m.is_cover).map((m: any) => m.id), ['mine'], 'the cover staff chose stays')
+const l = rowOf('Loriza by Zoya'), shots = JSON.parse(l.media).filter((m: any) => m.kind === 'photo')
+assert.deepEqual([l.community_id, l.sub_community, l.handover_quarter, l.brochure_url], ['Dubai South', 'Marked by staff', 'Q4 2028', launchUrl('loriza-by-zoya', 'brochure.pdf')])
+assert.equal(shots[0].url, launchUrl('loriza-by-zoya', 'p01.jpg'))
+assert.ok(shots.some((m: any) => m.id === 'mine') && !shots.some((m: any) => m.id.startsWith('sc-')), 'the stock picture goes, the picture of staff stays')
+assert.deepEqual([q.val(`SELECT price FROM properties WHERE id = ?`, orla), q.val(`SELECT project_page_url FROM properties WHERE id = ?`, orla)], [2_200_000_000, launchUrl('orla-infinity')])
+for (const r of q.all<any>(`SELECT title, project_page_url, media, video_url, brochure_url, ppt_url, floor_plan_url FROM properties WHERE deleted_at IS NULL AND is_off_plan = 1 AND project_page_url IS NOT NULL AND lower(title) NOT LIKE '%arts district%'`)) {
+  assert.doesNotMatch(r.media, /\/media\/(communities|illustration)\//, `${r.title}: no stock pictures`)
+  for (const f of ['video_url', 'brochure_url', 'ppt_url', 'floor_plan_url']) assert.ok(r[f]?.startsWith('https://'), `${r.title}: ${f}`)
+}
+// the price of the seed is not a newer price than the one on the page
+const siana = LAUNCH_PAGES.find(p => p.slug === 'siana-by-zoya')!
+assert.equal(offPlanShare('properties', [rowOf('Siana by Zoya').id])!.message, offPlanMessage(siana.facts, launchUrl('siana-by-zoya'), { name: 'Shabib Siraj', phone: '+971 55 155 4680', email: 'info@swkpropertiesuae.com' }))
 const arts = rowOf('The Arts District by Binghatti')
 assert.equal(arts.project_page_url, launchUrl('the-arts-district-by-binghatti'))
 assert.ok(JSON.parse(arts.media)[0].url.startsWith('/media/launches/'), 'The Arts District keeps its own pictures')

@@ -348,8 +348,8 @@ const SEEDS: PartnerCompactSeed[] = [
     shortName: 'Mirari Lagoons',
     developerCode: 'ZOYA',
     developerName: 'Zoya Developments',
-    community: 'Dubai South',
-    communityCode: 'DSOUTH',
+    community: 'Dubai Industrial City',
+    communityCode: 'ALQOUZIND',
     tagline: '77 Audited Live Lagoon Units · 40% Off Full Cash (From AED 386.4K Net)',
     heroEmoji: '🌊',
     statusBadge: '40% OFF FULL CASH · 77 LIVE UNITS',
@@ -363,8 +363,8 @@ const SEEDS: PartnerCompactSeed[] = [
     roiPercent: 10.4,
     unitMix: 'Studio, 1BR & 2BR Lagoon Apartments',
     description:
-      'Mirari Lagoons by Zoya is our highest-inventory Dubai South opportunity — 77 verified available units including Lagoon Studios from AED 386,400 net on the 40% full-cash festive allocation (list AED 644K), 1-Bedrooms from AED 566,400 cash, and 2-Bedrooms from AED 676,200 cash (or 5%–15% discounted payment plans).',
-    highlights: ['40% Off Full Cash (List × 0.60)', 'Studios From AED 386.4K Cash', '5%–15% Off Payment Plan', '77 Live Audited Units', 'Dubai South Lagoon Living', '0% Buyer Commission'],
+      'Mirari Lagoons by Zoya is our highest-inventory Dubai Industrial City opportunity — 77 verified available units including Lagoon Studios from AED 386,400 net on the 40% full-cash festive allocation (list AED 644K), 1-Bedrooms from AED 566,400 cash, and 2-Bedrooms from AED 676,200 cash (or 5%–15% discounted payment plans).',
+    highlights: ['40% Off Full Cash (List × 0.60)', 'Studios From AED 386.4K Cash', '5%–15% Off Payment Plan', '77 Live Audited Units', 'Lagoon Living', '0% Buyer Commission'],
     mediaDir: 'mirari-lagoons-by-zoya',
     photos: [
       { url: '/media/launches/mirari-lagoons-by-zoya/r03-lifestyle.webp', title: 'Mirari Lagoons — Waterfront Lifestyle', category: 'Exterior' },
@@ -387,7 +387,7 @@ const SEEDS: PartnerCompactSeed[] = [
     dldProof: [
       { metric: 'AED 386.4K', label: '40% Off Net Cash Studio', sub: 'Verified List AED 644K × 0.60' },
       { metric: '77 Units', label: 'Live Audited Inventory', sub: 'Direct from Zoya availability sheet' },
-      { metric: 'AED 851/sf', label: '2BR Net Cash PSF', sub: 'Deep arbitrage vs Dubai South peers' },
+      { metric: 'AED 851/sf', label: '2BR Net Cash PSF', sub: 'Net of the 40% cash offer' },
     ],
     eoiTiers: [{ label: '40% Off Full Cash', amount: 'From AED 386,400 Net' }, { label: 'Discounted Payment Plan', amount: '5% – 15% Off List' }],
     eoiNote: 'Request exact unit numbers (#319, #216, #127 and 74 more) from SWK Properties live Zoya desk.',
@@ -502,14 +502,14 @@ const SEEDS: PartnerCompactSeed[] = [
       { cat: 'studio' as const, title: 'Studio (7 Avail)', subtitle: '40% Cash AED 395,400 · Dubai South', areaMin: 396, areaMax: 398, priceAed: 659_000, cashPriceAed: 395_400 },
       { cat: '2' as const, title: '2-Bedroom (#109 Series · 34 Units)', subtitle: '40% Cash AED 766,200 · 806 – 950 sq ft', areaMin: 806, areaMax: 950, priceAed: 1_277_000, cashPriceAed: 766_200 },
     ]],
-    ['cellista-by-zoya', 'Cellista by Zoya', 'Cellista', 'Al Furjan / Dubailand', 'FURJAN', 1_335_000, 801_000, 'Q4 2028', '43 Live 2BR Units · 40% Cash From AED 801K (AED 869–995/sqft)', [
+    ['cellista-by-zoya', 'Cellista by Zoya', 'Cellista', 'Dubai South', 'DSOUTH', 1_335_000, 801_000, 'Q4 2028', '43 Live 2BR Units · 40% Cash From AED 801K (AED 869–995/sqft)', [
       { cat: '2' as const, title: '2-Bedroom (#311 Series · 43 Avail)', subtitle: '40% Cash AED 801,000 · Up to 1,103 sq ft', areaMin: 814, areaMax: 1103, priceAed: 1_335_000, cashPriceAed: 801_000 },
     ]],
     ['elvora-by-zoya', 'Elvora by Zoya', 'Elvora', 'Dubai Land Residence Complex', 'DLRC', 1_264_000, 758_400, 'Q4 2028', '15 Live Units Still Open · 1BR From AED 758.4K Cash · 2BR From AED 971.4K Cash', [
       { cat: '1' as const, title: '1-Bedroom (#608 Series · 10 Avail)', subtitle: '40% Cash AED 758,400 · Spacious 802–872 sq ft', areaMin: 802, areaMax: 872, priceAed: 1_264_000, cashPriceAed: 758_400 },
       { cat: '2' as const, title: '2-Bedroom (5 Avail)', subtitle: '40% Cash AED 971,400 · 1,046–1,064 sq ft', areaMin: 1046, areaMax: 1064, priceAed: 1_619_000, cashPriceAed: 971_400 },
     ]],
-    ['loriza-by-zoya', 'Loriza by Zoya', 'Loriza', 'Dubailand', 'DLRC', 1_193_000, 715_800, 'Q4 2028', '5 Remaining 2BR Units · 40% Cash AED 715.8K or 5% Off Payment Plan', [
+    ['loriza-by-zoya', 'Loriza by Zoya', 'Loriza', 'Dubai South', 'DSOUTH', 1_193_000, 715_800, 'Q4 2028', '5 Remaining 2BR Units · 40% Cash AED 715.8K or 5% Off Payment Plan', [
       { cat: '2' as const, title: '2-Bedroom Residence (5 Avail)', subtitle: '40% Cash AED 715,800 · Disc PP AED 1,133,350', areaMin: 759, areaMax: 786, priceAed: 1_193_000, cashPriceAed: 715_800 },
     ]],
     ['izel-by-zoya', 'Izel by Zoya', 'Izel', 'Dubailand', 'DLRC', 1_126_000, 675_600, 'Q4 2028', 'Final 2 Oversized 1BR Units (800–852 sq ft) · 40% Cash AED 675.6K or 15% Off PP', [
@@ -518,7 +518,7 @@ const SEEDS: PartnerCompactSeed[] = [
     ['nuve-by-zoya', 'Nuvé by Zoya', 'Nuvé', 'Dubai Land Residence Complex', 'DLRC', 879_000, 527_400, 'Q4 2028', '2 Secretly Available Oversized Studios (630–779 sq ft) · 40% Cash AED 527.4K', [
       { cat: 'studio' as const, title: 'Oversized Studio (#118 · 2 Avail)', subtitle: '40% Cash AED 527,400 · 15% Off PP AED 747,150', areaMin: 630, areaMax: 779, priceAed: 879_000, cashPriceAed: 527_400 },
     ]],
-    ['miorah-maison-by-zoya', 'Miorah Maison by Zoya', 'Miorah Maison', 'Dubailand', 'DLRC', 1_420_000, 852_000, 'Q4 2028', 'Final 2 Boutique 2BR Suites (946–1,080 sq ft) · 40% Cash From AED 852K', [
+    ['miorah-maison-by-zoya', 'Miorah Maison by Zoya', 'Miorah Maison', 'Dubai South', 'DSOUTH', 1_420_000, 852_000, 'Q4 2028', 'Final 2 Boutique 2BR Suites (946–1,080 sq ft) · 40% Cash From AED 852K', [
       { cat: '2' as const, title: '2-Bedroom Boutique Suite (#414 · 2 Avail)', subtitle: '40% Cash AED 852,000 · 946–1,080 sq ft', areaMin: 946, areaMax: 1080, priceAed: 1_420_000, cashPriceAed: 852_000 },
     ]],
   ] as const).map(([slug, title, shortName, comm, commCode, fromPrice, cashPrice, handover, tagline, units]): PartnerCompactSeed => ({

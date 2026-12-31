@@ -15,13 +15,15 @@ import { bad, fromCents, nowIso, safeJson, toCents } from '../util'
 import { SWK_CONTACT_NAME } from '../../shared/corporate-footer'
 import { clientContact, ourContactOnly } from '../../shared/client-contact'
 import { offPlanMessages, type OffPlanFacts } from '../../shared/offplan-message'
-import { normalizeMediaList, type ProjectMediaItem } from '../../shared/media'
+import { normalizeMediaList, satelliteViewUrl, type ProjectMediaItem } from '../../shared/media'
 import { UAE_PROJECTS } from '../../shared/uae-catalog'
 import { LAUNCH_BY_URL, LAUNCH_CHECKED, LAUNCH_PAGES, launchUrl, projectPageUrl, type LaunchPage } from '../../shared/uae-catalog/launch-pages'
 import { TRENDING, quarterOf } from '../../shared/uae-catalog/trending'
 import { findShowcaseProfile, type FlagshipShowcaseProfile } from './showcase-profiles'
 
 type Row = Record<string, any>
+// the catalogue has this one under a longer name
+const AS_IN_OS: Record<string, string> = { 'orla-infinity': 'ORLA Infinity Dorchester Collection by Omniyat' }
 const mark = (key: string, value: string, ts: string) =>
   q.run(`INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, key, value, ts)
 
@@ -40,35 +42,42 @@ function pageMedia(p: LaunchPage, ts: string): ProjectMediaItem[] {
   return out
 }
 
-/** Once for each project. What staff typed or uploaded stays; only empty fields and what SWK OS had filled in itself change. */
+/** What a record takes over from its page; a new value here brings the new pictures and papers into a record that is linked already. */
+const contentOf = (p: LaunchPage) => [p.pics, p.homes.length, p.plan.length, p.note].join('|')
+
+/** Once for each project, and again when its page has other pictures or papers. What staff typed or uploaded stays; only empty fields and what SWK OS had filled in itself change. */
 export function applyLaunchPages(): number {
-  const done = new Set(q.all<Row>(`SELECT key FROM settings WHERE key LIKE 'launch-page:%'`).map(r => r.key))
-  const todo = LAUNCH_PAGES.filter(p => !done.has(`launch-page:${p.slug}`))
+  const done = new Map(q.all<Row>(`SELECT key, value FROM settings WHERE key LIKE 'launch-page:%' OR key LIKE 'launch-content:%'`).map(r => [r.key as string, String(r.value)]))
+  const todo = LAUNCH_PAGES.filter(p => done.get(`launch-content:${p.slug}`) !== contentOf(p))
   if (!todo.length) return 0
   const ts = nowIso(), specs = new Map(UAE_PROJECTS.map(p => [p.slug, p])), listed = new Map(TRENDING.map(p => [p.slug, p]))
   let n = 0
   tx(() => {
     for (const p of todo) {
       const t = listed.get(p.slug), spec = specs.get(t ? t.cat ?? '' : p.slug)
-      const id = t ? Number(q.val(`SELECT value FROM settings WHERE key = ?`, `trending:${p.slug}`) || 0) : 0
-      const r = q.get<Row>(id ? `SELECT * FROM properties WHERE id = ? AND deleted_at IS NULL` : `SELECT * FROM properties WHERE lower(title) = ? AND deleted_at IS NULL ORDER BY id LIMIT 1`, id || p.title.toLowerCase())
+      const linked = done.get(`launch-page:${p.slug}`)
+      const id = linked != null ? Number(linked) : t ? Number(q.val(`SELECT value FROM settings WHERE key = ?`, `trending:${p.slug}`) || 0) : 0
+      const r = linked === '0' ? undefined : q.get<Row>(id ? `SELECT * FROM properties WHERE id = ? AND deleted_at IS NULL` : `SELECT * FROM properties WHERE (lower(title) IN (?, ?) OR notes LIKE ?) AND deleted_at IS NULL ORDER BY id LIMIT 1`, ...(id ? [id] : [p.title.toLowerCase(), String(AS_IN_OS[p.slug] ?? '').toLowerCase(), `%ShowcaseSlug: ${p.slug}.%`]))
       if (r) {
         const set: Row = { project_page_url: launchUrl(p.slug) }
         // The Arts District came with its own pictures, film and papers, so it only gets the link.
-        if (t) {
-          const mine = (m: ProjectMediaItem) => m.id === `trending-${p.slug}-area` || Boolean(spec && m.id.startsWith(`prj-${spec.slug}-`))
-          const staff = normalizeMediaList(r.media).filter(m => !mine(m)), page = pageMedia(p, ts)
-          set.media = JSON.stringify([...page.map(m => ({ ...m, is_cover: Boolean(m.is_cover) && !staff.some(s => s.is_cover) })), ...staff].map((m, order) => ({ ...m, order })))
+        if (p.slug !== 'the-arts-district-by-binghatti') {
+          const cat = spec?.slug ?? /(?:^|[^e])Slug: ([a-z0-9-]+)\./.exec(String(r.notes ?? ''))?.[1], checked = p.checked ?? LAUNCH_CHECKED
+          const mine = (m: ProjectMediaItem) => m.id.startsWith(`launch-${p.slug}-`) || STOCK_PHOTO.test(m.url) || m.id === `trending-${p.slug}-area` || m.id.startsWith(`sc-${p.slug}-`) || Boolean(cat && m.id.startsWith(`prj-${cat}-`))
+          const now = normalizeMediaList(r.media), staff = now.filter(m => !mine(m)), page = pageMedia(p, ts)
+          // the cover somebody chose stays, also when it is one of the page's pictures
+          const chosen = now.find(m => m.is_cover)?.id, cover = staff.some(m => m.is_cover) ? '' : page.some(m => m.id === chosen) ? chosen : page[0]!.id
+          set.media = JSON.stringify([...page.map(m => ({ ...m, is_cover: m.id === cover })), ...staff].map((m, order) => ({ ...m, order })))
           const fill = (col: string, value: unknown, guess?: unknown) => {
             const now = String(r[col] ?? '')
-            if (value != null && value !== '' && (!now || now.startsWith('/api/catalog-kit/') || (guess != null && now === String(guess)))) set[col] = value
+            if (value != null && value !== '' && (!now || /^\/(api\/catalog-kit|media\/launches)\//.test(now) || (guess != null && now === String(guess)))) set[col] = value
           }
           fill('video_url', launchUrl(p.slug, 'film.mp4'), spec?.videoUrl)
           fill('brochure_url', launchUrl(p.slug, 'brochure.pdf'), spec?.brochureUrl)
           fill('ppt_url', launchUrl(p.slug, 'presentation.pptx'), spec?.pptUrl)
           if (p.plan.length) {
             fill('payment_plan_pdf_url', launchUrl(p.slug, 'payment-plan.pdf'), spec?.paymentPlanPdfUrl)
-            fill('payment_plan_summary', `${p.plan.map(([pct, words]) => `${pct}% ${words.toLowerCase()}`).join(', ')} (advertised, checked ${LAUNCH_CHECKED})`, spec?.paymentPlan.label)
+            fill('payment_plan_summary', `${p.plan.map(([pct, words]) => `${pct}% ${words.toLowerCase()}`).join(', ')} (advertised, checked ${checked})`, spec?.paymentPlan.label)
           }
           if (p.homes[0]) fill('floor_plan_url', launchUrl(p.slug, `home-${p.homes[0][0]}.webp`))
           if (p.geo) { fill('latitude', String(p.geo[0]), spec?.lat); fill('longitude', String(p.geo[1]), spec?.lng) }
@@ -76,13 +85,26 @@ export function applyLaunchPages(): number {
           if (p.handover && p.handover > ts.slice(0, 10) && (!r.handover_quarter || r.handover_quarter === spec?.handoverQuarter)) {
             set.handover_quarter = quarterOf(p.handover); set.completion_year = Number(p.handover.slice(0, 4)); set.available_date = p.handover
           }
-          if (p.start && r.price == null) { set.price = toCents(p.start); set.notes = `${r.notes ?? ''}\nStarting price AED ${p.start.toLocaleString('en-US')}: advertised by the developer, checked ${LAUNCH_CHECKED}. Confirm it before you quote it.`.trim() }
+          if (p.start && r.price == null) { set.price = toCents(p.start); set.notes = `${r.notes ?? ''}\nStarting price AED ${p.start.toLocaleString('en-US')}: advertised by the developer, checked ${checked}. Confirm it before you quote it.`.trim() }
+          // a record that the showcase seed made has places and dates that nobody checked; what a person changed stays
+          const prof = /ShowcaseSlug: /.test(String(r.notes)) ? findShowcaseProfile(p.slug) : null
+          const log = prof || AS_IN_OS[p.slug] ? q.all<Row>(`SELECT action, changes FROM audit_log WHERE entity = 'properties' AND record_id = ? AND user_id IS NOT NULL`, r.id) : []
+          if ((prof || AS_IN_OS[p.slug]) && !log.some(l => l.action === 'create')) {
+            const typed = new Set(log.flatMap(l => Object.keys(safeJson(l.changes, {}) as Row)))
+            const fix: Row = !prof ? { price: p.start && toCents(p.start), payment_plan: p.plan.map(s => s[0]).join('/') } : {
+              community_id: prof.community, sub_community: prof.community, community_ref: q.val(`SELECT id FROM communities WHERE code = ? AND deleted_at IS NULL`, prof.communityCode ?? ''),
+              handover_quarter: prof.handover, completion_year: Number(prof.handoverDate.slice(0, 4)), available_date: prof.handoverDate, amenities: p.amenities?.join('\n'),
+              ...(p.geo ? { latitude: String(p.geo[0]), longitude: String(p.geo[1]), virtual_tour_url: satelliteViewUrl(...p.geo) } : {}), ...(p.facts.line ? { launch_status: 'Ready / Completed' } : {}),
+            }
+            for (const [col, v] of Object.entries(fix)) if (v != null && v !== '' && !typed.has(col)) set[col] = v
+          }
         }
         const cols = Object.keys(set)
         q.run(`UPDATE properties SET ${cols.map(c => `${qi(c)} = ?`).join(', ')}, updated_at = ?, version = COALESCE(version, 1) + 1 WHERE id = ?`, ...cols.map(c => set[c]), ts, r.id)
         n++
       }
-      mark(`launch-page:${p.slug}`, String(r?.id ?? 0), ts)
+      if (linked == null) mark(`launch-page:${p.slug}`, String(r?.id ?? 0), ts)
+      mark(`launch-content:${p.slug}`, contentOf(p), ts)
     }
   })
   return n
@@ -413,7 +435,7 @@ function factsOf(r: Row, label: ReturnType<typeof labels>): OffPlanFacts {
   const page = LAUNCH_BY_URL.get(String(r.project_page_url ?? ''))
   if (!page) return publicProject(r, label).facts
   // a price that staff changed after the page was made is the newest one
-  const price = Math.round(Number(fromCents(r.price))) || 0, known = [page.start, page.facts.start, ...(page.facts.from ?? []).map(f => f[1])]
+  const price = Math.round(Number(fromCents(r.price))) || 0, known = [findShowcaseProfile(page.slug)?.fromPriceAed, page.start, page.facts.start, ...(page.facts.from ?? []).map(f => f[1])]
   return price && !known.includes(price) ? { ...page.facts, from: undefined, start: price } : page.facts
 }
 

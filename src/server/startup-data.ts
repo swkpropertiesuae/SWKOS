@@ -77,17 +77,17 @@ export async function runStartupDataTasks() {
       if (t.added || t.corrected) console.log(`Trending off-plan projects: ${t.added} added, ${t.corrected} corrected.`)
     } catch (e) { console.warn('[trending] skipped:', (e as Error).message) }
     try {
+      const { seedShowcaseLaunches } = await import('./domain/showcase-seed')
+      const sc = seedShowcaseLaunches()
+      if (sc.added) console.log(`SWK flagship showcase launches seeded: ${sc.added} added.`)
+    } catch (e) { console.warn('[showcase-seed] skipped:', (e as Error).message) }
+    try {
       const { applyLaunchPages, applyOwnerOrder, retireOldOffPlan } = await import('./domain/launch-pages')
       const n = applyLaunchPages(), old = retireOldOffPlan(), out = applyOwnerOrder()
       if (n) console.log(`Off-plan projects linked to their page on projects.swk.properties: ${n}.`)
       if (out) console.log(`Off-plan projects taken out for the Owner: ${out.removed.length} (${out.removed.join(', ')}). Withdrawn because a lead or deal uses them: ${out.withdrawn.length} (${out.withdrawn.join(', ')}).`)
       if (old) console.log(`Old catalogue off-plan projects taken out: ${old.removed}. Kept because somebody changed or uses them: ${old.kept}.`)
     } catch (e) { console.warn('[launch-pages] skipped:', (e as Error).message) }
-    try {
-      const { seedShowcaseLaunches } = await import('./domain/showcase-seed')
-      const sc = seedShowcaseLaunches()
-      if (sc.added) console.log(`SWK flagship showcase launches seeded: ${sc.added} added.`)
-    } catch (e) { console.warn('[showcase-seed] skipped:', (e as Error).message) }
   }
   // not awaited: drawing takes about a second for each file and the server can start meanwhile
   void import('./domain/ecosystem').then(m => m.redrawOldContact())

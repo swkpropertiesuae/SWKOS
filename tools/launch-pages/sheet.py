@@ -5,14 +5,14 @@ from words import *; import page as PG; from openpyxl import Workbook; from open
 A=json.load(open(R+'gen/data.json')); W=Workbook(); s=W.active; s.title='Links'
 H=['Project','Developer','Area','Type','Page','Film','Reel','Brochure','Presentation','Payment plan PDF','Payment plan','Handover','Lowest price AED','What the price is','Sales, last 12 months','Check before you send','Plan source']; s.append(H)
 for a in A:
-    u=PG.BASE+a['slug']+'/'; P=a.get('units') or a['prices']; lo=min((p['price'] for p in P),default=a['start'] or None); w='price list' if a.get('units') else 'typical registered price' if P else 'advertised start price' if a['start'] else 'no price yet'; c=[]
+    u=PG.BASE+a['slug']+'/'; P=a.get('units') or a['prices']; lo=min((p['price'] for p in P),default=a['start'] or None); w='price list' if a.get('units') else 'typical registered price' if isreg(a) else 'advertised start price' if P else 'advertised start price' if a['start'] else 'no price yet'; c=[]
     if a['planAlt']: c.append('Other pages show another payment plan: '+'; '.join(a['planAlt']))
     if not a['plan']: c.append('No payment plan found')
     if a['illus']: c.append('No own pictures found, uses illustrations')
     if a['family']: c.append('Pictures show '+a['family'])
     if not a['hand']: c.append('Handover date '+('on the register has passed' if a['late'] else 'not found'))
-    elif a['hand']['src']!='register': c.append('Handover date is from adverts, not the register')
-    if not P: c.append('Too few sales for a fair price')
+    elif a['hand']['src']=='advertised': c.append('Handover date is from adverts, not the register')
+    if not a.get('units') and not isreg(a): c.append('Too few sales for a fair price')
     if not a['geoOwn']: c.append('Drive times are from the middle of the area')
     ps=a['planSrc']; ps=ps if isinstance(ps,str) else ', '.join(map(str,ps or []))
     s.append([a['name'],a['dev'],a['area'],a['things'],u,u+'film.mp4',u+'reel.mp4',u+'brochure.pdf',u+'presentation.pptx',u+'payment-plan.pdf' if a['plan'] else '',planline(a),handfact(a),lo,w,a['sales'],'. '.join(c),ps])

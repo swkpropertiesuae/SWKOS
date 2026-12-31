@@ -13,7 +13,7 @@ export const generateStaticParams = () => projects.map((p) => ({ slug: p.slug })
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = get((await params).slug)!;
-  const title = `${p.title}, ${p.area}`, description = `${p.tagline} Handover: ${p.handfact}. Prices, 3D floor plans, payment plan, film and brochure.`;
+  const title = `${p.title}, ${p.area}`, description = `${p.tagline} ${/^Ready/.test(p.handfact) ? p.handfact : `Handover: ${p.handfact}`}. Prices, 3D floor plans, payment plan, film and brochure.`;
   return { title, description, openGraph: { title, description, type: "website", url: `/${p.slug}/`, images: [{ url: `/${p.slug}/og.jpg`, width: 1200, height: 630 }] }, twitter: { card: "summary_large_image", title, description, images: [`/${p.slug}/og.jpg`] } };
 }
 

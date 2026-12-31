@@ -53,12 +53,12 @@ assert.equal(r2.added, 0, 'Second seedShowcaseLaunches() run must be idempotent 
 const kyomi = q.get<any>(`SELECT * FROM properties WHERE lower(title) = ? AND deleted_at IS NULL`, 'kyomi residences by anax')
 assert.ok(kyomi, 'KYOMI Residences by ANAX must be seeded in properties')
 assert.equal(kyomi.is_off_plan, 1)
-assert.equal(kyomi.project_page_url, null, 'Seeded flagship must keep project_page_url NULL')
-assert.equal(kyomi.handover_quarter, 'Q4 2027')
+assert.equal(kyomi.project_page_url, null, 'the seed leaves the link to applyLaunchPages()')
+assert.equal(kyomi.handover_quarter, 'Q1 2028', 'the date of the project page')
 assert.equal(kyomi.payment_plan, '30/70')
 assert.ok(kyomi.developer_ref, 'KYOMI must resolve developer_ref to ANAX Developments')
-assert.equal(kyomi.brochure_url, '/media/launches/kyomi-by-anax/brochure.pdf')
-assert.equal(kyomi.video_url, '/media/launches/kyomi-by-anax/film.mp4')
+assert.equal(kyomi.brochure_url, 'https://projects.swk.properties/kyomi-by-anax/brochure.pdf')
+assert.equal(kyomi.video_url, 'https://projects.swk.properties/kyomi-by-anax/film.mp4')
 
 // 5. Verify Zoya, Wasl, Tiger, Reef, Acube, Imtiaz, Crystal rows present
 for (const title of [
@@ -90,8 +90,8 @@ const bareId = Number(
 const r3 = seedShowcaseLaunches()
 assert.equal(r3.added, 0, 'Enriching existing KYOMI by ANAX row must NOT insert a duplicate row')
 const enriched = q.get<any>(`SELECT * FROM properties WHERE id = ?`, bareId)
-assert.equal(enriched.brochure_url, '/media/launches/kyomi-by-anax/brochure.pdf')
-assert.equal(enriched.video_url, '/media/launches/kyomi-by-anax/film.mp4')
+assert.equal(enriched.brochure_url, 'https://projects.swk.properties/kyomi-by-anax/brochure.pdf')
+assert.equal(enriched.video_url, 'https://projects.swk.properties/kyomi-by-anax/film.mp4')
 assert.ok(JSON.parse(enriched.media).length >= 10, 'Bare row must be enriched with KYOMI renders and floorplans')
 assert.ok(String(enriched.notes).includes('ShowcaseSlug: kyomi-by-anax.'))
 
