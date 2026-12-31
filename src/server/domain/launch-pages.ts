@@ -18,7 +18,7 @@ import { offPlanMessages, type OffPlanFacts } from '../../shared/offplan-message
 import { normalizeMediaList, satelliteViewUrl, type ProjectMediaItem } from '../../shared/media'
 import { UAE_PROJECTS } from '../../shared/uae-catalog'
 import { LAUNCH_BY_URL, LAUNCH_CHECKED, LAUNCH_PAGES, launchUrl, projectPageUrl, type LaunchPage } from '../../shared/uae-catalog/launch-pages'
-import { TRENDING, quarterOf } from '../../shared/uae-catalog/trending'
+import { TRENDING, trendingTitle, quarterOf } from '../../shared/uae-catalog/trending'
 import { findShowcaseProfile, type FlagshipShowcaseProfile } from './showcase-profiles'
 
 type Row = Record<string, any>
@@ -60,6 +60,8 @@ export function applyLaunchPages(): number {
       const r = linked === '0' ? undefined : q.get<Row>(id ? `SELECT * FROM properties WHERE id = ? AND deleted_at IS NULL` : `SELECT * FROM properties WHERE (lower(title) IN (?, ?) OR notes LIKE ?) AND deleted_at IS NULL ORDER BY id LIMIT 1`, ...(id ? [id] : [p.title.toLowerCase(), String(AS_IN_OS[p.slug] ?? '').toLowerCase(), `%ShowcaseSlug: ${p.slug}.%`]))
       if (r) {
         const set: Row = { project_page_url: launchUrl(p.slug) }
+        // the name on the page, unless staff gave their own; the catalogue finds its records by title, so those keep theirs
+        if (t && !spec && r.title === trendingTitle(t)) { set.title = p.title; if (r.project_name === t.name) set.project_name = p.title.replace(/ by .*$/, '') }
         // The Arts District came with its own pictures, film and papers, so it only gets the link.
         if (p.slug !== 'the-arts-district-by-binghatti') {
           const cat = spec?.slug ?? /(?:^|[^e])Slug: ([a-z0-9-]+)\./.exec(String(r.notes ?? ''))?.[1], checked = p.checked ?? LAUNCH_CHECKED
