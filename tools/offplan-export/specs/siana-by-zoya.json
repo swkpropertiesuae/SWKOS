@@ -1,0 +1,223 @@
+{
+  "slug": "siana-by-zoya",
+  "title": "Siana by Zoya",
+  "shortName": "Siana",
+  "developer": "Zoya Developments",
+  "community": "Dubai Industrial City (DIC)",
+  "emirate": "Dubai",
+  "tagline": "Earliest Zoya Handover (Q4 2027) \u00b7 Net Cash From AED 658/sq ft",
+  "badge": "40% OFF FULL CASH \u00b7 LIVE AUDITED INVENTORY",
+  "fromPriceAed": 785000,
+  "handover": "Q4 2027",
+  "paymentPlanLabel": "40% Cash Off \u00b7 Q4 2027",
+  "paymentHeadline": "40% Off Full Cash (Net From AED 471,000) or Discounted Payment Plan",
+  "configuration": "Audited Live Inventory \u00b7 Dubai Industrial City (DIC)",
+  "totalUnitsLabel": "Audited Live Zoya Availability Matrix",
+  "tenure": "Freehold",
+  "roiEstimate": "9.0% \u2013 11.2% Est. Net Yield on 40% Cash Entry",
+  "serviceCharge": "AED 13\u201315 / sq ft (est.)",
+  "locationSummary": "Located in Dubai Industrial City (DIC), Dubai with direct E311/E611 corridor connectivity and rapid capital appreciation driven by Dubai South & Dubailand expansion.",
+  "locationHighlights": [
+    "40% Off Full Cash (List \u00d7 0.60)",
+    "Net From AED 471,000",
+    "Audited 259-Unit Live Matrix",
+    "0% Buyer Commission"
+  ],
+  "description": "Siana by Zoya stands out as Zoya Developments' earliest-delivery building (Q4 2027) in Dubai Industrial City \u2014 including a signature 1-Bedroom + Private Pool unit dropping to AED 658/sq ft on the 40% full-cash festive allocation.",
+  "highlights": [
+    "40% Off Full Cash",
+    "Net Cash From AED 471,000",
+    "Audited Live Unit Sheet",
+    "0% Buyer Commission"
+  ],
+  "brochureRenders": [
+    {
+      "file": "r03-lifestyle.webp",
+      "title": "Siana \u2014 Community & Lifestyle Context",
+      "category": "Lifestyle"
+    },
+    {
+      "file": "r01-spotlight.webp",
+      "title": "Siana \u2014 Official Unit Spotlight #1",
+      "category": "Exterior"
+    },
+    {
+      "file": "r02-spotlight.webp",
+      "title": "Siana \u2014 Official Unit Spotlight #2",
+      "category": "Featured Unit"
+    },
+    {
+      "file": "r04-lifestyle.webp",
+      "title": "Siana \u2014 Community & Lifestyle Context",
+      "category": "Lifestyle"
+    },
+    {
+      "file": "r05-lifestyle.webp",
+      "title": "Siana \u2014 Community & Lifestyle Context",
+      "category": "Lifestyle"
+    },
+    {
+      "file": "r06-lifestyle.webp",
+      "title": "Siana \u2014 Community & Lifestyle Context",
+      "category": "Lifestyle"
+    }
+  ],
+  "floorplanPages": [
+    {
+      "file": "r01-spotlight.webp",
+      "title": "Studio Residence (632 sq ft)",
+      "category": "studio",
+      "areaMinSqft": 632,
+      "areaMaxSqft": 632,
+      "view": "Community & Pool",
+      "levels": "Live Inventory",
+      "priceAed": 785000
+    },
+    {
+      "file": "r01-spotlight.webp",
+      "title": "1-Bedroom + Private Pool (#101)",
+      "category": "1",
+      "areaMinSqft": 626,
+      "areaMaxSqft": 626,
+      "view": "Community & Pool",
+      "levels": "Live Inventory",
+      "priceAed": 889000
+    },
+    {
+      "file": "r01-spotlight.webp",
+      "title": "2-Bedroom Family Suite (#402)",
+      "category": "2",
+      "areaMinSqft": 997,
+      "areaMaxSqft": 997,
+      "view": "Community & Pool",
+      "levels": "Live Inventory",
+      "priceAed": 1292000
+    }
+  ],
+  "milestones": [
+    {
+      "pct": 20,
+      "label": "Booking & Allocation Deposit (+ 4% DLD)",
+      "timing": "On Reservation (or 100% Cash for 40% Off)",
+      "phase": "book"
+    },
+    {
+      "pct": 40,
+      "label": "Construction Milestones",
+      "timing": "During Construction",
+      "phase": "mid"
+    },
+    {
+      "pct": 40,
+      "label": "On Completion / Post-Handover",
+      "timing": "Q4 2027",
+      "phase": "hand"
+    }
+  ],
+  "eoi": {
+    "priorityNote": "40% Full-Cash discount applies strictly to 100% cash allocations (List \u00d7 0.60, starting AED 471,000). Verified live unit sheet held by SWK Properties.",
+    "tiers": [
+      {
+        "label": "Full Cash Allocation (40% Off)",
+        "amount": "From AED 471,000"
+      },
+      {
+        "label": "Payment Plan Booking",
+        "amount": "AED 30,000 EOI"
+      }
+    ]
+  },
+  "amenityGroups": [
+    {
+      "key": "wellness",
+      "label": "Water & Wellness",
+      "image": "r01-spotlight.webp",
+      "items": [
+        "Resort Swimming Pool & Sun Deck",
+        "Wellness Studio & Yoga Pavilion",
+        "Modern Fitness Club",
+        "Landscaped Courtyard Gardens"
+      ]
+    },
+    {
+      "key": "living",
+      "label": "Community & Convenience",
+      "image": "r03-lifestyle.webp",
+      "items": [
+        "Grand Designer Lobby",
+        "Children's Play Area & BBQ Deck",
+        "Covered Resident Parking",
+        "24/7 Access Security"
+      ]
+    }
+  ],
+  "destinations": [
+    {
+      "mins": 12,
+      "name": "Al Maktoum International Airport (DWC)",
+      "category": "Airport"
+    },
+    {
+      "mins": 15,
+      "name": "Expo City Dubai",
+      "category": "Transport"
+    },
+    {
+      "mins": 22,
+      "name": "Dubai Hills Mall",
+      "category": "Shopping"
+    },
+    {
+      "mins": 25,
+      "name": "Downtown Dubai & Burj Khalifa",
+      "category": "Landmark"
+    }
+  ],
+  "dldProof": [
+    {
+      "metric": "40% OFF",
+      "label": "Festive Full-Cash Discount",
+      "sub": "Drops net entry to AED 471,000"
+    },
+    {
+      "metric": "259 Units",
+      "label": "Audited Zoya Live Matrix",
+      "sub": "Row-by-row live availability verified across 10 buildings"
+    },
+    {
+      "metric": "Q4 2027",
+      "label": "Target Key Handover",
+      "sub": "0% buyer commission via SWK Properties"
+    }
+  ],
+  "narrationScript": [
+    {
+      "file": "r01-spotlight.webp",
+      "kicker": "ZOYA DEVELOPMENTS \u00b7 SWK LIVE MATRIX",
+      "title": "Siana by Zoya",
+      "sub": "Dubai Industrial City (DIC) \u00b7 40% Off Full Cash Allocation",
+      "voice": "Presenting Siana by Zoya in Dubai Industrial City (DIC), Dubai, audited directly from Zoya Developments live inventory by SWK Properties."
+    },
+    {
+      "file": "r02-spotlight.webp",
+      "kicker": "40% OFF FULL CASH ENTRY",
+      "title": "Net From AED 471,000",
+      "sub": "List From AED 785,000 \u00b7 Handover Q4 2027",
+      "voice": "Qualified cash investors unlock forty percent off list prices, bringing net entry to just 471,000 dirhams with handover targeted for Q4 2027."
+    },
+    {
+      "file": "r03-lifestyle.webp",
+      "kicker": "FLEXIBLE PAYMENT ALTERNATIVES",
+      "title": "40% Cash Off \u00b7 Q4 2027",
+      "sub": "Zero Buyer Commission \u00b7 Direct Developer Allocation",
+      "voice": "Prefer structured instalments? Flexible payment plans with up to fifteen percent discount are also available across remaining units."
+    },
+    {
+      "file": "r01-spotlight.webp",
+      "kicker": "CLAIM YOUR ALLOCATION",
+      "title": "SWK Properties \u00b7 Direct Desk",
+      "sub": "+971 55 155 4680 \u00b7 RERA ORN 51517",
+      "voice": "Message SWK Properties now for the full live unit matrix, exact cash pricing, and instant unit reservation."
+    }
+  ]
+}

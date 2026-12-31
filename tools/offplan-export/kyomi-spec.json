@@ -1,0 +1,151 @@
+{
+  "slug": "kyomi-by-anax",
+  "title": "KYOMI Residences by ANAX",
+  "shortName": "KYOMI Residences",
+  "developer": "ANAX Developments",
+  "developerShort": "ANAX",
+  "community": "Warsan Fourth",
+  "subCommunity": "International City Phase 2 (Al Warsan 4)",
+  "emirate": "Dubai",
+  "tagline": "Live Close to Everything — Boutique Modern Living in Warsan Fourth, Dubai",
+  "heroEmoji": "✨",
+  "configuration": "G+P+6",
+  "totalUnits": 123,
+  "totalUnitsLabel": "120 Residences + 3 Retail",
+  "tenure": "Freehold",
+  "furnishing": "Fully Equipped Kitchens · Smart Living",
+  "handover": "Q4 2027",
+  "handoverIso": "2027-12-31",
+  "dldProjectNo": "3575",
+  "statusBadge": "Off-Plan · New Launch",
+  "fromPriceAed": 560000,
+  "pricingSource": "developer_launch",
+  "pricingDisclosure": "Verified ANAX launch starting prices (Studio from AED 560K, 1BR from AED 921.5K, 2BR from AED 1.60M). Sub-type figures are indicative guides — confirm live developer availability before booking.",
+  "paymentPlanLabel": "30/70",
+  "paymentHeadline": "Five clear milestones — only 30% during construction and 70% on handover",
+  "dldFeePct": 4,
+  "adminFeeNote": "4% Dubai Land Department fee + AED 5,000 developer admin + AED 1,100 registration fee payable on booking.",
+  "milestones": [
+    { "pct": 10, "label": "On Booking", "timing": "Immediate reservation (+ 4% DLD)", "phase": "book" },
+    { "pct": 10, "label": "2nd Instalment", "timing": "1 month after booking", "phase": "mid" },
+    { "pct": 5, "label": "Construction Milestone", "timing": "March 2027", "phase": "mid" },
+    { "pct": 5, "label": "Construction Milestone", "timing": "September 2027", "phase": "mid" },
+    { "pct": 70, "label": "On Completion", "timing": "Q4 2027 Handover", "phase": "hand" }
+  ],
+  "eoi": {
+    "headline": "Reserve Priority Allocation",
+    "subtitle": "Submit your Expression of Interest directly through SWK Properties with 0% buyer commission and escrow-protected DLD registration.",
+    "summary": "Studio & 1 BHK AED 50K | 2 BHK AED 100K",
+    "tiers": [
+      { "label": "Studio & 1 Bedroom", "amount": "AED 50,000" },
+      { "label": "2 Bedroom Corner & Retail", "amount": "AED 100,000" }
+    ],
+    "priorityNote": "Pay 10% on booking and lock priority floor & view selection ahead of handover in Q4 2027."
+  },
+  "geo": [25.1545, 55.4175],
+  "locationSummary": "Master-developed by Nakheel in Warsan Fourth, sitting directly beside Academic City's 30+ universities with immediate access to Sheikh Mohammed Bin Zayed Road (E311), Ras Al Khor Road, and the upcoming Dubai Metro Blue Line station just 5 minutes away.",
+  "locationHighlights": [
+    "5 Min to Blue Line Metro",
+    "Direct E311 & Ras Al Khor Access",
+    "30+ Universities Next Door",
+    "Nakheel Master Community"
+  ],
+  "description": "KYOMI Residences by ANAX Developments is a boutique G+P+6 residential and mixed-use address in Warsan Fourth, Dubai, pairing strong horizontal architecture, deep curved balconies, high ceilings, and full-height glazing with fully equipped kitchens, walk-in closets in select residences, resort pool decks, a rooftop open-air cinema, and ground-level convenience retail.",
+  "highlights": [
+    "Resort Swimming Pool & Pergola Deck",
+    "Rooftop Open-Air Amphitheatre & Cinema",
+    "Panoramic Indoor & Outdoor Gym",
+    "Outdoor Yoga Deck & Zen Garden",
+    "5 Min to Upcoming Blue Line Metro",
+    "Only 30% During Construction (30/70 Plan)"
+  ],
+  "brochureRenders": [
+    { "page": 9, "file": "r01-facade-day.webp", "title": "Architectural Daylight Facade", "category": "Exterior" },
+    { "page": 25, "file": "r02-facade-twilight.webp", "title": "Twilight Illuminated Elevation", "category": "Exterior" },
+    { "page": 10, "file": "r03-courtyard-pool.webp", "title": "Courtyard & Poolside Facade", "category": "Exterior" },
+    { "page": 21, "file": "r04-pool-deck.webp", "title": "Resort Pool, Kids Pool & Timber Pergola", "category": "Amenities" },
+    { "page": 22, "file": "r05-rooftop-cinema.webp", "title": "Twilight Rooftop Amphitheatre & Cinema", "category": "Amenities" },
+    { "page": 23, "file": "r06-fitness-gym.webp", "title": "Panoramic Glass Fitness Studio", "category": "Amenities" },
+    { "page": 12, "file": "r07-grand-lobby.webp", "title": "Grand Marble Reception Lobby", "category": "Arrival" },
+    { "page": 14, "file": "r08-residents-lounge.webp", "title": "Designer Residents' Lounge", "category": "Arrival" },
+    { "page": 15, "file": "r09-living-kitchen.webp", "title": "Open-Plan Living & Equipped Kitchen", "category": "Interiors" },
+    { "page": 16, "file": "r10-balcony-living.webp", "title": "Full-Height Glazing & Deep Balcony", "category": "Interiors" },
+    { "page": 17, "file": "r11-master-bedroom.webp", "title": "Master Suite & Illuminated Wardrobe", "category": "Interiors" },
+    { "page": 18, "file": "r12-spa-bathroom.webp", "title": "Travertine & Matte-Black Spa Bath", "category": "Interiors" }
+  ],
+  "floorplanPages": [
+    { "id": "studio-t1", "page": 4, "file": "fp-studio-1.webp", "category": "studio", "title": "Studio — Type 1", "subtitle": "Efficient boutique residence with deep curved balcony & equipped kitchen", "view": "Pool & Community View", "levels": "Floors 1 – 6", "areaMinSqft": 385, "areaMaxSqft": 430, "internalSqft": 318, "balconySqft": 67, "priceAed": 560000, "unitsCount": 55, "features": ["Fully Equipped Kitchen", "Curved Balcony", "Full-Height Glazing", "Smart Storage"] },
+    { "id": "studio-t2", "page": 9, "file": "fp-studio-2.webp", "category": "studio", "title": "Studio — Type 2", "subtitle": "Expanded studio layout with generous outdoor terrace", "view": "Skyline & Community View", "levels": "Floors 1 – 6", "areaMinSqft": 411, "areaMaxSqft": 540, "internalSqft": 345, "balconySqft": 115, "priceAed": 595000, "unitsCount": 7, "features": ["Expanded Terrace", "Equipped Kitchen", "Built-in Wardrobes", "High Ceilings"] },
+    { "id": "1br-t1", "page": 3, "file": "fp-1br-1.webp", "category": "1", "title": "1 Bedroom — Type 1", "subtitle": "Bright open-plan 1-bedroom suite with dual living zones", "view": "Community View", "levels": "Floors 1 – 6", "areaMinSqft": 796, "areaMaxSqft": 899, "internalSqft": 585, "balconySqft": 211, "priceAed": 921500, "unitsCount": 7, "features": ["Equipped Kitchen", "Powder Room", "Deep Balcony", "En-Suite Bedroom"] },
+    { "id": "1br-t2", "page": 11, "file": "fp-1br-2.webp", "category": "1", "title": "1 Bedroom — Type 2", "subtitle": "Signature oversized 1-bedroom with walk-in closet & wide terrace", "view": "Pool View", "levels": "Floors 1 – 6", "areaMinSqft": 971, "areaMaxSqft": 1151, "internalSqft": 725, "balconySqft": 246, "priceAed": 1045000, "unitsCount": 20, "features": ["Walk-in Closet", "Oversized Layout", "2 Bathrooms", "Pool Aspect"] },
+    { "id": "1br-t3", "page": 10, "file": "fp-1br-3.webp", "category": "1", "title": "1 Bedroom — Type 3", "subtitle": "Smartly proportioned 1-bedroom ideal for high-yield rental demand", "view": "Skyline View", "levels": "Floors 1 – 6", "areaMinSqft": 776, "areaMaxSqft": 802, "internalSqft": 565, "balconySqft": 211, "priceAed": 921500, "unitsCount": 21, "features": ["2 Bathrooms", "Open Kitchen", "Full-Height Glazing", "High Yield Layout"] },
+    { "id": "1br-t4", "page": 57, "file": "fp-1br-4.webp", "category": "1", "title": "1 Bedroom — Type 4", "subtitle": "Architectural corner 1BR with 10.3m wrap-around balcony & powder room", "view": "Skyline & Community View", "levels": "Floors 1 – 6", "areaMinSqft": 768, "areaMaxSqft": 1140, "internalSqft": 539, "balconySqft": 230, "priceAed": 935000, "unitsCount": 6, "features": ["10.3m Wrap Balcony", "Guest Powder Room", "Equipped Kitchen", "Corner Aspect"] },
+    { "id": "1br-t5", "page": 113, "file": "fp-1br-5.webp", "category": "1", "title": "1 Bedroom — Type 5", "subtitle": "Exclusive single-stack 1-bedroom residence", "view": "Pool View", "levels": "Upper Level", "areaMinSqft": 803, "areaMaxSqft": 803, "internalSqft": 612, "balconySqft": 191, "priceAed": 950000, "unitsCount": 1, "features": ["Limited 1-of-1 Layout", "Equipped Kitchen", "Private Balcony", "High Ceilings"] },
+    { "id": "1br-t6", "page": 121, "file": "fp-1br-6.webp", "category": "1", "title": "1 Bedroom — Type 6", "subtitle": "Top-floor 6th-level 1-bedroom residence with panoramic terrace", "view": "Skyline View", "levels": "6th Floor", "areaMinSqft": 912, "areaMaxSqft": 912, "internalSqft": 660, "balconySqft": 252, "priceAed": 995000, "unitsCount": 1, "features": ["Top-Floor 6th Level", "252 sq.ft. Terrace", "Equipped Kitchen", "2 Bathrooms"] },
+    { "id": "2br-t1", "page": 120, "file": "fp-2br-1.webp", "category": "2", "title": "2 Bedroom — Type 1", "subtitle": "Rare boutique 2-bedroom corner family residence", "view": "Pool & Skyline View", "levels": "6th Floor", "areaMinSqft": 1295, "areaMaxSqft": 1295, "internalSqft": 985, "balconySqft": 310, "priceAed": 1600000, "unitsCount": 1, "features": ["1 of Only 2 in Tower", "Twin En-Suite Baths", "Wrap Terrace", "Equipped Kitchen"] },
+    { "id": "2br-t2", "page": 122, "file": "fp-2br-2.webp", "category": "2", "title": "2 Bedroom — Type 2", "subtitle": "Flagship largest residence in KYOMI with sweeping dual-aspect views", "view": "Panoramic Skyline View", "levels": "6th Floor", "areaMinSqft": 1363, "areaMaxSqft": 1363, "internalSqft": 1035, "balconySqft": 328, "priceAed": 1640000, "unitsCount": 1, "features": ["Largest Residence (1,363 sq.ft.)", "Walk-in Wardrobe", "Guest Powder Room", "6th Floor Corner"] },
+    { "id": "retail-g", "page": 2, "file": "fp-retail.webp", "category": "retail", "title": "Ground-Level Retail Space", "subtitle": "High-visibility street-front retail serving 120+ residences & Warsan Fourth", "view": "Boulevard Frontage", "levels": "Ground Floor", "areaMinSqft": 1348, "areaMaxSqft": 1348, "internalSqft": 1348, "balconySqft": 0, "priceAed": null, "unitsCount": 3, "features": ["Street-Front Exposure", "High Ceiling Shell", "Dedicated Drop-off", "Limited 3 Units"] }
+  ],
+  "amenityGroups": [
+    {
+      "key": "water",
+      "label": "Pool & Leisure",
+      "image": "r04-pool-deck.webp",
+      "items": ["Resort Swimming Pool", "Dedicated Kids' Pool", "Sun Lounger Deck", "Timber Pergola Dining Lounge", "Poolside Showers & Changing Rooms"]
+    },
+    {
+      "key": "fitness",
+      "label": "Fitness & Wellness",
+      "image": "r06-fitness-gym.webp",
+      "items": ["Panoramic Glass Indoor Gym", "Outdoor Fitness Station", "Outdoor Yoga Deck", "Landscaped Zen Garden", "Jogging & Walking Path"]
+    },
+    {
+      "key": "social",
+      "label": "Social & Cinema",
+      "image": "r05-rooftop-cinema.webp",
+      "items": ["Rooftop Open-Air Amphitheatre", "Outdoor Twilight Cinema", "Designer Residents' Lounge", "Children's Play Zone"]
+    },
+    {
+      "key": "arrival",
+      "label": "Arrival & Living",
+      "image": "r07-grand-lobby.webp",
+      "items": ["Grand Marble Reception Lobby", "Bronze Lift Lobby", "3 Ground-Level Retail Outlets", "Fully Equipped Kitchens", "High Ceilings & Full-Height Glazing", "24/7 Security & Covered Parking"]
+    }
+  ],
+  "destinations": [
+    { "name": "Life Medical Center, International City", "mins": 3, "category": "Healthcare" },
+    { "name": "Upcoming Dubai Metro Blue Line Station", "mins": 5, "category": "Transport" },
+    { "name": "Union Coop, International City", "mins": 10, "category": "Retail" },
+    { "name": "University of Birmingham, Dubai", "mins": 11, "category": "Education" },
+    { "name": "Dragon Mart", "mins": 11, "category": "Retail" },
+    { "name": "Fakeeh University Hospital", "mins": 11, "category": "Healthcare" },
+    { "name": "Aster Speciality Clinic", "mins": 11, "category": "Healthcare" },
+    { "name": "City Centre Mirdif", "mins": 12, "category": "Retail" },
+    { "name": "NMC DIC Clinic & Pharmacy", "mins": 12, "category": "Healthcare" },
+    { "name": "GEMS Wellington Academy", "mins": 16, "category": "Education" },
+    { "name": "University of Dubai", "mins": 17, "category": "Education" },
+    { "name": "Our Own High School, Al Warqa", "mins": 17, "category": "Education" },
+    { "name": "Dubai Safari Park", "mins": 18, "category": "Leisure" },
+    { "name": "IMG Worlds of Adventure", "mins": 19, "category": "Leisure" },
+    { "name": "Dubai International Airport (DXB)", "mins": 25, "category": "Transport" },
+    { "name": "Dubai Mall & Downtown Dubai", "mins": 26, "category": "Retail" },
+    { "name": "Global Village", "mins": 26, "category": "Leisure" },
+    { "name": "Dubai International Financial Centre (DIFC)", "mins": 31, "category": "Transport" },
+    { "name": "Kite Beach", "mins": 40, "category": "Leisure" },
+    { "name": "Al Maktoum International Airport (DWC)", "mins": 45, "category": "Transport" }
+  ],
+  "dldProof": [
+    { "metric": "DLD #3575", "label": "Registered Escrow Project", "sub": "Officially registered with Dubai Land Department (June 2026)" },
+    { "metric": "30 / 70", "label": "Investor-Weighted Plan", "sub": "Only 30% during construction; 70% payable on Q4 2027 handover" },
+    { "metric": "5 Min", "label": "Blue Line Metro Corridor", "sub": "Positioned in Warsan Fourth beside 30+ Academic City universities" },
+    { "metric": "AED 560K", "label": "Accessible Freehold Entry", "sub": "Boutique 120-residence building with 0% primary buyer fee" }
+  ],
+  "narrationScript": [
+    { "scene": "intro", "render": "r01-facade-day.webp", "kicker": "SWK PROPERTIES EXCLUSIVE PRESENTATION", "headline": "KYOMI Residences by ANAX", "sub": "Warsan Fourth · Dubai", "voice": "Introducing Kyomi Residences by Anax Developments, exclusively presented by SWK Properties Dubai." },
+    { "scene": "architecture", "render": "r02-facade-twilight.webp", "kicker": "BOUTIQUE G+P+6 ARCHITECTURE", "headline": "Live Close to Everything", "sub": "120 Freehold Residences & 3 Retail Spaces", "voice": "Located in Warsan Fourth, just five minutes from the upcoming Dubai Metro Blue Line and next door to Academic City's thirty universities." },
+    { "scene": "interiors", "render": "r09-living-kitchen.webp", "kicker": "CRAFTED INTERIORS", "headline": "Studios, 1 & 2 Bedrooms", "sub": "From AED 560,000 · Fully Equipped Kitchens", "voice": "Choose from thoughtfully planned studios starting from five hundred and sixty thousand dirhams, spacious one-bedroom suites from nine hundred and twenty-one thousand, and rare corner two-bedroom residences." },
+    { "scene": "amenities", "render": "r04-pool-deck.webp", "kicker": "CURATED RESORT LIFESTYLE", "headline": "Pool, Cinema & Wellness", "sub": "Resort Pool · Rooftop Cinema · Glass Gym · Zen Garden", "voice": "Unwind beside the resort swimming pool, catch evening screenings at the rooftop open-air amphitheatre, or recharge in the panoramic glass gym and outdoor yoga deck." },
+    { "scene": "payment", "render": "r05-rooftop-cinema.webp", "kicker": "30 / 70 PAYMENT PLAN", "headline": "Only 30% Until Handover", "sub": "10% Booking · 20% Construction · 70% Q4 2027", "voice": "Secure your residence with just ten percent on booking, twenty percent during construction, and seventy percent upon completion in Q4 twenty twenty-seven." },
+    { "scene": "outro", "render": "r07-grand-lobby.webp", "kicker": "0% PRIMARY BUYER COMMISSION", "headline": "Reserve with SWK Properties", "sub": "+971 55 155 4680 · RERA ORN 51517", "voice": "Contact SWK Properties today for live availability, floor plans, and priority unit allocation." }
+  ]
+}

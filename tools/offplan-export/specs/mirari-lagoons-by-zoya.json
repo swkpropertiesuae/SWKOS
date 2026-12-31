@@ -1,0 +1,223 @@
+{
+  "slug": "mirari-lagoons-by-zoya",
+  "title": "Mirari Lagoons by Zoya",
+  "shortName": "Mirari Lagoons",
+  "developer": "Zoya Developments",
+  "community": "Dubai South",
+  "emirate": "Dubai",
+  "tagline": "77 Live Lagoon Units \u00b7 40% Off Full Cash (From AED 386.4K Net)",
+  "badge": "40% OFF FULL CASH \u00b7 LIVE AUDITED INVENTORY",
+  "fromPriceAed": 644000,
+  "handover": "Q4 2028",
+  "paymentPlanLabel": "40% Cash Off / 15% PP",
+  "paymentHeadline": "40% Off Full Cash (Net From AED 386,400) or Discounted Payment Plan",
+  "configuration": "Audited Live Inventory \u00b7 Dubai South",
+  "totalUnitsLabel": "Audited Live Zoya Availability Matrix",
+  "tenure": "Freehold",
+  "roiEstimate": "9.0% \u2013 11.2% Est. Net Yield on 40% Cash Entry",
+  "serviceCharge": "AED 13\u201315 / sq ft (est.)",
+  "locationSummary": "Located in Dubai South, Dubai with direct E311/E611 corridor connectivity and rapid capital appreciation driven by Dubai South & Dubailand expansion.",
+  "locationHighlights": [
+    "40% Off Full Cash (List \u00d7 0.60)",
+    "Net From AED 386,400",
+    "Audited 259-Unit Live Matrix",
+    "0% Buyer Commission"
+  ],
+  "description": "Mirari Lagoons by Zoya delivers 77 audited live units in Dubai South \u2014 Dubai's fastest-growing aviation and logistics corridor near Al Maktoum International Airport \u2014 featuring lagoon-facing studios, 1BR, and 2BR apartments with an extraordinary 40% full-cash discount (from AED 386,400 net) or up to 15% off payment plans.",
+  "highlights": [
+    "40% Off Full Cash",
+    "Net Cash From AED 386,400",
+    "Audited Live Unit Sheet",
+    "0% Buyer Commission"
+  ],
+  "brochureRenders": [
+    {
+      "file": "r03-lifestyle.webp",
+      "title": "Mirari Lagoons \u2014 Community & Lifestyle Context",
+      "category": "Lifestyle"
+    },
+    {
+      "file": "r01-spotlight.webp",
+      "title": "Mirari Lagoons \u2014 Official Unit Spotlight #1",
+      "category": "Exterior"
+    },
+    {
+      "file": "r02-spotlight.webp",
+      "title": "Mirari Lagoons \u2014 Official Unit Spotlight #2",
+      "category": "Featured Unit"
+    },
+    {
+      "file": "r04-lifestyle.webp",
+      "title": "Mirari Lagoons \u2014 Community & Lifestyle Context",
+      "category": "Lifestyle"
+    },
+    {
+      "file": "r05-lifestyle.webp",
+      "title": "Mirari Lagoons \u2014 Community & Lifestyle Context",
+      "category": "Lifestyle"
+    },
+    {
+      "file": "r06-lifestyle.webp",
+      "title": "Mirari Lagoons \u2014 Community & Lifestyle Context",
+      "category": "Lifestyle"
+    }
+  ],
+  "floorplanPages": [
+    {
+      "file": "r01-spotlight.webp",
+      "title": "Studio Lagoon Suite (#319)",
+      "category": "studio",
+      "areaMinSqft": 364,
+      "areaMaxSqft": 364,
+      "view": "Community & Pool",
+      "levels": "Live Inventory",
+      "priceAed": 644000
+    },
+    {
+      "file": "r01-spotlight.webp",
+      "title": "1-Bedroom Lagoon View (#216)",
+      "category": "1",
+      "areaMinSqft": 600,
+      "areaMaxSqft": 600,
+      "view": "Community & Pool",
+      "levels": "Live Inventory",
+      "priceAed": 944000
+    },
+    {
+      "file": "r01-spotlight.webp",
+      "title": "2-Bedroom Corner Lagoon (#127)",
+      "category": "2",
+      "areaMinSqft": 795,
+      "areaMaxSqft": 795,
+      "view": "Community & Pool",
+      "levels": "Live Inventory",
+      "priceAed": 1127000
+    }
+  ],
+  "milestones": [
+    {
+      "pct": 20,
+      "label": "Booking & Allocation Deposit (+ 4% DLD)",
+      "timing": "On Reservation (or 100% Cash for 40% Off)",
+      "phase": "book"
+    },
+    {
+      "pct": 40,
+      "label": "Construction Milestones",
+      "timing": "During Construction",
+      "phase": "mid"
+    },
+    {
+      "pct": 40,
+      "label": "On Completion / Post-Handover",
+      "timing": "Q4 2028",
+      "phase": "hand"
+    }
+  ],
+  "eoi": {
+    "priorityNote": "40% Full-Cash discount applies strictly to 100% cash allocations (List \u00d7 0.60, starting AED 386,400). Verified live unit sheet held by SWK Properties.",
+    "tiers": [
+      {
+        "label": "Full Cash Allocation (40% Off)",
+        "amount": "From AED 386,400"
+      },
+      {
+        "label": "Payment Plan Booking",
+        "amount": "AED 30,000 EOI"
+      }
+    ]
+  },
+  "amenityGroups": [
+    {
+      "key": "wellness",
+      "label": "Water & Wellness",
+      "image": "r01-spotlight.webp",
+      "items": [
+        "Resort Swimming Pool & Sun Deck",
+        "Wellness Studio & Yoga Pavilion",
+        "Modern Fitness Club",
+        "Landscaped Courtyard Gardens"
+      ]
+    },
+    {
+      "key": "living",
+      "label": "Community & Convenience",
+      "image": "r03-lifestyle.webp",
+      "items": [
+        "Grand Designer Lobby",
+        "Children's Play Area & BBQ Deck",
+        "Covered Resident Parking",
+        "24/7 Access Security"
+      ]
+    }
+  ],
+  "destinations": [
+    {
+      "mins": 12,
+      "name": "Al Maktoum International Airport (DWC)",
+      "category": "Airport"
+    },
+    {
+      "mins": 15,
+      "name": "Expo City Dubai",
+      "category": "Transport"
+    },
+    {
+      "mins": 22,
+      "name": "Dubai Hills Mall",
+      "category": "Shopping"
+    },
+    {
+      "mins": 25,
+      "name": "Downtown Dubai & Burj Khalifa",
+      "category": "Landmark"
+    }
+  ],
+  "dldProof": [
+    {
+      "metric": "40% OFF",
+      "label": "Festive Full-Cash Discount",
+      "sub": "Drops net entry to AED 386,400"
+    },
+    {
+      "metric": "259 Units",
+      "label": "Audited Zoya Live Matrix",
+      "sub": "Row-by-row live availability verified across 10 buildings"
+    },
+    {
+      "metric": "Q4 2028",
+      "label": "Target Key Handover",
+      "sub": "0% buyer commission via SWK Properties"
+    }
+  ],
+  "narrationScript": [
+    {
+      "file": "r01-spotlight.webp",
+      "kicker": "ZOYA DEVELOPMENTS \u00b7 SWK LIVE MATRIX",
+      "title": "Mirari Lagoons by Zoya",
+      "sub": "Dubai South \u00b7 40% Off Full Cash Allocation",
+      "voice": "Presenting Mirari Lagoons by Zoya in Dubai South, Dubai, audited directly from Zoya Developments live inventory by SWK Properties."
+    },
+    {
+      "file": "r02-spotlight.webp",
+      "kicker": "40% OFF FULL CASH ENTRY",
+      "title": "Net From AED 386,400",
+      "sub": "List From AED 644,000 \u00b7 Handover Q4 2028",
+      "voice": "Qualified cash investors unlock forty percent off list prices, bringing net entry to just 386,400 dirhams with handover targeted for Q4 2028."
+    },
+    {
+      "file": "r03-lifestyle.webp",
+      "kicker": "FLEXIBLE PAYMENT ALTERNATIVES",
+      "title": "40% Cash Off / 15% PP",
+      "sub": "Zero Buyer Commission \u00b7 Direct Developer Allocation",
+      "voice": "Prefer structured instalments? Flexible payment plans with up to fifteen percent discount are also available across remaining units."
+    },
+    {
+      "file": "r01-spotlight.webp",
+      "kicker": "CLAIM YOUR ALLOCATION",
+      "title": "SWK Properties \u00b7 Direct Desk",
+      "sub": "+971 55 155 4680 \u00b7 RERA ORN 51517",
+      "voice": "Message SWK Properties now for the full live unit matrix, exact cash pricing, and instant unit reservation."
+    }
+  ]
+}

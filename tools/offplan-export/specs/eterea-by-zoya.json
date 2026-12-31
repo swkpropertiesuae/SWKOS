@@ -1,0 +1,223 @@
+{
+  "slug": "eterea-by-zoya",
+  "title": "Eterea by Zoya",
+  "shortName": "Eterea",
+  "developer": "Zoya Developments",
+  "community": "Majan, Dubailand",
+  "emirate": "Dubai",
+  "tagline": "55 Live Majan Units \u00b7 15% + 85\u00d71% Monthly Plan to 2034 or 40% Off Cash",
+  "badge": "40% OFF FULL CASH \u00b7 LIVE AUDITED INVENTORY",
+  "fromPriceAed": 1102000,
+  "handover": "Q4 2028",
+  "paymentPlanLabel": "15% + 85\u00d71% to 2034",
+  "paymentHeadline": "40% Off Full Cash (Net From AED 661,200) or Discounted Payment Plan",
+  "configuration": "Audited Live Inventory \u00b7 Majan, Dubailand",
+  "totalUnitsLabel": "Audited Live Zoya Availability Matrix",
+  "tenure": "Freehold",
+  "roiEstimate": "9.0% \u2013 11.2% Est. Net Yield on 40% Cash Entry",
+  "serviceCharge": "AED 13\u201315 / sq ft (est.)",
+  "locationSummary": "Located in Majan, Dubailand, Dubai with direct E311/E611 corridor connectivity and rapid capital appreciation driven by Dubai South & Dubailand expansion.",
+  "locationHighlights": [
+    "40% Off Full Cash (List \u00d7 0.60)",
+    "Net From AED 661,200",
+    "Audited 259-Unit Live Matrix",
+    "0% Buyer Commission"
+  ],
+  "description": "Eterea by Zoya offers 55 live apartments in Majan with Dubai's longest investor-friendly schedule \u2014 15% down followed by 85 monthly instalments of 1% running through 2034 \u2014 or an aggressive 40% off full-cash investor entry from AED 661,200 net.",
+  "highlights": [
+    "40% Off Full Cash",
+    "Net Cash From AED 661,200",
+    "Audited Live Unit Sheet",
+    "0% Buyer Commission"
+  ],
+  "brochureRenders": [
+    {
+      "file": "r03-lifestyle.webp",
+      "title": "Eterea \u2014 Community & Lifestyle Context",
+      "category": "Lifestyle"
+    },
+    {
+      "file": "r01-spotlight.webp",
+      "title": "Eterea \u2014 Official Unit Spotlight #1",
+      "category": "Exterior"
+    },
+    {
+      "file": "r02-spotlight.webp",
+      "title": "Eterea \u2014 Official Unit Spotlight #2",
+      "category": "Featured Unit"
+    },
+    {
+      "file": "r04-lifestyle.webp",
+      "title": "Eterea \u2014 Community & Lifestyle Context",
+      "category": "Lifestyle"
+    },
+    {
+      "file": "r05-lifestyle.webp",
+      "title": "Eterea \u2014 Community & Lifestyle Context",
+      "category": "Lifestyle"
+    },
+    {
+      "file": "r06-lifestyle.webp",
+      "title": "Eterea \u2014 Community & Lifestyle Context",
+      "category": "Lifestyle"
+    }
+  ],
+  "floorplanPages": [
+    {
+      "file": "r01-spotlight.webp",
+      "title": "1-Bedroom Residence (#105)",
+      "category": "1",
+      "areaMinSqft": 552,
+      "areaMaxSqft": 552,
+      "view": "Community & Pool",
+      "levels": "Live Inventory",
+      "priceAed": 1102000
+    },
+    {
+      "file": "r01-spotlight.webp",
+      "title": "2-Bedroom Residence (#504)",
+      "category": "2",
+      "areaMinSqft": 792,
+      "areaMaxSqft": 792,
+      "view": "Community & Pool",
+      "levels": "Live Inventory",
+      "priceAed": 1361000
+    },
+    {
+      "file": "r01-spotlight.webp",
+      "title": "3-Bedroom Signature Residence",
+      "category": "3+",
+      "areaMinSqft": 1826,
+      "areaMaxSqft": 1826,
+      "view": "Community & Pool",
+      "levels": "Live Inventory",
+      "priceAed": 4102000
+    }
+  ],
+  "milestones": [
+    {
+      "pct": 20,
+      "label": "Booking & Allocation Deposit (+ 4% DLD)",
+      "timing": "On Reservation (or 100% Cash for 40% Off)",
+      "phase": "book"
+    },
+    {
+      "pct": 40,
+      "label": "Construction Milestones",
+      "timing": "During Construction",
+      "phase": "mid"
+    },
+    {
+      "pct": 40,
+      "label": "On Completion / Post-Handover",
+      "timing": "Q4 2028",
+      "phase": "hand"
+    }
+  ],
+  "eoi": {
+    "priorityNote": "40% Full-Cash discount applies strictly to 100% cash allocations (List \u00d7 0.60, starting AED 661,200). Verified live unit sheet held by SWK Properties.",
+    "tiers": [
+      {
+        "label": "Full Cash Allocation (40% Off)",
+        "amount": "From AED 661,200"
+      },
+      {
+        "label": "Payment Plan Booking",
+        "amount": "AED 30,000 EOI"
+      }
+    ]
+  },
+  "amenityGroups": [
+    {
+      "key": "wellness",
+      "label": "Water & Wellness",
+      "image": "r01-spotlight.webp",
+      "items": [
+        "Resort Swimming Pool & Sun Deck",
+        "Wellness Studio & Yoga Pavilion",
+        "Modern Fitness Club",
+        "Landscaped Courtyard Gardens"
+      ]
+    },
+    {
+      "key": "living",
+      "label": "Community & Convenience",
+      "image": "r03-lifestyle.webp",
+      "items": [
+        "Grand Designer Lobby",
+        "Children's Play Area & BBQ Deck",
+        "Covered Resident Parking",
+        "24/7 Access Security"
+      ]
+    }
+  ],
+  "destinations": [
+    {
+      "mins": 12,
+      "name": "Al Maktoum International Airport (DWC)",
+      "category": "Airport"
+    },
+    {
+      "mins": 15,
+      "name": "Expo City Dubai",
+      "category": "Transport"
+    },
+    {
+      "mins": 22,
+      "name": "Dubai Hills Mall",
+      "category": "Shopping"
+    },
+    {
+      "mins": 25,
+      "name": "Downtown Dubai & Burj Khalifa",
+      "category": "Landmark"
+    }
+  ],
+  "dldProof": [
+    {
+      "metric": "40% OFF",
+      "label": "Festive Full-Cash Discount",
+      "sub": "Drops net entry to AED 661,200"
+    },
+    {
+      "metric": "259 Units",
+      "label": "Audited Zoya Live Matrix",
+      "sub": "Row-by-row live availability verified across 10 buildings"
+    },
+    {
+      "metric": "Q4 2028",
+      "label": "Target Key Handover",
+      "sub": "0% buyer commission via SWK Properties"
+    }
+  ],
+  "narrationScript": [
+    {
+      "file": "r01-spotlight.webp",
+      "kicker": "ZOYA DEVELOPMENTS \u00b7 SWK LIVE MATRIX",
+      "title": "Eterea by Zoya",
+      "sub": "Majan, Dubailand \u00b7 40% Off Full Cash Allocation",
+      "voice": "Presenting Eterea by Zoya in Majan, Dubailand, Dubai, audited directly from Zoya Developments live inventory by SWK Properties."
+    },
+    {
+      "file": "r02-spotlight.webp",
+      "kicker": "40% OFF FULL CASH ENTRY",
+      "title": "Net From AED 661,200",
+      "sub": "List From AED 1,102,000 \u00b7 Handover Q4 2028",
+      "voice": "Qualified cash investors unlock forty percent off list prices, bringing net entry to just 661,200 dirhams with handover targeted for Q4 2028."
+    },
+    {
+      "file": "r03-lifestyle.webp",
+      "kicker": "FLEXIBLE PAYMENT ALTERNATIVES",
+      "title": "15% + 85\u00d71% to 2034",
+      "sub": "Zero Buyer Commission \u00b7 Direct Developer Allocation",
+      "voice": "Prefer structured instalments? Flexible payment plans with up to fifteen percent discount are also available across remaining units."
+    },
+    {
+      "file": "r01-spotlight.webp",
+      "kicker": "CLAIM YOUR ALLOCATION",
+      "title": "SWK Properties \u00b7 Direct Desk",
+      "sub": "+971 55 155 4680 \u00b7 RERA ORN 51517",
+      "voice": "Message SWK Properties now for the full live unit matrix, exact cash pricing, and instant unit reservation."
+    }
+  ]
+}

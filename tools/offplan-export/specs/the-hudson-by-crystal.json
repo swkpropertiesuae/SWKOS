@@ -1,0 +1,252 @@
+{
+  "slug": "the-hudson-by-crystal",
+  "title": "The Hudson by Crystal",
+  "shortName": "The Hudson",
+  "developer": "Crystal Developments",
+  "community": "Jumeirah Village Circle (JVC)",
+  "emirate": "Dubai",
+  "tagline": "Opal by Crystal \u2014 Proportion, Simplicity & Purposeful JVC Living",
+  "badge": "OPAL BY CRYSTAL \u00b7 JVC FLAGSHIP LAUNCH",
+  "fromPriceAed": 695000,
+  "handover": "Q4 2027",
+  "paymentPlanLabel": "60/40",
+  "paymentHeadline": "20% on booking \u00b7 40% during construction \u00b7 40% on Q4 2027 handover",
+  "configuration": "Boutique Low-Rise \u00b7 Studio, 1BR & 2BR",
+  "totalUnitsLabel": "22 Verified Architectural Unit Stacks",
+  "tenure": "Freehold",
+  "roiEstimate": "8.4% \u2013 9.2% Est. JVC Gross Yield",
+  "serviceCharge": "AED 14\u201316 / sq ft (est.)",
+  "locationSummary": "Located at the heart of Jumeirah Village Circle (JVC) \u2014 Dubai's #1 residential transaction volume community \u2014 3 minutes from Circle Mall and 10 minutes from Dubai Hills Mall.",
+  "locationHighlights": [
+    "3 Min to Circle Mall",
+    "10 Min to Dubai Hills Mall",
+    "16 Min to Dubai Marina",
+    "#1 Rental Volume District"
+  ],
+  "description": "The Hudson marks the defining residential launch under Opal by Crystal in Jumeirah Village Circle \u2014 translating disciplined proportion and human-centered interiors into high-yielding studios, one-bedroom, and two-bedroom apartments crowned by a pickleball court, basketball deck, designer lobby, and sunlit gym.",
+  "highlights": [
+    "Opal by Crystal Flagship",
+    "Rooftop Pickleball Court",
+    "Basketball & Kids BBQ Deck",
+    "Sunlit Panoramic Gym",
+    "Double-Height Lobby",
+    "JVC High-Yield Zone"
+  ],
+  "brochureRenders": [
+    {
+      "file": "r02-facade-street.webp",
+      "title": "Contemporary JVC Streetscape Elevation",
+      "category": "Exterior"
+    },
+    {
+      "file": "r01-facade-cover.webp",
+      "title": "The Hudson by Crystal \u2014 Architectural Elevation",
+      "category": "Exterior"
+    },
+    {
+      "file": "r03-drone-aerial.webp",
+      "title": "Aerial Master View of Jumeirah Village Circle",
+      "category": "Exterior"
+    },
+    {
+      "file": "r04-pickleball-deck.webp",
+      "title": "Rooftop Pickleball & Active Sport Deck",
+      "category": "Amenities"
+    },
+    {
+      "file": "r05-fitness-gym.webp",
+      "title": "Natural-Light Panoramic Fitness Studio",
+      "category": "Amenities"
+    },
+    {
+      "file": "r06-grand-lobby.webp",
+      "title": "Opal by Crystal Signature Reception Lobby",
+      "category": "Interior"
+    },
+    {
+      "file": "r07-living-room.webp",
+      "title": "Sunlit Open-Plan Residence Living Room",
+      "category": "Interior"
+    },
+    {
+      "file": "r08-studio-suite.webp",
+      "title": "Turnkey Studio Residence Interior",
+      "category": "Interior"
+    }
+  ],
+  "floorplanPages": [
+    {
+      "file": "fp-studio.webp",
+      "title": "Studio Suite \u2014 Unit 104 Series",
+      "category": "studio",
+      "areaMinSqft": 412,
+      "areaMaxSqft": 412,
+      "view": "JVC Community & Park",
+      "levels": "Floors 1 \u2013 5",
+      "priceAed": 695000
+    },
+    {
+      "file": "fp-1br.webp",
+      "title": "1-Bedroom Residence \u2014 201\u2013501 Stack",
+      "category": "1",
+      "areaMinSqft": 745,
+      "areaMaxSqft": 745,
+      "view": "JVC Community & Park",
+      "levels": "Floors 1 \u2013 5",
+      "priceAed": 1085000
+    },
+    {
+      "file": "fp-2br.webp",
+      "title": "2-Bedroom Corner \u2014 202\u2013502 Stack",
+      "category": "2",
+      "areaMinSqft": 1185,
+      "areaMaxSqft": 1185,
+      "view": "JVC Community & Park",
+      "levels": "Floors 1 \u2013 5",
+      "priceAed": 1590000
+    }
+  ],
+  "milestones": [
+    {
+      "pct": 20,
+      "label": "Booking & SPA Signing (+ 4% DLD)",
+      "timing": "On Reservation",
+      "phase": "book"
+    },
+    {
+      "pct": 40,
+      "label": "Construction-Linked Instalments",
+      "timing": "During Construction",
+      "phase": "mid"
+    },
+    {
+      "pct": 40,
+      "label": "On Completion & Key Handover",
+      "timing": "Q4 2027",
+      "phase": "hand"
+    }
+  ],
+  "eoi": {
+    "priorityNote": "Priority JVC floor & pool-view stacks allocated directly through SWK Properties with 0% buyer fee.",
+    "tiers": [
+      {
+        "label": "Studio & 1-Bedroom",
+        "amount": "AED 30,000 EOI"
+      },
+      {
+        "label": "2-Bedroom Corner",
+        "amount": "AED 50,000 EOI"
+      }
+    ]
+  },
+  "amenityGroups": [
+    {
+      "key": "sport",
+      "label": "Sport & Recreation",
+      "image": "r04-pickleball-deck.webp",
+      "items": [
+        "Dedicated Pickleball Court",
+        "Half Basketball Court",
+        "Resort Swimming Pool",
+        "Outdoor BBQ & Family Lawn"
+      ]
+    },
+    {
+      "key": "wellness",
+      "label": "Wellness & Arrival",
+      "image": "r05-fitness-gym.webp",
+      "items": [
+        "Panoramic Glass Fitness Studio",
+        "Signature Double-Height Lobby",
+        "Children's Play Pavilion",
+        "Covered Parking & 24/7 Security"
+      ]
+    }
+  ],
+  "destinations": [
+    {
+      "mins": 3,
+      "name": "Circle Mall JVC",
+      "category": "Shopping"
+    },
+    {
+      "mins": 10,
+      "name": "Dubai Hills Mall",
+      "category": "Shopping"
+    },
+    {
+      "mins": 14,
+      "name": "Mall of the Emirates",
+      "category": "Shopping"
+    },
+    {
+      "mins": 16,
+      "name": "Dubai Marina & JBR",
+      "category": "Waterfront"
+    },
+    {
+      "mins": 20,
+      "name": "Downtown Dubai & Burj Khalifa",
+      "category": "Landmark"
+    },
+    {
+      "mins": 25,
+      "name": "Dubai International Airport (DXB)",
+      "category": "Airport"
+    }
+  ],
+  "dldProof": [
+    {
+      "metric": "#1 Volume",
+      "label": "JVC Dubai Transaction Leader",
+      "sub": "Highest off-plan & ready rental velocity in Dubai"
+    },
+    {
+      "metric": "8.4%+",
+      "label": "JVC Verified Gross Yield",
+      "sub": "Strong tenant demand for boutique low-rise buildings"
+    },
+    {
+      "metric": "22+ Plans",
+      "label": "Full Unit Layout Pack Ready",
+      "sub": "Verified architectural PDFs for every stack"
+    }
+  ],
+  "narrationScript": [
+    {
+      "file": "r01-facade-cover.webp",
+      "kicker": "OPAL BY CRYSTAL \u00b7 JVC DUBAI",
+      "title": "The Hudson by Crystal",
+      "sub": "Human-Centered Boutique Architecture in Jumeirah Village Circle",
+      "voice": "Introducing The Hudson by Crystal, the flagship residential launch of Opal by Crystal in Jumeirah Village Circle, Dubai, presented by SWK Properties."
+    },
+    {
+      "file": "r06-grand-lobby.webp",
+      "kicker": "DESIGNED FOR ENDURING QUALITY",
+      "title": "Proportion & Craft",
+      "sub": "Double-Height Designer Lobby & Sunlit Residences",
+      "voice": "Every detail of The Hudson reflects architectural discipline, from the sculpted arrival lobby to light-filled studios, one-bedroom, and two-bedroom corner residences."
+    },
+    {
+      "file": "r04-pickleball-deck.webp",
+      "kicker": "ACTIVE ROOFTOP LIFESTYLE",
+      "title": "Pickleball, Gym & Resort Deck",
+      "sub": "Curated Amenities for High Tenant Retention",
+      "voice": "Residents enjoy an active lifestyle podium featuring a dedicated pickleball court, basketball court, sunlit fitness studio, resort pool, and family barbecue terraces."
+    },
+    {
+      "file": "r03-drone-aerial.webp",
+      "kicker": "DUBAI'S #1 RENTAL COMMUNITY",
+      "title": "JVC High-Yield Connectivity",
+      "sub": "10 Mins Dubai Hills \u00b7 16 Mins Dubai Marina \u00b7 60/40 Plan",
+      "voice": "Positioned at the centre of Jumeirah Village Circle with effortless access to Al Khail Road, The Hudson pairs strong rental yields with a flexible sixty forty payment plan."
+    },
+    {
+      "file": "r07-living-room.webp",
+      "kicker": "ZERO BUYER COMMISSION",
+      "title": "Reserve with SWK Properties",
+      "sub": "+971 55 155 4680 \u00b7 RERA ORN 51517",
+      "voice": "Speak with SWK Properties today for complete unit floor plans, live JVC pricing, and priority developer allocation."
+    }
+  ]
+}
