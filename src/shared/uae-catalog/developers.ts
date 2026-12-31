@@ -307,6 +307,16 @@ const DEV_SEEDS: DevSeed[] = [
     ['Soyo by Zimaya', 'Aurelia Residence', 'Caelia'],
     ['Resort-Style Pool Deck', 'Modern Gym & Wellness Lounge', 'Landscaped Family Courtyards', 'Smart Home Controls', 'Close to Metro & Retail'],
   ],
+  ['ANAX', 'ANAX Developments', 'ANAX', 'Dubai', 'Luxury Boutique', 'DLD-DEV-061', 2023, 'Business Bay, Dubai', 'https://anaxdevelopments.com',
+    'Boutique design-led residential towers crafted by ANAX Holding across Warsan Fourth, Business Bay & Al Furjan',
+    ['KYOMI Residences', 'V-Suites by ANAX', 'Evora Residences', 'Vento Tower'],
+    ['Resort Pool & Timber Pergola Decks', 'Outdoor Rooftop Cinema & Amphitheatre', 'Venetian Enrico Designed Suites', 'Wellness Studios & Cold Plunge', 'Smart Home & Concierge Living'],
+  ],
+  ['CRYSTAL', 'Crystal Developments', 'Crystal', 'Dubai', 'Luxury Boutique', 'DLD-DEV-062', 2022, 'JVC, Dubai', 'https://opalbycrystal.com',
+    'Human-centered boutique residential developments under the Opal by Crystal residential signature in JVC & Dubai South',
+    ['The Hudson by Crystal', 'Greenfield Dubai South'],
+    ['Pickleball & Multi-Sport Rooftop Deck', 'Designer Double-Height Lobby', 'Resort Pool, Gym & Kids BBQ Deck', 'Proportioned Modern Floor Plans', 'High-Yield JVC & Dubai South Locations'],
+  ],
 
   // =========================================================================
   // ABU DHABI TOP DEVELOPERS (24)

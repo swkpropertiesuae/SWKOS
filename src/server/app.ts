@@ -353,7 +353,20 @@ export async function buildApp(): Promise<FastifyInstance> {
   // static web app; the two build files are for the Cloudflare container's own check, not for visitors
   const webDir = path.resolve('dist/web')
   if (fs.existsSync(webDir)) {
-    await app.register(fstatic, { root: webDir, wildcard: false, index: false, cacheControl: false, allowedPath: (p, _root, req) => !['/_headers', '/release.json'].includes(p) || req.hostname === 'container', setHeaders(res, p) { if (/[/\\]assets[/\\]/.test(p)) res.header('Cache-Control', 'public, max-age=31536000, immutable'); else res.header('Cache-Control', 'no-cache') } })
+    await app.register(fstatic, {
+      root: webDir,
+      wildcard: false,
+      index: false,
+      cacheControl: false,
+      allowedPath: (p, _root, req) => !['/_headers', '/release.json'].includes(p) || req.hostname === 'container',
+      setHeaders(res, p) {
+        if (/[/\\]assets[/\\]/.test(p)) res.header('Cache-Control', 'public, max-age=31536000, immutable')
+        else if (/[/\\]media[/\\]launches[/\\]/.test(p)) {
+          res.header('Cache-Control', 'public, max-age=3600')
+          res.header('Cross-Origin-Resource-Policy', 'cross-origin')
+        } else res.header('Cache-Control', 'no-cache')
+      },
+    })
     const { buildPromoOgMeta } = await import('./routes/promo')
     const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     app.setNotFoundHandler((req, reply) => {
