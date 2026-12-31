@@ -39,6 +39,12 @@ They are our own drawings, not the developer's plans, and every one says so. Kee
 Every project shows the developer's own pictures. The Pulse C shows the Arts District it belongs to, and the rooms of Miorah Maison are
 those of a sister building. Both say so (`family` in `data.json`).
 Use a picture only when its source names the project, and compare it with the developer's other buildings: agencies mix them up.
+Where to look, in this order: the developer's fact sheet or brochure (agencies attach the PDFs), then dxboffplan.com, opr.ae (named floor plans)
+and topluxuryproperty.com. Two that were hard to find:
+
+- DAMAC City 2 is sold as Safa Gate (Land Department project 3001). Pictures: mayfairproperties.ae, dubai-immo.com, eastproperty.com. Plan and date: damacproperties.com.
+- Miorah Maison: the fact sheet and the unit plans are attached at sansavproperties.com and ninetyone-properties.com (`/projects/miora-maison-by-zoya`).
+
 `map-north.json` is the second map, for Sharjah and Ajman (`north` in `data.json`).
 
 ## Change a price, a plan or a date
