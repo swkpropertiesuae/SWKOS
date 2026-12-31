@@ -50,6 +50,25 @@ and topluxuryproperty.com. Two that were hard to find:
 
 `map-north.json` is the second map, for Sharjah and Ajman (`north` in `data.json`).
 
+## The one-minute films and the posters
+
+`trailer/` makes, for each project, a wide film (`film.mp4`), a tall one for Reels and Status (`reel.mp4`) and a poster (`poster.jpg`).
+The method (hook, build-up, reveal, landing, short title cards, sample before batch) follows the cinematic pipeline of OpenMontage; the shots,
+the music and the posters are drawn by the files here, from the developer's own pictures.
+
+- `copy/1.txt` to `copy/5.txt`: the words of every project, written by hand: number, hook, four narrator lines, four big words, line on the poster.
+  No two projects share a line. Say only what `data.json` can prove, and never mention alcohol. `prep.py` checks them and writes `copy.json` and `looks.json`.
+- `build.py <film|reel|poster|all> <slug>`: one project. `run.sh` does everything in `queue.txt` and can be stopped and started again. `AGAIN=1` draws again.
+- `score.py` writes the music, `voice.py` records the narrator (Kokoro, free, runs here), `sheet.py` puts posters on one sheet to look at.
+- They run from `$LAUNCH_DIR/hw`, with Kokoro's model files in `hw/models`. A film and its tall version take about five minutes of one processor core.
+
+### Advertising permits
+
+Dubai asks for a permit for every advert, and it must be SWK's own for that project: a developer's or another agency's number may not be used.
+`permits.py list` writes `SWK-permits.xlsx` with one line for each project. Fill in the number, the QR link, the end date and the escrow account,
+then `permits.py read` checks them and removes the films and posters that need the new number, and `run.sh` draws those again with it.
+`permits.py test` checks the rules. A film or poster without a permit number is not ready to be used as an advert.
+
 ## Change a price, a plan or a date
 
 1. Make a work folder and set `LAUNCH_DIR` to it. Put this folder's files in `$LAUNCH_DIR/gen`, and `page.css`, `page.js`,

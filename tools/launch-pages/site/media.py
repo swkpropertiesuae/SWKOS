@@ -12,11 +12,13 @@ def pdf(f,out,r):
 def thumbs(s):
     d=O+s+'/'; T=f'{R}plate/tmp-{s}'; S=(800,470)
     def put(i,n,y=.5,pad=False): (ImageOps.pad(i,S,Image.LANCZOS,color='#dcebf6',centering=(.5,0)) if pad else ImageOps.fit(i,S,Image.LANCZOS,centering=(.5,y))).save(d+n,quality=80,method=5)
+    # the title frame of the film, and the top of the poster
+    for f,n,y,at in (('film.mp4','t-film.webp',.5,'44.6'),('reel.mp4','t-reel.webp',.42,'44.6'),('walk.mp4','t-walk.webp',.5,'2.6')):
+        if os.path.exists(d+f) and newer(d+f,d+n): subprocess.run(['ffmpeg','-v','error','-y','-ss',at,'-i',d+f,'-frames:v','1',T+'v.jpg'],check=True); put(Image.open(T+'v.jpg').convert('RGB'),n,y); os.remove(T+'v.jpg')
+    if os.path.exists(d+'poster.jpg') and newer(d+'poster.jpg',d+'t-poster.webp'): put(Image.open(d+'poster.jpg').convert('RGB'),'t-poster.webp',0)
     if os.path.exists(d+'t-brochure.webp') and not newer(d+'brochure.pdf',d+'t-brochure.webp'): return
     if os.path.exists(d+'brochure.pdf'): put(pdf(d+'brochure.pdf',T+'b.jpg',80),'t-brochure.webp',.4)
     if os.path.exists(d+'payment-plan.pdf'): i=pdf(d+'payment-plan.pdf',T+'p.jpg',90); put(i,'t-plan.webp',0)
-    for f,n,y in (('film.mp4','t-film.webp',.5),('reel.mp4','t-reel.webp',.62)):
-        if os.path.exists(d+f): subprocess.run(['ffmpeg','-v','error','-y','-ss','2.6','-i',d+f,'-frames:v','1',T+'v.jpg'],check=True); put(Image.open(T+'v.jpg').convert('RGB'),n,y)
     put(Image.open(d+('t-deck.jpg' if s.startswith('the-arts') else 'og.jpg')).convert('RGB'),'t-deck.webp')
     for f in glob.glob(T+'*'): os.remove(f)
 if __name__=='__main__':
