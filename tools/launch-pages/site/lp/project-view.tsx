@@ -15,7 +15,7 @@ import { ListingDisclaimer } from "@/components/site/listing-disclaimer";
 import { WhatsAppIcon } from "@/components/site/whatsapp-icon";
 import { usePrefs } from "@/lib/prefs";
 import { SITE } from "@/lib/swk";
-import { aed, type Card, type Home, type Project } from "./types";
+import { aed, shareText, type Card, type Home, type Project } from "./types";
 import { useAsk, useBy, Who } from "./who";
 import { ProjectCard } from "./project-card";
 
@@ -67,8 +67,8 @@ function Homes({ p, ask, onPick }: { p: Project; ask: (t: string) => string; onP
   const h = p.homes[i];
   const book = p.plan.find((x) => x.k === "book");
   const facts: [string, string][] = [];
-  if (h.sqft || h.size) facts.push([h.sqft ? "Typical size" : "Size", h.size ?? `${h.sqft!.toLocaleString("en-US")} sq ft`]);
-  if (h.price) facts.push([p.custom ? "Launch price" : "Registered price", aed(h.price)]);
+  if (h.sqft || h.size) facts.push([h.sqft ? h.word ?? "Typical size" : "Size", h.size ?? `${h.sqft!.toLocaleString("en-US")} sq ft`]);
+  if (h.price) facts.push([p.custom ? "Launch price" : p.adv ? "Start price" : "Registered price", aed(h.price)]);
   if (h.price && book) facts.push([`On booking, ${book.p}%`, aed((h.price * book.p) / 100)]);
   if (h.sales) facts.push(["Registered sales", h.sales.toLocaleString("en-US")]);
   facts.push(["Handover", p.handfact]);
@@ -132,7 +132,7 @@ function Homes({ p, ask, onPick }: { p: Project; ask: (t: string) => string; onP
         </div>
       </div>
       <p className="mt-4 text-xs leading-relaxed text-[#475569]">
-        {p.custom ? "Plans and 3D views follow the developer’s layouts. " : `Typical ${p.kind === "Office" ? "office" : "home"} layouts drawn by SWK Properties at the size sold here, not the developer’s plan. Finishes and furniture are illustrations. `}
+        {p.custom ? "Plans and 3D views follow the developer’s layouts. " : `Typical ${p.kind === "Office" ? "office" : "home"} layouts drawn by SWK Properties at the sizes ${p.adv ? "advertised" : "sold"} here, not the developer’s plan. Finishes and furniture are illustrations. `}
         {p.priceNote}
       </p>
     </>
@@ -168,6 +168,8 @@ function Units({ p, ask }: { p: Project; ask: (t: string) => string }) {
   );
 }
 
+/** Outside Dubai the 4% fee of the Dubai Land Department does not apply. */
+const outside = (p: Project) => (p.city && p.city !== "Dubai" ? `The land department of ${p.city} adds its registration fee. Ask us for today’s rate.` : "");
 const SHADE: Record<string, string> = { book: "#0e1925", mid: "#1c75ab", hand: "#60c6f4", after: "#b9e4f9" };
 
 function Payment({ p, home, setHome, ask }: { p: Project; home: Home | null; setHome: (h: Home | null) => void; ask: (t: string) => string }) {
@@ -196,8 +198,8 @@ function Payment({ p, home, setHome, ask }: { p: Project; home: Home | null; set
           </ul>
         </div>
         <dl className="divide-y divide-black/[0.08] border-t border-black/[0.08] text-sm">
-          <div className="flex justify-between gap-4 py-3"><dt className="text-[#4a5768]">Dubai Land Department fee, 4%</dt><dd className="font-medium tabular-nums">{aed(price * 0.04)}</dd></div>
-          <div className="flex justify-between gap-4 py-3"><dt className="font-medium text-[#0e1925]">Price and fee together</dt><dd className="font-semibold tabular-nums">{aed(price * 1.04)}</dd></div>
+          {outside(p) ? <p className="py-3 leading-relaxed text-[#4a5768]">{outside(p)}</p> : <><div className="flex justify-between gap-4 py-3"><dt className="text-[#4a5768]">Dubai Land Department fee, 4%</dt><dd className="font-medium tabular-nums">{aed(price * 0.04)}</dd></div>
+          <div className="flex justify-between gap-4 py-3"><dt className="font-medium text-[#0e1925]">Price and fee together</dt><dd className="font-semibold tabular-nums">{aed(price * 1.04)}</dd></div></>}
         </dl>
       </div>
       <div className="relative overflow-hidden rounded-2xl bg-[#0e1925] p-6 text-white shadow-[0_24px_64px_rgba(8,25,44,0.32)] sm:p-8 lg:col-span-7">
@@ -228,13 +230,13 @@ export function ProjectView({ p, related }: { p: Project; related: Card[] }) {
   const [home, setHome] = useState<Home | null>(null);
   const hero = useRef<HTMLDivElement>(null);
   const share = async () => {
-    const url = window.location.origin + window.location.pathname + (by ? `?by=${encodeURIComponent(by)}` : "");
-    try { if (navigator.share) await navigator.share({ title: p.title, url }); else { await navigator.clipboard.writeText(url); notify("Link copied"); } } catch { /* cancelled */ }
+    const text = shareText(p, by);
+    try { if (navigator.share) await navigator.share({ title: p.title, text }); else { await navigator.clipboard.writeText(text); notify("Message and link copied"); } } catch { /* cancelled */ }
   };
   const faqs = [
-    { q: `Where is ${p.name}?`, a: `${p.title} is in ${p.area}, Dubai.${p.drive.length ? ` By road in clear traffic${p.geoOwn ? "" : ", from the middle of the area"}: ${p.drive.slice(0, 3).map((d) => `${d.m} minutes to ${d.n}`).join(", ")}.` : ""}` },
-    { q: "What is the payment plan?", a: p.plan.length ? `${p.plan.map((s) => `${s.p}% ${s.l.charAt(0).toLowerCase() + s.l.slice(1)}`).join(", ")}. This is the advertised plan. ${p.alt} The Dubai Land Department fee is 4% of the price.` : "We found no published plan. Ask us and we get the current one from the developer." },
-    { q: "When is handover?", a: p.hand ? `${p.hand.src === "register" ? "The date on the Dubai register is" : "The advertised date is"} ${p.hand.text}.${p.built !== null ? ` ${p.built >= 1 ? `${Math.round(p.built)}% was built` : "Building had not started, or was under 1%,"} on ${p.builtAsOf}.` : ""} Dates can move.` : "The date is not confirmed. Ask us for the latest from the developer." },
+    { q: `Where is ${p.name}?`, a: `${p.title} is in ${p.area}, ${p.city ?? "Dubai"}.${p.drive.length ? ` By road in clear traffic${p.geoOwn ? "" : ", from the middle of the area"}: ${p.drive.slice(0, 3).map((d) => `${d.m} minutes to ${d.n}`).join(", ")}.` : ""}` },
+    { q: "What is the payment plan?", a: p.plan.length ? `${p.plan.map((s) => `${s.p}% ${s.l.charAt(0).toLowerCase() + s.l.slice(1)}`).join(", ")}. This is the advertised plan. ${p.alt} ${outside(p) || "The Dubai Land Department fee is 4% of the price."}` : "We found no published plan. Ask us and we get the current one from the developer." },
+    { q: "When is handover?", a: p.hand?.src === "ready" ? `The building was completed in ${p.hand.text}.` : p.hand ? `${p.hand.src === "register" ? "The date on the Dubai register is" : "The advertised date is"} ${p.hand.text}.${p.built !== null ? ` ${p.built >= 1 ? `${Math.round(p.built)}% was built` : "Building had not started, or was under 1%,"} on ${p.builtAsOf}.` : ""} Dates can move.` : "The date is not confirmed. Ask us for the latest from the developer." },
     { q: "Can I buy from abroad?", a: `Yes. You can see the project by video call, choose the home, sign and pay from abroad. Payments go to the project’s escrow account, never to an agent. We check the account with you before you pay.` },
   ];
   return (
@@ -272,12 +274,12 @@ export function ProjectView({ p, related }: { p: Project; related: Card[] }) {
 
       <section className="mx-auto max-w-[1260px] px-4 pb-12 sm:px-8">
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-7">{p.film ? <BlurReveal><Film p={p} /></BlurReveal> : <BlurReveal><img src={p.pics[1]?.[1] ?? p.pics[0]?.[1]} alt="" className="aspect-[16/10] w-full rounded-2xl object-cover" /></BlurReveal>}</div>
-          <div className="lg:col-span-5">
+          {p.film || p.pics[1] ? <div className="lg:col-span-7">{p.film ? <BlurReveal><Film p={p} /></BlurReveal> : <BlurReveal><img src={p.pics[1][1]} alt="" className="aspect-[16/10] w-full rounded-2xl object-cover" /></BlurReveal>}</div> : null}
+          <div className={p.film || p.pics[1] ? "lg:col-span-5" : "lg:col-span-12"}>
             <div className={`${CARD} space-y-5 p-6 sm:p-8`}>
               <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#546272]">KEY PARTICULARS</p>
               <dl className="divide-y divide-black/[0.08] text-sm">
-                {([["Developer", p.dev], ["Area", `${p.area}, Dubai`], ["Type", p.things], p.total ? [`${p.unitsWord} in the project`, p.total.toLocaleString("en-US")] : null, p.sales ? ["Sales in 12 months", p.sales.toLocaleString("en-US")] : null, p.built !== null ? ["Built so far", `${p.built >= 1 ? `${Math.round(p.built)}%` : "Not started, or under 1%"}`] : null, ["Handover", p.handfact], p.planLine ? ["Payment plan", p.planLine] : null].filter((r) => r && r[1]) as [string, string][]).map(([k, v]) => (
+                {([["Developer", p.dev], ["Area", `${p.area}, ${p.city ?? "Dubai"}`], ["Type", p.things], p.total ? [`${p.unitsWord} in the project`, p.total.toLocaleString("en-US")] : null, p.sales ? ["Sales in 12 months", p.sales.toLocaleString("en-US")] : null, p.built !== null ? ["Built so far", `${p.built >= 1 ? `${Math.round(p.built)}%` : "Not started, or under 1%"}`] : null, ["Handover", p.handfact], p.planLine ? ["Payment plan", p.planLine] : null].filter((r) => r && r[1]) as [string, string][]).map(([k, v]) => (
                   <div key={k} className="flex items-center justify-between gap-4 py-3"><dt className="text-[#546272]">{k}</dt><dd className="text-right font-medium text-[#0e1925]">{v}</dd></div>
                 ))}
               </dl>
@@ -301,7 +303,7 @@ export function ProjectView({ p, related }: { p: Project; related: Card[] }) {
           </div>
         ) : null}</Section> : null}
 
-      {p.plan.length ? <Section id="payment"><SectionEyebrow>PAYMENT PLAN</SectionEyebrow><SplitHeading primary="How you pay," muted="step by step" size="md" inline className="mt-4" /><Payment p={p} home={home} setHome={setHome} ask={ask} /><p className="mt-4 text-xs leading-relaxed text-[#475569]">{p.custom ? p.notes[0] : `Advertised plan${p.slug.startsWith("os-") ? "" : ", checked 30/12/2026"}. ${p.alt} The developer sets the exact dates.`}</p></Section> : null}
+      {p.plan.length ? <Section id="payment"><SectionEyebrow>PAYMENT PLAN</SectionEyebrow><SplitHeading primary="How you pay," muted="step by step" size="md" inline className="mt-4" /><Payment p={p} home={home} setHome={setHome} ask={ask} /><p className="mt-4 text-xs leading-relaxed text-[#475569]">{p.custom ? p.notes[0] : `Advertised plan${p.slug.startsWith("os-") ? "" : `, checked ${p.checked ?? "30/12/2026"}`}. ${p.alt} The developer sets the exact dates.`}</p></Section> : null}
 
       {p.pics.length > 1 ? (
         <Section tint>
@@ -336,7 +338,7 @@ export function ProjectView({ p, related }: { p: Project; related: Card[] }) {
               {p.geo ? <BracketLink href={`https://www.google.com/maps/search/?api=1&query=${p.geo[0]},${p.geo[1]}`} external variant="white" size="sm">Open in Google Maps</BracketLink> : null}
             </div>
             <BlurReveal className="relative mt-8 overflow-hidden rounded-2xl border border-white/[0.12]">
-              <picture><source media="(max-width:767px)" srcSet={p.map[1]} /><img src={p.map[0]} alt={`Map of Dubai with ${p.name} in ${p.area} and drive times`} loading="lazy" className="w-full" /></picture>
+              <picture><source media="(max-width:767px)" srcSet={p.map[1]} /><img src={p.map[0]} alt={`Map of ${p.city ?? "Dubai"} with ${p.name} in ${p.area} and drive times`} loading="lazy" className="w-full" /></picture>
             </BlurReveal>
             <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {p.drive.slice(0, 8).map((d) => <li key={d.n} className="flex items-center gap-3 rounded-xl border border-white/[0.12] bg-white/[0.06] px-4 py-3.5"><MapPin className="h-4 w-4 shrink-0 text-[#60c6f4]" /><span className="min-w-0 text-sm"><b className="block font-semibold text-white">{d.m} min</b><span className="block text-xs text-[#c8d6e3]">{d.n}</span></span></li>)}

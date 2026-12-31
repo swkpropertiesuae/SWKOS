@@ -55,11 +55,11 @@ def build(a):
     s,t=slide(n,f'{tag(a)} {intro(a)}\n\n{src}'); q=pic(s,nxt(),0,0,13.333,7.5); s.shapes._spTree.remove(q._element); s.shapes._spTree.insert(2,q._element)
     long=len(n)>26; rh=3.35 if len(n)>17 else 2.65; r=rect(s,0,7.5-rh,7.2,rh,SKY); s.shapes._spTree.remove(r._element); s.shapes._spTree.insert(3,r._element); head(t,.6,7.5-rh+.3,6.4,rh-1.6,32 if long else 42,AN.TOP); text(s,.6,6.02,6.4,.6,tag(a),15,sp=1.05); text(s,.6,6.72,6.3,.35,f'{WHO}, {TEL}',16,bold=True); rect(s,0,0,2.75,1.35,WHITE); logo(s,.6,.27,.8); cw=len(picNote(a))*.078+.35; rect(s,13.333-cw,7.15,cw,.35,WHITE); text(s,13.333-cw,7.2,cw-.12,.25,picNote(a),10,al=AL.RIGHT)
     s,t=slide(say(a),f'{say(a)} {intro(a)}\n\nThe sales count is from the register, 12 months to {TO}.'); pic(s,nxt(ins),0,0,5.2,7.5); head(t,5.9,.7,6.8,1.7,31); text(s,5.9,2.45,6.8,1,intro(a),16,color=SOFT,sp=1.15)
-    f=[('Homes in the project' if a['homesWord']=='homes' else 'Units in the project',f"{a['homes']:,}" if a['homes'] else ''),('Built so far',f"{a['built']:.0f}%, on {a['builtAsOf']}" if a['built'] is not None and a['built']>=1 else 'Not started, or under 1%' if a['built'] is not None else ''),('Planned handover',handfact(a)),('Developer',a['dev']),('Payment plan',planline(a) if a['plan'] else '')]; table(s,5.9,3.65,6.8,[x for x in f if x[1]],[2,2.9],15,.52,hdr=False,serif0=False)
-    H=homes(a); reg=a['prices'] and not a.get('units')
+    f=[('Homes in the project' if a['homesWord']=='homes' else 'Units in the project',f"{a['homes']:,}" if a['homes'] else ''),('Built so far',f"{a['built']:.0f}%, on {a['builtAsOf']}" if a['built'] is not None and a['built']>=1 else 'Not started, or under 1%' if a['built'] is not None else ''),('Handover' if done(a) else 'Planned handover',handfact(a)),('Developer',a['dev']),('Payment plan',planline(a) if a['plan'] else '')]; table(s,5.9,3.65,6.8,[x for x in f if x[1]],[2,2.9],15,.52,hdr=False,serif0=False)
+    H=homes(a); reg=isreg(a)
     if H:
-        s,t=slide('What buyers paid' if reg else 'Start prices',(priceNote(a) if reg else f'Advertised start prices, checked {CHECKED}. Ask for the current list before you quote them.')); pic(s,nxt(ins),9.2,0,4.133,7.5); head(t,.6,.7,8,.7); text(s,.6,1.45,8,.7,(priceNote(a) if reg else f'From the developer, checked {CHECKED}. Prices can change.')+(f' The advertised start price is {aed(a["start"])}.' if reg and a['start'] else ''),15,color=SOFT,sp=1.1)
-        table(s,.6,2.5,8,[['Home','Typical size']+(['AED per sq ft','Sales'] if reg else [])+['Price']]+[[h[0],h[2]+(' sq ft' if h[2] else '')]+([f'{h[3]:,}' if h[3] else '',f'{h[4]:,}' if h[4] else ''] if reg else [])+[aed(h[1])] for h in H],[2.4,2]+([1.5,.9] if reg else [])+[2.2],16,.6)
+        s,t=slide('What buyers paid' if reg else 'Start prices',(priceNote(a) if reg else f'Advertised start prices, checked {ck(a)}. Ask for the current list before you quote them.')); pic(s,nxt(ins),9.2,0,4.133,7.5); head(t,.6,.7,8,.7); text(s,.6,1.45,8,.7,(priceNote(a) if reg else f'From the developer, checked {ck(a)}. Prices can change.')+(f' The advertised start price is {aed(a["start"])}.' if reg and a['start'] else ''),15,color=SOFT,sp=1.1)
+        table(s,.6,2.5,8,[['Home',sizeword(a)]+(['AED per sq ft','Sales'] if reg else [])+['Price']]+[[h[0],h[2]+(' sq ft' if h[2] else '')]+([f'{h[3]:,}' if h[3] else '',f'{h[4]:,}' if h[4] else ''] if reg else [])+[aed(h[1])] for h in H],[2.4,2]+([1.5,.9] if reg else [])+[2.2],16,.6)
         if a['few'] and reg: text(s,.6,2.75+.6*(len(H)+1),8,.5,f"{join(a['few'])}: fewer than 10 sales, too few for a fair figure.",13,color=SOFT)
     M=json.load(open(R+'gen/media.json'))[a['slug']]; L=[(p['name'],f"{p['sqft']:,} sq ft in total" if p['sqft'] else 'Layout example',M['plans'][p['f']]) for p in a['plans']]
     if a.get('units'):
@@ -75,7 +75,7 @@ def build(a):
             pic(s,0,x,y,w,h,src=f,fit=True,alt=f'{nm} floor plan'); text(s,x,y+h+.05,5.9 if a.get('units') else w,.3,f'{nm}',15,font=HD); text(s,x,y+h+.31,5.9 if a.get('units') else w,.25,sz,12,color=SOFT)
         foot(s,'Developer’s plans. Sizes and layouts can change.')
     if a['plan']:
-        s,t=slide('How you pay',f'Advertised plan, checked {CHECKED}. {altnote(a)} The developer sets the exact dates. The Dubai Land Department fee is 4% extra.'); rect(s,0,0,3.9,7.5,MIST); villa=a['kind']=='Villa'; ends=[]; acc=0
+        s,t=slide('How you pay',f'Advertised plan, checked {ck(a)}. {altnote(a)} The developer sets the exact dates. {"The Dubai Land Department fee is 4% extra." if fee(a) else FEE.format(city(a))}'); rect(s,0,0,3.9,7.5,MIST); villa=a['kind']=='Villa'; ends=[]; acc=0
         for x in a['plan']: acc+=x['p']; ends.append((acc,x['k']))
         col=lambda i:WARM if next((k for v,k in ends if i<v),ends[-1][1]) in('hand','after') else NAVY
         g=s.shapes.add_group_shape()
@@ -92,17 +92,17 @@ def build(a):
         text(s,.4,6.4,3.1,.5,'One window is 1% of the price.',13,al=AL.CENTER)
         head(t,4.5,.6,8.2,.7); text(s,4.5,1.32,8.2,.6,planline(a)+'. '+hand(a)+(' Amounts in AED, from the '+('typical registered' if reg else 'start')+' prices.' if H else ''),14,color=SOFT,sp=1.1)
         Q=H[:5]
-        rows=[['','']+[h[0] for h in Q]]+[[pct(x['p']),x['l']]+[f"{h[1]*x['p']/100:,.0f}" for h in Q] for x in a['plan']]+[['4%','Land Department fee, extra']+[f'{h[1]*.04:,.0f}' for h in Q]]+([['','Price and fee together']+[f'{h[1]*1.04:,.0f}' for h in Q]] if Q else [])
-        table(s,4.5,2.2,8.2,rows,[.8,3.1 if len(Q)>3 else 3.4]+[1.35]*len(Q),12 if len(Q)>4 else 14,.52 if len(rows)<8 else .47,last=bool(Q)); text(s,4.5,6.35,8.2,.7,f'Advertised plan, checked {CHECKED}. {altnote(a)} The developer sets the exact dates.',11,color=SOFT,sp=1.1)
+        rows=[['','']+[h[0] for h in Q]]+[[pct(x['p']),x['l']]+[f"{h[1]*x['p']/100:,.0f}" for h in Q] for x in a['plan']]+([['4%','Land Department fee, extra']+[f'{h[1]*.04:,.0f}' for h in Q]]+([['','Price and fee together']+[f'{h[1]*1.04:,.0f}' for h in Q]] if Q else []) if fee(a) else [])
+        table(s,4.5,2.2,8.2,rows,[.8,3.1 if len(Q)>3 else 3.4]+[1.35]*len(Q),12 if len(Q)>4 else 14,.52 if len(rows)<8 else .47,last=bool(Q) and bool(fee(a))); text(s,4.5,6.35,8.2,.7,f'Advertised plan, checked {ck(a)}. {altnote(a)} The developer sets the exact dates.',11,color=SOFT,sp=1.1)
     if len(a['pics'])>=5:
         s,t=slide('Look around',picNote(a)); pic(s,nxt(),0,0,8.3,7.5)
         for i in range(3): pic(s,nxt(),8.37,i*2.523,4.963,2.453)
         r=rect(s,0,6.05,4.1,1.45,SKY); head(t,.6,6.25,3.4,.6,28); s.shapes._spTree.remove(t._element); s.shapes._spTree.append(t._element); text(s,.6,6.88,3.4,.3,picNote(a),12)
     if a['amen']:
-        s,t=slide('What you get',f'Collected from project pages on {CHECKED}. The developer can change them.'); pic(s,nxt(),8.4,0,4.933,7.5); head(t,.6,.7,7.2,.7); 
+        s,t=slide('What you get',f'Collected from project pages on {ck(a)}. The developer can change them.'); pic(s,nxt(),8.4,0,4.933,7.5); head(t,.6,.7,7.2,.7); 
         if a['amenShared']: text(s,.6,1.4,7.2,.4,a['amenShared']+'.',14,color=SOFT)
-        table(s,.6,1.95,7.2,[[k,', '.join([v[0]]+[low(x) for x in v[1:]])] for k,v in a['amen']],[1.6,5.6],14,.66,hdr=False); foot(s,f'Collected from project pages on {CHECKED}. The developer can change them.')
-    s,t=slide(a['area'],'Drive times are by road in clear traffic. Map data © OpenStreetMap contributors.'); b=io.BytesIO(); mapimg(a).save(b,'PNG',optimize=True); b.seek(0); q=s.shapes.add_picture(b,0,0,I(7.4),I(7.5)); q._element.nvPicPr.cNvPr.set('descr',f'Map of Dubai with {n} marked'); head(t,8,.6,4.75,.95,28 if len(a['area'])<26 else 22); text(s,8,1.5,4.75,.3,'By road in clear traffic'+('.' if a['geoOwn'] else ', from the middle of the area.'),13,color=SOFT); table(s,8,2,4.75,[[x['n'],f"{x['m']} min"] for x in a['drive'][:9]],[3.4,1.2],14,.49,hdr=False,serif0=False); text(s,8,6.98,4.75,.3,'Map data © OpenStreetMap contributors',10,color=SOFT)
+        table(s,.6,1.95,7.2,[[k,', '.join([v[0]]+[low(x) for x in v[1:]])] for k,v in a['amen']],[1.6,5.6],14,.66,hdr=False); foot(s,f'Collected from project pages on {ck(a)}. The developer can change them.')
+    s,t=slide(a['area'],'Drive times are by road in clear traffic. Map data © OpenStreetMap contributors.'); b=io.BytesIO(); mapimg(a).save(b,'PNG',optimize=True); b.seek(0); q=s.shapes.add_picture(b,0,0,I(7.4),I(7.5)); q._element.nvPicPr.cNvPr.set('descr',f'Map of {city(a)} with {n} marked'); head(t,8,.6,4.75,.95,28 if len(a['area'])<26 else 22); text(s,8,1.5,4.75,.3,'By road in clear traffic'+('.' if a['geoOwn'] else ', from the middle of the area.'),13,color=SOFT); table(s,8,2,4.75,[[x['n'],f"{x['m']} min"] for x in a['drive'][:9]],[3.4,1.2],14,.49,hdr=False,serif0=False); text(s,8,6.98,4.75,.3,'Map data © OpenStreetMap contributors',10,color=SOFT)
     s,t=slide(f'Ask {WHO}',src); pic(s,nxt([1]),0,0,5.2,7.5); rect(s,5.2,0,8.133,7.5,SKY); logo(s,5.9,.65,.95); head(t,5.9,2.0,6.8,.7,34); s.shapes._spTree.remove(t._element); s.shapes._spTree.append(t._element); b=text(s,5.9,2.7,6.9,1,TEL,54,font=HD)
     text(s,5.9,3.8,6.8,1,f'Price list, payment dates, a viewing or a mortgage.\n{MAIL}\n{ADDR}',14,sp=1.2); b=io.BytesIO(); segno.make(PG.BASE+a['slug']+'/',error='m').save(b,kind='png',scale=8,border=2,dark='#0E2738'); b.seek(0); q=s.shapes.add_picture(b,I(5.9),I(4.95),I(1.25),I(1.25)); q._element.nvPicPr.cNvPr.set('descr','QR code to the project page'); u=text(s,7.35,5.1,5.4,.7,f'Film, more pictures and today’s page:\n{PG.BASE}{a["slug"]}/',13,sp=1.2); u.text_frame.paragraphs[1].runs[0].hyperlink.address=PG.BASE+a['slug']+'/'
     text(s,5.9,6.4,6.9,.9,' '.join(disclaimer(a))+' SWK Properties LLC, RERA ORN 51517, licence 1511391.',8,sp=1.05)
@@ -113,12 +113,12 @@ def _font(f,s,w):
     if w: x.set_variation_by_axes([w])
     return x
 def mapimg(a):
-    im=Image.open(R+'gen/map-base.png').convert('RGB'); d=ImageDraw.Draw(im); px,py=[v for v in a['pin']]; f=F('manrope-var',27,600); g=F('marcellus',46); taken=[]
+    im=Image.open(R+f"gen/map-base{'-north' if a.get('north') else ''}.png").convert('RGB'); d=ImageDraw.Draw(im); px,py=[v for v in a['pin']]; f=F('manrope-var',27,600); g=F('marcellus',46); taken=[]
     lab=a['name'] if len(a['name'])<26 else 'The project'; endp=px>640; lb=d.textbbox((px+(-36 if endp else 36),py),lab,font=g,anchor='rm' if endp else 'lm'); taken+=[lb,(px-26,py-26,px+26,py+26)]
     names={x['n'] for x in a['drive']}
     for n,la,lo in PG.LM:
         if n not in names: continue
-        x,y=xy(la,lo); d.ellipse((x-8,y-8,x+8,y+8),fill='#2F5F8F'); t=PG.SHORT.get(n,n); en=x>760; b=d.textbbox((x+(-16 if en else 16),y),t,font=f,anchor='rm' if en else 'lm')
+        x,y=xy(la,lo,bool(a.get('north'))); d.ellipse((x-8,y-8,x+8,y+8),fill='#2F5F8F'); t=PG.SHORT.get(n,n); en=x>760; b=d.textbbox((x+(-16 if en else 16),y),t,font=f,anchor='rm' if en else 'lm')
         if any(b[0]<c[2]+6 and c[0]<b[2]+6 and b[1]<c[3]+4 and c[1]<b[3]+4 for c in taken): continue
         taken.append(b); d.text((x+(-16 if en else 16),y),t,font=f,anchor='rm' if en else 'lm',fill='#0E2738',stroke_width=4,stroke_fill='white')
     d.ellipse((px-25,py-25,px+25,py+25),fill='#2F5F8F',outline='white',width=5); d.ellipse((px-8,py-8,px+8,py+8),fill='white'); d.text((px+(-36 if endp else 36),py),lab,font=g,anchor='rm' if endp else 'lm',fill='#0E2738',stroke_width=5,stroke_fill='white')

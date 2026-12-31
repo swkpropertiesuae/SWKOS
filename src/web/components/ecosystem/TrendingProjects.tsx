@@ -46,7 +46,7 @@ function SharePanel({ item, onClose }: { item: Item; onClose: () => void }) {
           <div className="flex flex-wrap gap-2">
             <a className={solid} href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} /> Send on WhatsApp</a>
             <button className={light} onClick={() => void copy(text, 'Message copied')}><Copy size={14} /> Copy message</button>
-            <button className={light} onClick={() => void copy(data.link, 'Link copied')}><Copy size={14} /> Copy PDF link</button>
+            <button className={light} onClick={() => void copy(data.link, 'Link copied')}><Copy size={14} /> Copy link only</button>
           </div>
           <div className="grid gap-1"><span className="label">Files to attach</span>
             <div className="flex flex-wrap gap-2">

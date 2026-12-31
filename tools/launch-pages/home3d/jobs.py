@@ -12,7 +12,7 @@ def homes(a):
         if k and k not in seen: seen.add(k); out.append((p['unit'],k,bucket(p['sqft']) if p.get('sqft') else 0,p.get('sqft'),p['price']))
     for u in a.get('few') or []:
         k='house' if a['kind']=='Villa' and u not in ('Studio','1 bedroom') else K.get(u)
-        if k and k not in seen and len(out)<4: seen.add(k); out.append((u,k,0,None,None))
+        if k and k not in seen and len(out)<4: seen.add(k); q=(a.get('sizes') or {}).get(u); out.append((u,k,bucket(q) if q else 0,q,None))
     if not out: out=[('Villa or townhouse','house',0,None,None)] if a['kind']=='Villa' else [('1 bedroom','1',0,None,None),('2 bedrooms','2',0,None,None)]
     return out
 if __name__=='__main__':

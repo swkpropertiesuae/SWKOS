@@ -3,8 +3,6 @@
  * last 12 months that is still open on the Dubai Land Department register. Nothing here is estimated. What the
  * register does not say (starting price, payment plan, available units) is left out, and staff ask the developer for it.
  */
-import { SWK_RERA_ORN } from '../corporate-footer'
-import { clientContact } from '../client-contact'
 import { showDates as dmy } from '../dates'
 import { formatProjectTitle } from './types'
 import { UAE_DEVELOPER_BY_CODE } from './developers'
@@ -66,27 +64,6 @@ export function trendingDescription(p: TrendingProject): string {
     next ? `Planned handover ${dmy(next)}.` : '',
     solidPrices(p).length ? 'These are past registered sales, not a price list.' : '',
   ].filter(Boolean).join(' ')
-}
-
-/** Text to copy into WhatsApp or a post. */
-export function trendingMessage(p: TrendingProject, staffName?: string | null, link?: string): string {
-  const next = plannedHandover(p), prices = solidPrices(p), who = clientContact(staffName)
-  return [
-    trendingTitle(p),
-    `Off-plan in ${p.area}, Dubai`,
-    '',
-    `${p.sales.toLocaleString('en-US')} off-plan sales registered in the last 12 months.`,
-    ...(prices.length ? ['', 'Typical registered prices:', ...prices.map(x => `• ${x.unit}: ${aed(x.price)}`)] : []),
-    ...(next ? ['', `Planned handover: ${quarterOf(next)}`] : []),
-    '',
-    "Message us for today's price list, payment plan and available units.",
-    ...(link ? ['', `Project pack: ${link}`] : []),
-    '',
-    `${who.name}, ${who.phone}`,
-    `SWK Properties LLC, RERA ORN ${SWK_RERA_ORN}`,
-    '',
-    `Prices are the middle of registered sales in the 12 months to ${dmy(TRENDING_TO)}, not an offer. Source: ${host(p.src)}`,
-  ].join('\n')
 }
 
 export function trendingStillNeeded(p: TrendingProject, ownPhotos: boolean): string {

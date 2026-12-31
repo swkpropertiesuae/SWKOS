@@ -404,15 +404,7 @@ export function ShareBroadcastModal({
   const [copiedMsg, setCopiedMsg] = useState(false)
   const [copiedUrl, setCopiedUrl] = useState(false)
 
-  const liveUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}${window.location.pathname}${window.location.search}`
-      : `https://os.swk.properties/p/${data.slug}`
-  const liveMessage = useMemo(() => {
-    const raw = data.showcase.whatsappMessage
-    if (typeof window === 'undefined') return raw
-    return raw.replace(/🔗\s+https?:\/\/\S+/, () => `🔗 ${liveUrl}`)
-  }, [data.showcase.whatsappMessage, liveUrl])
+  const liveUrl = data.showcase.shareUrl, liveMessage = data.showcase.whatsappMessage
 
   const copyText = async (text: string, which: 'msg' | 'url') => {
     try {

@@ -18,7 +18,7 @@ import { LiveMap, type LiveMapMarker } from '../../components/LiveMap'
 import { Property3DViewer } from '../../components/brochure/Property3DViewer'
 import { DeveloperProjectLaunchModal } from '../../components/DeveloperProjectLaunchModal'
 import { SimpleInventoryWizard } from '../../components/SimpleInventoryWizard'
-import { ShareWithClient } from '../../components/ShareWithClient'
+import { ShareWithClient, shareMessage } from '../../components/ShareWithClient'
 import { CatalogMarketingKit } from '../../components/CatalogMarketingKit'
 import { Bar,Card,EmptyState,Field,ModuleHeader,Pill,ProgressRing,Reveal,Segmented,StatTile,SWK,aed,num } from '../../swk/ui'
 import { DEVELOPERS,UAE,communityByName,paymentPlan } from '../../swk/uae'
@@ -484,67 +484,29 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
   const regLabel = isAuh ? 'ADM' : 'DLD Oqood'
   const me = useMeta().me?.name, contact = clientContact(me)
   const pageUrl = projectPageUrl({ id: p.swkId, project_page_url: p.page_url }, me)
-  const signedQ = useQuery({
-    queryKey: ['promo-sign-link', p.swkId],
-    queryFn: () => get<{ slug: string; path: string; url: string; ref: string; by: string; whatsappMessage: string }>('/api/promo/sign-link', { id: p.swkId }),
-    retry: 0,
-  })
-  const [showBroadcast, setShowBroadcast] = useState(false)
-  const [editedBroadcast, setEditedBroadcast] = useState<string | null>(null)
-  useEffect(() => { setEditedBroadcast(null); setShowBroadcast(false) }, [p.swkId])
-
-  const promoReady = Boolean(signedQ.data && !signedQ.isLoading && !signedQ.isError)
-  const promoSlug = signedQ.data?.slug || p.project.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  const promoPath = signedQ.data?.path || `/p/os-${p.swkId}`
-  const promoFullUrl = signedQ.data?.url || (typeof window !== 'undefined' ? `${window.location.origin}${promoPath}` : `https://os.swk.properties${promoPath}`)
-  const wa = editedBroadcast ?? (signedQ.data?.whatsappMessage || [
-    `✨ *${p.project.toUpperCase()}* ✨`, `${p.community}, ${p.emirate}`, '',
-    `🏢 ${p.types.join(' | ')}`, p.from > 0 ? `💰 From ${aed(p.from)}` : `💰 Prices on request`, `📆 ${planLabel(p.plan)} Payment Plan | Handover ${p.handoverQ}`, '',
-    `👉 Explore full listing, unit finder, floor plans, photos, films & payment plan here:`, `🔗 ${promoFullUrl}`, '',
-    `📲 For inquiries, contact:`, `SWK PROPERTIES`, `📞 ${contact.phone}`, `✉️ ${contact.email}`,
-  ].join('\n'))
-  const waPromoter = wa
-  const promoterWaHref = `https://wa.me/?text=${encodeURIComponent(waPromoter)}`
+  const sent = useQuery({ queryKey: ['share-message', p.swkId, me], queryFn: () => shareMessage('properties', [p.swkId]), retry: false })
+  // another price typed below goes into the message as its own line
+  const unitLine = price !== p.from && price > 0 ? `🔑 Unit at ${aed(price)}: ${plan.rows.slice(0, 2).map(r => `${r.label} ${aed(r.amount)}`).join(' + ')}` : ''
+  const wa = (sent.data?.message ?? '').replace(/\n\n(?=✨|👉)/, m => unitLine ? `\n${unitLine}${m}` : m)
+  const copyMessage = async () => { if (await copyText(wa)) onToast('Message copied with the project link and your name') }
   return (
     <div className="flex flex-col gap-5">
-      <section aria-label="Client page" className="rounded-2xl p-4 flex flex-col gap-3" style={{ background: 'linear-gradient(135deg, #0E1925 0%, #162436 100%)', border: '1px solid rgba(181,161,128,.35)', color: '#fff' }}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-[200px] flex-1">
-            <div className="text-[10.5px] font-mono uppercase tracking-[0.14em]" style={{ color: '#B5A180' }}>SWK PREMIUM SHOWCASE · /p/{promoSlug}</div>
-            <div className="font-display text-[18px] font-semibold text-white mt-0.5">Client Deal Room &amp; WhatsApp Broadcast</div>
-            <p className="m-0 text-[12px] text-white/75 mt-0.5">Interactive unit finder, floor plans, narrated film, SWK brochure PDF, PPTX deck, payment calculator &amp; signed advisor attribution.</p>
-          </div>
+      <section aria-label="Client page" className="rounded-2xl p-4 flex flex-wrap items-center gap-3" style={{ background: '#e6f4fd', border: '1px solid #b9dcf3' }}>
+        <div className="min-w-[200px] flex-1">
+          <div className="font-display text-[16px] font-semibold text-ink">Client page</div>
+          <p className="m-0 text-[12.5px] text-ink">Film, floor plans, payment plan and brochure on projects.swk.properties. The message has the project details, this link and your name.</p>
         </div>
-        {signedQ.isError ? (
-          <div className="rounded-xl px-3 py-2 text-[12px] text-amber-200 bg-amber-500/15 border border-amber-400/30">
-            Premium showcase link is unavailable for inactive or non-off-plan records. Use the classic page link below if published.
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <a className={`swk-btn swk-btn-primary !h-10 no-underline ${!promoReady ? 'opacity-60 pointer-events-none' : ''}`} style={{ background: '#1273C5', color: '#fff', border: 'none' }} href={promoPath} target="_blank" rel="noopener noreferrer" aria-disabled={!promoReady}><ExternalLink size={15} /> {signedQ.isLoading ? 'Signing Link…' : 'Open Premium Showcase'}</a>
-            <button type="button" disabled={!promoReady} className="swk-btn !h-10 disabled:opacity-60" style={{ background: '#B5A180', color: '#0E1925', border: 'none', fontWeight: 700 }} onClick={async () => { if (await copyText(wa)) onToast('WhatsApp broadcast copied with your signed showcase link') }}><Copy size={15} /> Copy WhatsApp Broadcast</button>
-            <a className={`swk-btn !h-10 no-underline ${!promoReady ? 'opacity-60 pointer-events-none' : ''}`} style={{ background: '#059669', color: '#fff', border: 'none' }} href={promoterWaHref} target="_blank" rel="noopener noreferrer" aria-disabled={!promoReady}><MessageCircle size={15} /> Send on WhatsApp</a>
-            <button type="button" disabled={!promoReady} className="swk-btn !h-10 disabled:opacity-60" style={{ background: 'rgba(255,255,255,.1)', color: '#fff', border: '1px solid rgba(255,255,255,.2)' }} onClick={async () => { if (await copyText(promoFullUrl)) onToast('Signed showcase link copied') }}><Copy size={14} /> Copy Link</button>
-            <button type="button" disabled={!promoReady} className="swk-btn !h-10 disabled:opacity-60" style={{ background: 'rgba(255,255,255,.08)', color: '#60C6F4', border: '1px solid rgba(96,198,244,.3)' }} onClick={() => setShowBroadcast(s => !s)}>{showBroadcast ? 'Hide Broadcast' : 'Preview / Edit Broadcast'}</button>
-          </div>
-        )}
-        {showBroadcast && (
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: '#B5A180' }}>Dedicated WhatsApp Broadcast Message</label>
-            <textarea
-              className="w-full rounded-xl p-3 text-[12px] leading-relaxed font-sans"
-              style={{ background: 'rgba(255,255,255,.06)', color: '#F6F4EF', border: '1px solid rgba(181,161,128,.3)', minHeight: 190 }}
-              value={wa}
-              onChange={e => setEditedBroadcast(e.target.value)}
-            />
-          </div>
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11.5px]">
-          <a href={pageUrl} target="_blank" rel="noopener noreferrer" className="text-[#60C6F4] hover:underline inline-flex items-center gap-1">
-            <ExternalLink size={12} /> Classic projects.swk.properties page
-          </a>
-          <WebsiteDirectPublishButton entity="properties" recordId={p.swkId} detail />
+        <div className="flex flex-wrap items-center gap-2">
+          <a className="swk-btn swk-btn-ghost !h-10 no-underline" href={pageUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} /> Open page</a>
+          {wa && <>
+            <button type="button" className="swk-btn swk-btn-primary !h-10" onClick={() => void copyMessage()}><Copy size={15} /> Copy message</button>
+            <a className="swk-btn swk-btn-ghost !h-10 no-underline" href={`https://wa.me/?text=${encodeURIComponent(wa)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} /> WhatsApp</a>
+            <button type="button" className="swk-btn swk-btn-ghost !h-10" onClick={onShare}><Share2 size={15} /> Edit and send</button>
+          </>}
         </div>
+        {sent.error && <p role="alert" className="m-0 w-full text-[12.5px] text-ink">{String((sent.error as Error).message)}</p>}
+        {wa && <pre className="m-0 w-full max-h-[260px] overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-white p-3 font-sans text-[12.5px] leading-relaxed text-ink" style={{ border: '1px solid #b9dcf3' }}>{wa}</pre>}
+        <div className="w-full"><WebsiteDirectPublishButton entity="properties" recordId={p.swkId} detail /></div>
       </section>
       {/* Interactive Media Header (Photos / Video / 3D Tour) */}
       <div className="flex flex-col gap-2.5">
@@ -614,18 +576,6 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
             <div className="text-[11.5px] text-muted mt-0.5">Assigned inside CRM (Projects, Agents &amp; Campaigns) · Internal CRM only.</div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a className="swk-btn swk-btn-primary !h-9 text-[12px] no-underline" href={promoPath} target="_blank" rel="noopener noreferrer">
-              <ExternalLink size={13} /> Open Promo Link
-            </a>
-            <button type="button" className="swk-btn swk-btn-gold !h-9 text-[12px]" onClick={async () => { if (await copyText(promoFullUrl)) onToast(`Copied promoter link: ${promoFullUrl}`) }}>
-              <Copy size={13} /> Copy Promo Link
-            </button>
-            <button type="button" className="swk-btn swk-btn-ghost !h-9 text-[12px]" onClick={async () => { if (await copyText(waPromoter)) onToast(`Copied promoter pitch (${p.promoterName})`) }}>
-              <Copy size={13} /> Copy Pitch
-            </button>
-            <a className="swk-btn swk-btn-ghost !h-9 text-[12px] no-underline" href={promoterWaHref} target="_blank" rel="noopener noreferrer">
-              <MessageCircle size={13} /> WhatsApp
-            </a>
             <Link to="/e/campaigns" className="swk-btn swk-btn-ghost !h-9 text-[12px] no-underline">
               <Megaphone size={13} /> Campaigns
             </Link>
@@ -681,9 +631,6 @@ function ProjectDetail({ p, now, onToast, onShare }: { p: Project; now: Date; on
       </div>
 
       <div className="flex gap-2 flex-wrap">
-        <button type="button" className="swk-btn swk-btn-primary" onClick={onShare}><Share2 size={15} /> Share Watermarked Brochure</button>
-        <button type="button" className="swk-btn swk-btn-gold" onClick={async () => { if (await copyText(wa)) onToast('WhatsApp brochure text copied') }}><Copy size={15} /> Copy pitch</button>
-        <a className="swk-btn swk-btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(wa)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} /> WhatsApp</a>
         {p.floorPlanUrl && (() => {
           if (p.floorPlanUrl.startsWith('/api/files/')) {
             return <button type="button" className="swk-btn swk-btn-ghost" onClick={() => void openAuthFile(p.floorPlanUrl!, `${p.project}-floor-plan.pdf`)}><FileText size={14} /> Floor Plan</button>

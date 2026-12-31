@@ -393,5 +393,64 @@
    "Pictures are the developer’s images. The finished building can be different.",
    "Drive times are by road in clear traffic. Map data © OpenStreetMap contributors."
   ]
+ },
+ "messages": {
+  "the-arts-district-by-binghatti": {
+   "line": "Homes around an open-air sculpture promenade in Dubai Silicon Oasis, Dubai",
+   "high": [
+    "Open-air sculpture promenade",
+    "Exhibition pavilion",
+    "Infinity pool",
+    "Fitness studio",
+    "Spa",
+    "Co-working studio"
+   ],
+   "more": true,
+   "see": "the full listing, photos, film & payment plan"
+  },
+  "shahrukhz-residences-by-danube": {
+   "line": "Fully Furnished Waterfront Living in Maritime City, Dubai",
+   "homes": [
+    "Studio",
+    "1 BHK",
+    "2 BHK",
+    "3 BHK",
+    "Penthouses"
+   ],
+   "from": [
+    [
+     "Studio",
+     1650000
+    ],
+    [
+     "1 BHK",
+     2300000
+    ],
+    [
+     "2 BHK",
+     4250000
+    ],
+    [
+     "3 BHK",
+     6500000
+    ],
+    [
+     "Penthouses",
+     15000000
+    ]
+   ],
+   "eoi": "Studio & 1 BHK AED 50K | 2 BHK & above AED 100K",
+   "high": [
+    "Infinity Beach Pool",
+    "Padel Court",
+    "Private Cinema",
+    "Golf Simulator",
+    "Longevity Lounge",
+    "King's Club Deck"
+   ],
+   "more": true,
+   "see": "full listing, unit finder, floor plans, photos, films & payment plan",
+   "end": "Pay 10% and get priority allocation of units. Submit your EOI today!"
+  }
  }
 }

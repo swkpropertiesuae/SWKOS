@@ -15,7 +15,7 @@ import { idOf, need } from './helpers'
 import { ingestLead } from './integrations'
 import { notify } from '../notify'
 import { websiteImage } from '../../shared/entities/website'
-import { hardcodedAccountFor, isAdminSwkUser, isOwnerSwkUser } from '../staff-access'
+import { canUseSalesDesk, hardcodedAccountFor, isAdminSwkUser, isOwnerSwkUser } from '../staff-access'
 import { teamProfileByEmail } from '../team-profiles'
 import { watermarkPropertyImage } from '../domain/watermark'
 import { sendStoredAttachment } from './files'
@@ -25,6 +25,7 @@ import { clientContact, ourContactOnly } from '../../shared/client-contact'
 import { UAE_PROJECTS_BY_SLUG } from '../../shared/uae-catalog/projects'
 import { parseCoordPair, resolveCommunityCoords } from '../../shared/geo'
 import { companyDetails } from '../settings'
+import { offPlanShare } from '../domain/launch-pages'
 
 export const SHAREABLE = ['properties', 'units', 'website_listings', 'developers', 'communities'] as const
 const SHAREABLE_SET = new Set<string>(SHAREABLE)
@@ -465,6 +466,16 @@ function isAttachmentOwnedBySharedItem(att: { link_entity?: string | null; link_
 }
 
 export default async function (app: FastifyInstance) {
+  /** The page on projects.swk.properties and the message for off-plan projects. message is null when none of the records is off-plan. */
+  app.get('/api/share-message', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req) => {
+    if (!req.user || req.user.party_id) throw new HttpError(403, 'Staff only')
+    const b = z.object({ entity: z.enum(SHAREABLE), ids: z.string().regex(/^\d{1,9}(,\d{1,9}){0,29}$/), client: z.string().trim().max(120).optional() }).parse(req.query ?? {})
+    const ids = b.ids.split(',').map(Number), def = getDef(b.entity)
+    // the page of a project is public, so everybody on the team may send it; a unit only by who can see units, here or on the Sales Desk
+    if (b.entity !== 'properties' && !(b.entity === 'units' && canUseSalesDesk(req.user))) { need(req, def.module, 'view'); for (const id of ids) getRecord(def, id, req.ctx) }
+    return offPlanShare(b.entity, ids, req.user.name, b.client) ?? { url: null, message: null, rest: ids }
+  })
+
   app.post('/api/share-links', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {
     const b = z
       .object({
@@ -478,20 +489,23 @@ export default async function (app: FastifyInstance) {
     const def = getDef(b.entity)
     need(req, def.module, 'view')
     for (const id of b.ids) getRecord(def, id, req.ctx) // enforces the sharer's own record visibility
+    // an off-plan project always goes out as its page on projects.swk.properties, never as a link of SWK OS
+    const off = offPlanShare(b.entity, b.ids, req.user!.name, b.client_name)
+    if (off && !off.rest.length) return { url: off.url, message: off.message }
     const token = crypto.randomBytes(18).toString('base64url')
     const expires = new Date(Date.now() + b.expires_days * 864e5).toISOString()
     q.run(
       `INSERT INTO share_links (token, entity, ref_ids, title, client_name, created_by, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?)`,
       token,
       b.entity,
-      JSON.stringify([...new Set(b.ids)]),
+      JSON.stringify(off?.rest ?? [...new Set(b.ids)]),
       b.title || null,
       b.client_name || null,
       req.user!.id,
       nowIso(),
       expires,
     )
-    return { token, path: `/l/${token}`, expires_at: expires }
+    return { token, path: `/l/${token}`, expires_at: expires, message: off?.message }
   })
 
   app.get('/api/share-links', async (req) => {

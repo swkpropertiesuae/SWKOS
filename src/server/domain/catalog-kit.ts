@@ -17,6 +17,7 @@ import {
 } from '../../shared/brochure-theme'
 import { buildPptxBuffer, type PptxSlideSpec } from './pptx-builder'
 import { embedPdfLetterheadImages, type EmbeddedPdfLetterhead } from '../lib/letterhead-assets'
+import { offPlanPage, offPlanShare } from './launch-pages'
 
 export type CatalogKitEntity = 'properties' | 'developers' | 'communities' | 'units'
 
@@ -1091,7 +1092,8 @@ export function buildCatalogDeckPptx(
 
 export function buildCatalogSocialKit(entity: CatalogKitEntity, rec: Record<string, any>, shareUrl?: string, staffName?: string | null): SocialKitBundle {
   const ctx = ourContactOnly(resolveEnrichedContext(entity, rec))
-  const safeShareUrl = shareUrl ? (safeCatalogUrl(shareUrl) ?? undefined) : undefined
+  const sent = (entity === 'properties' || entity === 'units') && offPlanPage(entity, Number(rec.id), staffName) ? offPlanShare(entity, [Number(rec.id)], staffName) : null
+  const safeShareUrl = sent?.url ?? (shareUrl ? (safeCatalogUrl(shareUrl) ?? undefined) : undefined)
   const bundle = generateSocialMediaKit({
     entity,
     title: ctx.title,
@@ -1112,6 +1114,8 @@ export function buildCatalogSocialKit(entity: CatalogKitEntity, rec: Record<stri
     shareUrl: safeShareUrl,
     staffName,
   })
+  const wa = bundle.platforms.find(p => p.platform === 'whatsapp')
+  if (sent && wa) { const [headline, ...body] = sent.message.split('\n'); wa.english = { ...wa.english, headline: headline!, body: body.join('\n'), cta: 'Goes out with the link to projects.swk.properties.' } }
   return bundle
 }
 

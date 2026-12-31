@@ -5,23 +5,22 @@ import Link from "next/link";
 import { ArrowUpRight, Link2 } from "lucide-react";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { usePrefs } from "@/lib/prefs";
-import type { Card } from "./types";
+import { NO_PIC, shareText, type Card } from "./types";
 
 export const cardHref = (c: Pick<Card, "slug" | "live">) => (c.live ? `/./new/?p=${c.slug}` : `/./${c.slug}/`);
 
-/** The off-plan card of the main website, with the price and a button that copies the link under the staff member's name. */
+/** The off-plan card of the main website, with the price and a button that copies the message and link under the staff member's name. */
 export function ProjectCard({ c, by, copy }: { c: Card; by?: string; copy?: boolean }) {
   const { notify } = usePrefs();
   const copyLink = async () => {
-    const path = c.live ? `/new/?p=${c.slug}` : `/${c.slug}/`;
-    const url = window.location.origin + path + (by ? `${c.live ? "&" : "?"}by=${encodeURIComponent(by)}` : "");
-    try { await navigator.clipboard.writeText(url); notify(by ? `Link copied with the name ${by}` : "Link copied"); } catch { window.prompt("Copy this link", url); }
+    const text = shareText(c, by);
+    try { await navigator.clipboard.writeText(text); notify(by ? `Message and link copied with the name ${by}` : "Message and link copied"); } catch { window.prompt("Copy this message", text); }
   };
   return (
     <SpotlightCard className="h-full">
       <Link href={cardHref(c)} className="group flex h-full flex-col">
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#e4ecf3]">
-          <img src={c.image} alt={c.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+          <img src={c.image} alt={c.title} loading="lazy" onError={(e) => { if (!e.currentTarget.src.endsWith(NO_PIC)) e.currentTarget.src = NO_PIC; }} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
           {c.note ? <span className="absolute right-3 bottom-3 left-3 w-fit rounded-full bg-[#0e1925]/84 px-3 py-1 text-[11px] text-white backdrop-blur-md">{c.note}</span> : null}
           <div className="absolute top-3.5 left-3.5 flex items-center gap-1.5">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0e1925]/84 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.15em] text-white backdrop-blur-md">
@@ -48,7 +47,7 @@ export function ProjectCard({ c, by, copy }: { c: Card; by?: string; copy?: bool
           </div>
         </div>
       </Link>
-      {copy ? <button type="button" onClick={copyLink} aria-label={`Copy the link to ${c.name}`} title="Copy link" className="absolute top-3 right-3 z-20 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/92 text-[#0e1925] shadow-md backdrop-blur-md transition-colors hover:bg-[#0e1925] hover:text-white"><Link2 className="h-4 w-4" /></button> : null}
+      {copy ? <button type="button" onClick={copyLink} aria-label={`Copy the message and link of ${c.name}`} title="Copy message and link" className="absolute top-3 right-3 z-20 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/92 text-[#0e1925] shadow-md backdrop-blur-md transition-colors hover:bg-[#0e1925] hover:text-white"><Link2 className="h-4 w-4" /></button> : null}
     </SpotlightCard>
   );
 }

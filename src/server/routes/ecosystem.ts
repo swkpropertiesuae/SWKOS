@@ -46,8 +46,9 @@ import {
   testGeminiProvider,
 } from '../domain/ecosystem'
 import { openStored } from '../integrations/storage'
+import { offPlanPage, offPlanShare } from '../domain/launch-pages'
 import { listTrending, SHARE_POSTERS, startTrendingBuild, trendingEco, trendingFile, trendingRun } from '../domain/trending'
-import { TRENDING, TRENDING_TO, trendingMessage, trendingTitle } from '../../shared/uae-catalog/trending'
+import { TRENDING, TRENDING_TO, trendingTitle } from '../../shared/uae-catalog/trending'
 import { clientContact } from '../../shared/client-contact'
 import { same } from './integrations'
 
@@ -191,9 +192,9 @@ export default async function (app: FastifyInstance) {
   const shared = (slug: unknown) => { const hit = trendingEco(String(slug)); if (!hit) throw notFound('This project is not in Projects'); return hit }
   app.get('/api/ecosystem/trending/:slug/share', async (req) => {
     staff(req)
-    const { p } = shared((req.params as any).slug), n = TRENDING.indexOf(p), uid = Number(req.user!.id), path = `/pack/${n}-${uid}-${packSign(n, uid)}`
-    const link = safePublicBaseUrl() + path
-    return { title: trendingTitle(p), contact: clientContact(req.user!.name), link, message: trendingMessage(p, req.user!.name, link) }
+    const { p, eco } = shared((req.params as any).slug), sent = offPlanShare('properties', [Number(eco.record_id)], req.user!.name)
+    if (!sent) throw notFound('This project is not off-plan any more')
+    return { title: trendingTitle(p), contact: clientContact(req.user!.name), link: sent.url, message: sent.message }
   })
   app.get('/api/ecosystem/trending/:slug/files/:file', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (req, reply) => {
     staff(req)
@@ -203,7 +204,7 @@ export default async function (app: FastifyInstance) {
     return reply.type(ext === 'pdf' ? 'application/pdf' : 'image/jpeg').header('cache-control', 'private, no-store')
       .header('content-disposition', `attachment; filename="${p.slug}-${file}.${ext}"`).send(buf)
   })
-  /** The link inside the message: the PDF pack, in the name of the person who sent it. */
+  /** Links that were sent before 31/12/2026: the PDF pack, in the name of the person who sent it. New messages link to projects.swk.properties. */
   app.get('/pack/:token', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async (req, reply) => {
     const m = /^(\d{1,4})-(\d{1,9})-([0-9a-f]{20})$/.exec(String((req.params as any).token)), n = Number(m?.[1]), uid = Number(m?.[2])
     if (!m || !TRENDING[n] || !same(packSign(n, uid), m[3]!)) throw notFound('This link is not valid')
@@ -253,6 +254,7 @@ export default async function (app: FastifyInstance) {
       title: eco.title,
       kind: eco.kind,
       manager: isEcoManager(req.user),
+      project_page: offPlanPage(eco.entity, Number(eco.record_id), req.user?.name),
       brief: safeJson(eco.brief_json, {}),
       script: safeJson(eco.script_json, {}),
       providers: providerStatus(isEcoManager(req.user)),

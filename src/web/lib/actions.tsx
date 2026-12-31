@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { downloadAuthFile, get, openAuthFile, post, put } from './api';
 import { dubaiDay } from '@shared/dates'
 import { clientContact, ourContactOnly } from '@shared/client-contact'
+import { shareMessage } from '../components/ShareWithClient'
 
 export interface ActionHelpers {
   rec: any; entity: string; userId?: number; userName?: string
@@ -127,6 +128,9 @@ export const ACTIONS: Record<string, ActionDef[]> = {
       show: () => true,
       run: async h => {
         const p = h.rec
+        // an off-plan project goes out with the full message and its page on projects.swk.properties
+        let offPlan: string | null
+        try { offPlan = (await shareMessage('properties', [p.id])).message } catch (e: any) { h.toast.error(e.message); return }
         const phoneInput = await h.dlg.prompt({
           title: `Send "${p.title}" to WhatsApp`,
           label: 'Recipient WhatsApp number (e.g. 0501234567 or +971501234567)',
@@ -147,7 +151,7 @@ export const ACTIONS: Record<string, ActionDef[]> = {
             ? `AED ${Number(p.rent_annual).toLocaleString('en-US')} / year`
             : 'Price on Request'
         const contact = clientContact(h.userName)
-        const text = ourContactOnly([
+        const text = offPlan ?? ourContactOnly([
           `*${p.title}* (${p.property_no || `Ref #${p.id}`})`,
           `${p.property_type || 'Property'} · ${p._labels?.community_id || p.sub_community || p.address || 'Dubai'}`,
           `• *Price*: ${priceTxt}`,

@@ -24,7 +24,7 @@ if __name__=='__main__':
     if 'homes' in what:
         J+=[(f,O+'_h/'+os.path.basename(f)[:-4]+'.webp',1280,84) for f in glob.glob(R+'home3d/png/*.png')]
         for f in glob.glob(R+'home3d/svg/*.svg'): open(O+'_h/'+os.path.basename(f),'w').write(open(f).read())
-    if 'maps' in what: J+=[(f'{R}plate/map/{p["slug"]}{m}.jpg',f'{O}{p["slug"]}/map{m}.webp',1920,80) for p in json.load(open(R+'plate/map.json'))['P'] for m in ('','-m')]
+    if 'maps' in what: J+=[(f'{R}plate/map/{p["slug"]}{m}.jpg',f'{O}{p["slug"]}/map{m}.webp',1920,80) for f in ('map','map-north') for p in json.load(open(f'{R}plate/{f}.json'))['P'] for m in ('','-m')]
     if 'sheets' in what: J+=[(f"{R}plate/sheet/{s['slug']}-{s['k']}.jpg",f"{O}{s['slug']}/home-{s['k']}.webp",1920,82) for s in json.load(open(R+'plate/sheet.json')) if os.path.exists(f"{R}plate/sheet/{s['slug']}-{s['k']}.jpg")]
     with ProcessPoolExecutor(3) as x:
         list(x.map(web,J,chunksize=8))

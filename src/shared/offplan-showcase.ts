@@ -146,6 +146,8 @@ export interface ShowcaseBlock {
     verticalReel: string | null
   }
   whatsappMessage: string
+  /** the page on projects.swk.properties that clients get */
+  shareUrl: string
   brand: {
     navy: string
     royalNavy: string

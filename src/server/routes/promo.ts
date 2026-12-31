@@ -20,7 +20,7 @@ import { need } from './helpers'
 import { ingestLead } from './integrations'
 import { notify } from '../notify'
 import { normalizeMediaList } from '../../shared/media'
-import { openOffPlan, publicOffPlan, publicPhotos } from '../domain/launch-pages'
+import { offPlanShare, openOffPlan, publicOffPlan, publicPhotos } from '../domain/launch-pages'
 import { websitePhoto } from '../website'
 import { UAE_PROJECTS_BY_SLUG } from '../../shared/uae-catalog/projects'
 import { LAUNCH_PAGES, launchUrl, type LaunchPage } from '../../shared/uae-catalog/launch-pages'
@@ -40,7 +40,7 @@ import {
   type ShowcaseUnit,
   type ShowcaseUnitCategory,
 } from '../../shared/offplan-showcase'
-import { buildOffPlanWhatsAppMessage, pickProjectMoodEmoji } from '../../shared/whatsapp-offplan-message'
+import { pickProjectMoodEmoji } from '../../shared/whatsapp-offplan-message'
 import { signShowcaseRef, verifyShowcaseRef } from '../lib/showcase-ref'
 import {
   ARTS_DISTRICT_DLD_PROOF,
@@ -562,6 +562,7 @@ function buildShowcasePayload(
   // Videos: local static /media/launches/ OR projects.swk.properties film/reel
   const staticDir = `/media/launches/${slug}`
   const localFilm =
+    (launchPage && !isArts ? launchUrl(launchPage.slug, 'film.mp4') : null) ||
     (profile?.videoUrl && findPublicAssetPath(profile.videoUrl, { launchesOnly: true }) ? profile.videoUrl : null) ||
     publicAssetIfExists(`${staticDir}/film.mp4`) ||
     (prop.video_url && String(prop.video_url).startsWith('/media/launches/') && findPublicAssetPath(prop.video_url, { launchesOnly: true }) ? prop.video_url : null) ||
@@ -569,6 +570,7 @@ function buildShowcasePayload(
     (prop.video_url && /^https:\/\/projects\.swk\.properties\/[^\r\n]+$/i.test(String(prop.video_url)) ? prop.video_url : null)
 
   const localReel =
+    (launchPage?.reel && !isArts ? launchUrl(launchPage.slug, 'reel.mp4') : null) ||
     (profile?.reelUrl && findPublicAssetPath(profile.reelUrl, { launchesOnly: true }) ? profile.reelUrl : null) ||
     publicAssetIfExists(`${staticDir}/reel.mp4`) ||
     (launchPage?.reel ? launchUrl(launchPage.slug, 'reel.mp4') : null)
@@ -597,10 +599,9 @@ function buildShowcasePayload(
     (prop.latitude && prop.longitude ? [Number(prop.latitude), Number(prop.longitude)] : null)
 
   const safeOrigin = trustedPublicOrigin(origin)
-  const shareParams = new URLSearchParams()
-  if (cleanBy) shareParams.set('by', cleanBy)
-  if (refParam && verifyShowcaseRef(refParam)) shareParams.set('ref', String(refParam).trim())
-  const shareUrl = `${safeOrigin}/p/${slug}${shareParams.toString() ? `?${shareParams.toString()}` : ''}`
+  // clients only get the page on projects.swk.properties; this address is for a project that has no page there
+  const share = openOffPlan(Number(prop.id)) ? offPlanShare('properties', [Number(prop.id)], cleanBy) : null
+  const shareUrl = share?.url ?? `${safeOrigin}/p/${slug}${cleanBy ? `?by=${encodeURIComponent(cleanBy)}` : ''}`
 
   const highlights =
     profile?.highlights ||
@@ -616,53 +617,7 @@ function buildShowcasePayload(
     prop.unit_mix ||
     (unitCatalog.length ? [...new Set(unitCatalog.map(u => u.title.split(' — ')[0]!.split(' (')[0]!))].slice(0, 5).join(' | ') : 'Apartments')
 
-  const catMeta: Array<[ShowcaseUnitCategory, string]> = [
-    ['studio', 'Studio'],
-    ['1', '1 BHK'],
-    ['2', '2 BHK'],
-    ['3+', '3 BHK'],
-    ['ph', 'Penthouses'],
-    ['villa', 'Villas'],
-    ['retail', 'Retail'],
-    ['office', 'Offices'],
-  ]
-  const unitTypes: string[] = []
-  const typePrices: Array<{ label: string; priceAed: number | null }> = []
-  for (const [k, label] of catMeta) {
-    const items = unitCatalog.filter(u => u.category === k)
-    if (!items.length) continue
-    unitTypes.push(label)
-    const minP = items.map(u => u.priceAed).filter((n): n is number => typeof n === 'number' && n > 0)
-    if (minP.length) typePrices.push({ label, priceAed: Math.min(...minP) })
-  }
-
-  const hasDldMedianPrices = pricingSource === 'dld_median' || unitCatalog.some(u => u.priceBasisLabel === 'DLD Registered Median')
-
-  const whatsappMessage = buildOffPlanWhatsAppMessage(
-    {
-      title: prop.title,
-      subtitle: profile?.tagline || prop.promo_headline || `Premium Off-Plan Residences in ${commName}, ${emirate}`,
-      community: commName,
-      emirate,
-      emoji: profile?.heroEmoji,
-      unitTypes: unitTypes.length ? unitTypes : undefined,
-      typePrices: typePrices.length ? typePrices : undefined,
-      fromPriceAed: fromPrice,
-      pricingSource,
-      hasDldMedianPrices,
-      paymentPlanLabel,
-      bookingPct: milestones[0]?.pct ?? null,
-      handover,
-      eoiSummary: eoiTiers.map(t => `${t.label} ${t.amount}`).join(' | '),
-      highlights,
-      url: shareUrl,
-      closerLine: profile?.eoi.priorityNote,
-    },
-    {
-      includePhone: true,
-      advisorName: cleanBy || (hit.promoterName !== 'SWK Properties' ? hit.promoterName : undefined),
-    },
-  )
+  const whatsappMessage = share?.message ?? `${prop.title}\n🔗 ${shareUrl}\n\n${effectiveContact.name}, ${effectiveContact.phone}`
 
   const kpis = [
     {
@@ -792,6 +747,7 @@ function buildShowcasePayload(
         verticalReel: localReel,
       },
       whatsappMessage,
+      shareUrl,
       brand: {
         navy: SWK_BRAND_2026.navy,
         royalNavy: SWK_BRAND_2026.royalNavy,
@@ -879,6 +835,9 @@ async function servePublicCollateral(
       allowLaunchRedirect: Boolean(launchPage),
     },
   }[kind]
+
+  // 0. A project with a page: the paper of that page, so every place shows the same one
+  if (meta.allowLaunchRedirect && launchPage && slug !== 'the-arts-district-by-binghatti') return reply.redirect(launchUrl(launchPage.slug, meta.filename))
 
   // 1. Static pre-built SWK file strictly inside /media/launches/ with expected extension (NEVER raw /api/files/* or path traversal)
   const staticCandidates = [
@@ -982,7 +941,7 @@ export default async function (app: FastifyInstance) {
     return servePublicCollateral(hit, 'presentation', reply, qObj.by ?? null, qObj.ref ?? null)
   })
 
-  /** Authenticated endpoint: mints a tamper-proof HMAC-signed advisor share URL + WhatsApp broadcast message. */
+  /** For staff: the page on projects.swk.properties, the message, and the signed ref of the older /p/ page. */
   app.get('/api/promo/sign-link', async req => {
     need(req, 'properties', 'view')
     const query = (req.query ?? {}) as { slug?: string; id?: string }
@@ -995,13 +954,12 @@ export default async function (app: FastifyInstance) {
     const origin = trustedPublicOrigin(`${req.protocol}://${req.headers.host || 'os.swk.properties'}`)
     const qp = new URLSearchParams({ by: byName, ref }).toString()
     const pathUrl = `/p/${hit.slug}?${qp}`
-    const fullUrl = `${origin}${pathUrl}`
     const payload = buildShowcasePayload(hit, origin, byName, ref)
 
     return {
       slug: hit.slug,
       path: pathUrl,
-      url: fullUrl,
+      url: payload.showcase.shareUrl,
       ref,
       by: byName,
       whatsappMessage: payload.showcase.whatsappMessage,

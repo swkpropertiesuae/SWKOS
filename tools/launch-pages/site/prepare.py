@@ -11,7 +11,7 @@ def edit(f,*pairs):
 keep={'globals.css','layout.tsx','template.tsx','not-found.tsx'}
 for f in os.listdir(B+'src/app'):
     if f not in keep: p=B+'src/app/'+f; shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
-shutil.copytree(H+'app',B+'src/app',dirs_exist_ok=True); shutil.copytree(H+'lp',B+'src/lp',dirs_exist_ok=True)
+shutil.copytree(H+'app',B+'src/app',dirs_exist_ok=True); shutil.copytree(H+'lp',B+'src/lp',dirs_exist_ok=True); shutil.copy(H+'../../../src/shared/offplan-message.ts',B+'src/lp/offplan-message.ts')
 s=open(B+'src/app/layout.tsx').read(); a=s.index('export const metadata: Metadata = {'); b=s.index('export default function RootLayout'); ic=s[s.index('  icons: {',a):s.index('  openGraph: {',a)]
 s=s[:a]+'''export const metadata: Metadata = {
   metadataBase: new URL("https://projects.swk.properties"),
@@ -40,4 +40,4 @@ paths=sorted({l.split('/')[2] for l in open(B+'app-files.txt').read().split('\n'
 R=[r for p in paths for r in (f'/{p} https://www.swkpropertiesuae.com/{p} 302',f'/{p}/* https://www.swkpropertiesuae.com/{p}/:splat 302')]+[f'/{p} https://www.swkpropertiesuae.com/{p} 302' for p in ('feed.xml','llms.txt')]
 open(D+'_redirects','w').write('\n'.join(R)+'\n')
 for f in ('_worker.js','_routes.json'): shutil.copy(H+f,D+f)
-shutil.copy(H+'../_headers',D+'_headers'); print('ready',len(R),'redirects')
+shutil.copy(H+'../_headers',D+'_headers'); shutil.copy(H+'no-picture.webp',B+'public/no-picture.webp'); print('ready',len(R),'redirects')
