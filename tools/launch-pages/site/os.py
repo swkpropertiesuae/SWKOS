@@ -10,6 +10,7 @@ for p in json.load(open(B+'src/data/offplan.json')):
     if p['reel']: r['reel']=True
     a=[x for _,v in p['amen'] for x in v]
     if a: r['amenities']=a
+    r['facts']=p['facts']
     out.append(r)
 f=H+'../../../src/shared/uae-catalog/launch-pages.json'
 open(f,'w').write('[\n'+',\n'.join(json.dumps(r,ensure_ascii=False,separators=(',',':')) for r in out)+'\n]\n'); print(len(out),'projects',os.path.getsize(f),'bytes')

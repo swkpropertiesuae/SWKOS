@@ -16,9 +16,11 @@ const { q } = await import('../src/server/db')
 const { hashPassword } = await import('../src/server/auth')
 const { runUaeCatalogMigrationAndSeed } = await import('../src/server/domain/uae-catalog-sync')
 const { UAE_PROJECTS, UAE_COMMUNITIES_BY_CODE, UAE_DEVELOPERS_BY_CODE } = await import('../src/shared/uae-catalog')
-const { TRENDING, TRENDING_TO, plannedHandover, solidPrices, trendingMessage, trendingPhoto, trendingTitle } = await import('../src/shared/uae-catalog/trending')
+const { TRENDING, plannedHandover, solidPrices, trendingPhoto, trendingTitle } = await import('../src/shared/uae-catalog/trending')
 const { buildTrendingPack, listTrending, seedTrendingProjects } = await import('../src/server/domain/trending')
 const { assetsOf, buildPdfPack, fmtAedGuide, getAsset, getEcoFor, newAsset, readStored, redrawOldContact } = await import('../src/server/domain/ecosystem')
+const { offPlanShare } = await import('../src/server/domain/launch-pages')
+const { hmacWithAppSecret } = await import('../src/server/settings')
 const { buildApp } = await import('../src/server/app')
 
 // the list itself
@@ -90,10 +92,11 @@ assert.ok(after.some(a => a.id === own))
 assert.equal(JSON.parse(after.find(a => a.id === pdf.id)!.meta_json).share_token, 'sent-to-client')
 
 // words that go to clients: real figures, no promises
-for (const p of TRENDING) {
-  const text = trendingMessage(p, 'Talha Shabbir')
-  assert.ok(text.includes('Talha Shabbir, +971 55 155 4680') && trendingMessage(p).includes('Shabib Siraj, +971 55 155 4680'), 'staff name, one number')
-  assert.ok(text.includes(p.sales.toLocaleString('en-US')) && text.includes(TRENDING_TO.split('-').reverse().join('/')))
+for (const { slug, record_id } of listTrending()) {
+  if (slug === removed.slug) continue
+  const id = Number(record_id), p = { slug }
+  const { message: text } = offPlanShare('properties', [id], 'Talha Shabbir')!
+  assert.ok(text.includes('Talha Shabbir, +971 55 155 4680') && offPlanShare('properties', [id])!.message.includes('Shabib Siraj, +971 55 155 4680'), 'staff name, one number')
   assert.doesNotMatch(text, /guarantee|exclusive|\b(yield|ROI|undefined|null|NaN)\b/i, p.slug)
 }
 assert.equal(fmtAedGuide(120_000_000), 'AED 120M', 'a price above 100 million is not cut by 100')
@@ -137,7 +140,9 @@ for (const p of [fresh, other2]) {
   const { contact, message, link } = s.json()
   assert.deepEqual([contact.name, contact.phone], ['Talha Shabbir', '+971 55 155 4680'])
   assert.ok(message.includes(link) && message.includes('Talha Shabbir, +971 55 155 4680'))
-  const at = new URL(link).pathname, pack = await app.inject({ method: 'GET', url: at })
+  assert.match(link, /^https:\/\/projects\.swk\.properties\/.+by=Talha%20Shabbir$/)
+  // a PDF link that was sent before 31/12/2026 keeps working
+  const n = TRENDING.indexOf(p), uid = q.val<number>(`SELECT id FROM users WHERE email = 'talha@swk.properties'`), at = `/pack/${n}-${uid}-${hmacWithAppSecret(`pack:${p.slug}:${uid}`).slice(0, 20)}`, pack = await app.inject({ method: 'GET', url: at })
   assert.equal(pack.statusCode, 200, pack.body)
   assert.equal(pack.rawPayload.subarray(0, 5).toString(), '%PDF-', 'the client opens the pack without a login')
   assert.equal((await app.inject({ method: 'GET', url: at.replace(/-(\d+)-/, '-999-') })).statusCode, 404, 'the link cannot be changed to another name')

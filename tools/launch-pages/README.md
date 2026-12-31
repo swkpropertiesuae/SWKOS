@@ -11,6 +11,9 @@ https://projects.swk.properties (Cloudflare Pages project `swk-offplan`, separat
    A project that staff add shows up by itself within two minutes, at `/new/?p=os-<id>`. One that staff close or delete goes away.
 3. **swkpropertiesuae.com** shows a project only after somebody presses the publish button in SWK OS.
 
+Every share button (SWK OS, the phone app and this site) sends the same full message with the link of the project page, written by
+`src/shared/offplan-message.ts`. Its facts come from `data.json`; a project with its own words has them in `site/extra.json` under `messages`.
+
 A change in SWK OS to one of the 202 (a price, a plan) does not change its page here. Change `data.json` and publish again.
 
 ## The site

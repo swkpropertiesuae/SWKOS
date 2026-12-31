@@ -11,7 +11,7 @@ def edit(f,*pairs):
 keep={'globals.css','layout.tsx','template.tsx','not-found.tsx'}
 for f in os.listdir(B+'src/app'):
     if f not in keep: p=B+'src/app/'+f; shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
-shutil.copytree(H+'app',B+'src/app',dirs_exist_ok=True); shutil.copytree(H+'lp',B+'src/lp',dirs_exist_ok=True)
+shutil.copytree(H+'app',B+'src/app',dirs_exist_ok=True); shutil.copytree(H+'lp',B+'src/lp',dirs_exist_ok=True); shutil.copy(H+'../../../src/shared/offplan-message.ts',B+'src/lp/offplan-message.ts')
 s=open(B+'src/app/layout.tsx').read(); a=s.index('export const metadata: Metadata = {'); b=s.index('export default function RootLayout'); ic=s[s.index('  icons: {',a):s.index('  openGraph: {',a)]
 s=s[:a]+'''export const metadata: Metadata = {
   metadataBase: new URL("https://projects.swk.properties"),

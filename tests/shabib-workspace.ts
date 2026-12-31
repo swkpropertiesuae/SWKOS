@@ -350,7 +350,10 @@ try {
     payload: { title: 'Unit 1402-A Exclusive Kit', entity: 'units', ids: [newUnit.record.id] },
   })
   assert.equal(unitShareRes.statusCode, 200, unitShareRes.body)
-  const shareTok = unitShareRes.json().token
+  assert.ok(unitShareRes.json().url?.startsWith('https://projects.swk.properties/') && unitShareRes.json().message.includes('🔑 Unit '), 'an off-plan unit goes out with the page of its project')
+  // a link that was sent before 31/12/2026 keeps working
+  const shareTok = 'old-link-unit'
+  q.run(`INSERT INTO share_links (token, entity, ref_ids, title, created_by, created_at) VALUES (?, 'units', ?, 'Old', 1, ?)`, shareTok, JSON.stringify([newUnit.record.id]), new Date().toISOString())
   const pubShare = await app.inject({ method: 'GET', url: `/api/public/share/${shareTok}` })
   assert.equal(pubShare.statusCode, 200, pubShare.body)
   assert.ok(pubShare.json().items?.[0]?.payment_plan_pdf_url?.includes('/payment-plan.pdf'), 'Shared unit must expose payment_plan_pdf_url')

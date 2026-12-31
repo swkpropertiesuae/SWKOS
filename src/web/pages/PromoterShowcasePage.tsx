@@ -96,6 +96,7 @@ interface PromoPayload {
     floorPlans: Array<{ url: string; title: string; category: string }>
     videoUrl: string | null
     brochureUrl: string | null
+    pageUrl?: string
     paymentPlanPdfUrl: string | null
     pptUrl: string | null
   }
@@ -202,7 +203,7 @@ export function PromoterShowcasePage() {
     )
   }
 
-  const shareUrl = typeof window !== 'undefined' ? window.location.href : `https://os.swk.properties/p/${data.slug}`
+  const shareUrl = project.pageUrl || window.location.href
   const safeWaBase = safeExternalUrl(promoter.whatsappUrl) || `https://wa.me/${(promoter.whatsappDigits || promoter.phone || '').replace(/\D/g, '')}`
   const waDirect = (customMsg?: string) => {
     const msg =

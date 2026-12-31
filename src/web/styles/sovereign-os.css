@@ -437,7 +437,7 @@
   .btn,
   .swk-btn {
     border-radius: 9999px;
-    background: linear-gradient(135deg, #35658f, #2f5f8f);
+    background: linear-gradient(135deg, #35658f, #2f5f8f) #35658f; /* the colour under it keeps white text readable while the hover fades in */
     color: #ffffff;
     border: 1px solid rgba(53, 173, 237, 0.32);
     font-weight: 700;

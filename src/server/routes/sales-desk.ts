@@ -34,6 +34,7 @@ import {
   type SalesDeskKind,
 } from '../../shared/sales-desk'
 import { dubaiTime } from '../../shared/dates'
+import { offPlanNames } from '../domain/launch-pages'
 
 const COLS = `e.id, e.kind, e.user_id, u.name AS agent_name, e.title, e.purpose, e.stage, e.status, e.contact_name, e.contact_phone,
   e.contact_email, e.community, e.project, e.unit_ref, e.property_type, e.bedrooms, e.size_sqft, e.price_aed, e.developer,
@@ -433,6 +434,7 @@ export default async function (app: FastifyInstance) {
     const qs = req.query as Record<string, string | undefined>
     const line = lineOf(qs.line)
     const needle = (qs.q || '').trim().toLowerCase()
+    const projects = offPlanNames(), share = (entity: 'properties' | 'units', id: number | undefined) => (id ? { entity, id } : undefined)
     const desk = q.all<any>(
       `SELECT ${COLS} FROM ${FROM} WHERE e.deleted_at IS NULL AND e.kind = 'inventory' AND e.status NOT IN ('Sold','Rented','Off market')
         ORDER BY e.updated_at DESC LIMIT 400`,
@@ -454,6 +456,7 @@ export default async function (app: FastifyInstance) {
       contact_name: supervisor || r.user_id === uid ? r.contact_name : '',
       contact_phone: supervisor || r.user_id === uid ? r.contact_phone : '',
       updated_at: r.updated_at,
+      share: lineOf(r.purpose) === 'Off-Plan' ? share('properties', projects.get(String(r.project || '').trim().toLowerCase()) ?? projects.get(String(r.title || '').trim().toLowerCase())) : undefined,
     }))
     const deptLine: Record<string, BusinessLine> = { 'Sales of Off-Plan Projects': 'Off-Plan', 'Secondary Projects': 'Secondary', Leasing: 'Leasing' }
     const os = q.all<any>(
@@ -482,6 +485,7 @@ export default async function (app: FastifyInstance) {
         contact_name: '',
         contact_phone: '',
         updated_at: String(p.updated_at || ''),
+        share: l === 'Off-Plan' ? share('properties', Number(p.id)) : undefined,
       }
     })
     // Units imported from developer / management lists: one row per open unit. A project with units is listed through them.
@@ -512,6 +516,7 @@ export default async function (app: FastifyInstance) {
         contact_name: '',
         contact_phone: '',
         updated_at: String(u.updated_at || ''),
+        share: l === 'Off-Plan' ? share('units', Number(u.id)) : undefined,
         property_id: Number(u.property_id),
       }
     })

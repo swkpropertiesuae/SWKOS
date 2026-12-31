@@ -15,10 +15,12 @@ const { dirs, ensureDirs } = await import('../src/server/config')
 const { q } = await import('../src/server/db')
 const { runUaeCatalogMigrationAndSeed } = await import('../src/server/domain/uae-catalog-sync')
 const { seedTrendingProjects } = await import('../src/server/domain/trending')
-const { applyLaunchPages, publicOffPlan, retireOldOffPlan, RETIRE_KEY } = await import('../src/server/domain/launch-pages')
+const { applyLaunchPages, applyOwnerOrder, offPlanShare, publicOffPlan, retireOldOffPlan, RETIRE_KEY } = await import('../src/server/domain/launch-pages')
 const { LAUNCH_PAGES, launchUrl, projectPageUrl } = await import('../src/shared/uae-catalog/launch-pages')
 const { TRENDING, trendingTitle } = await import('../src/shared/uae-catalog/trending')
 const { UAE_OFFPLAN_PROJECTS } = await import('../src/shared/uae-catalog')
+const { offPlanMessage } = await import('../src/shared/offplan-message')
+const { hashPassword } = await import('../src/server/auth')
 const { buildApp } = await import('../src/server/app')
 
 // the list
@@ -26,8 +28,35 @@ assert.deepEqual(new Set(LAUNCH_PAGES.map(p => p.slug)), new Set(['the-arts-dist
 for (const p of LAUNCH_PAGES) {
   assert.ok(p.pics >= 1, p.slug)
   assert.equal(p.plan.reduce((n, s) => n + s[0], 0), p.plan.length ? 100 : 0, `${p.slug}: the plan adds up`)
+  // the message that goes with the link: full, and nothing empty or promised in it
+  const text = offPlanMessage(p.facts, launchUrl(p.slug), { name: 'Shabib Siraj', phone: '+971 55 155 4680', email: 'info@swkpropertiesuae.com' })
+  for (const part of [p.title.toUpperCase(), '🏢 ', '💰 ', `🔗 https://projects.swk.properties/${p.slug}/`, 'Shabib Siraj, +971 55 155 4680', '✉️ info@swkpropertiesuae.com']) assert.ok(text.includes(part), `${p.slug}: ${part}`)
+  assert.equal(text.includes('📆 '), Boolean(p.plan.length || p.handover), p.slug)
+  assert.doesNotMatch(text, /\b(undefined|null|NaN|ROI)\b|guarantee|\n\n\n/i, p.slug)
 }
 assert.equal(UAE_OFFPLAN_PROJECTS.length, 1 + TRENDING.filter(p => p.cat).length, 'the rest of the catalogue is out')
+
+// the Owner's own example, word for word; the name and number are added because clients always get them
+assert.equal(offPlanMessage(LAUNCH_PAGES.find(p => p.slug === 'shahrukhz-residences-by-danube')!.facts, 'https://projects.swk.properties/shahrukhz-residences-by-danube/', { name: 'Shabib Siraj', phone: '+971 55 155 4680', email: 'info@swkpropertiesuae.com' }), `🌊 SHAHRUKHZ RESIDENCES BY DANUBE 🌊
+Fully Furnished Waterfront Living in Maritime City, Dubai
+
+🏢 Studio | 1 BHK | 2 BHK | 3 BHK | Penthouses
+💰 Studio from AED 1.65M | 1 BHK from AED 2.3M | 2 BHK from AED 4.25M | 3 BHK from AED 6.5M | Penthouses from AED 15M
+📆 30/70 Payment Plan | Handover Q4 2029
+🎯 EOI: Studio & 1 BHK AED 50K | 2 BHK & above AED 100K
+
+✨ Project Highlights
+Infinity Beach Pool • Padel Court • Private Cinema • Golf Simulator • Longevity Lounge • King's Club Deck & more
+
+👉 Explore full listing, unit finder, floor plans, photos, films & payment plan here:
+🔗 https://projects.swk.properties/shahrukhz-residences-by-danube/
+
+📲 For inquiries, contact:
+Shabib Siraj, +971 55 155 4680
+SWK PROPERTIES, RERA ORN 51517
+✉️ info@swkpropertiesuae.com
+
+Pay 10% and get priority allocation of units. Submit your EOI today!`)
 
 ensureDirs(); syncSchema(); await seedReference()
 await runUaeCatalogMigrationAndSeed({ seedProjects: true, skipBackup: true })
@@ -78,6 +107,33 @@ q.run(`UPDATE properties SET deleted_at = ? WHERE id = ?`, ts, a.id)
 assert.deepEqual(items().map(i => i.name), ['Edited Tower'])
 assert.deepEqual(publicOffPlan().off, [fresh.slug], 'a listed project that staff took out leaves the website')
 
+// the Owner took seven projects out: number and name have to match, one that a deal uses is withdrawn, and their website listings go too
+const put = (id: number, title: string) => { q.run(`INSERT INTO properties (id, title, project_name, property_no, status, is_off_plan, active, created_at, updated_at) VALUES (?, ?, ?, ?, 'Off-Plan', 1, 1, ?, ?)`, id, title, title, `PRJ-T${id}`, ts, ts); return id }
+put(6080, 'Izel by Zoya'); put(6075, 'Emaar'); put(6077, 'KYOMI by ANAX'); put(6076, 'Another project')
+q.run(`INSERT INTO campaigns (name, property_id, status, created_at, updated_at) VALUES ('Kyomi launch', 6077, 'Active', ?, ?)`, ts, ts)
+const advert = q.insert(`INSERT INTO website_listings (title, slug, reference, purpose, published, payload, created_at, updated_at) VALUES ('Izel by Zoya', 'izel', 'SWK-OP-2026-6080', 'off-plan', 1, '{}', ?, ?)`, ts, ts)
+assert.deepEqual(applyOwnerOrder(), { removed: ['Izel by Zoya', 'Emaar'], withdrawn: ['KYOMI by ANAX'] })
+assert.equal(applyOwnerOrder(), null, 'only once')
+const shah = q.get<any>(`SELECT * FROM properties WHERE project_page_url = ?`, launchUrl('shahrukhz-residences-by-danube'))
+assert.equal(q.val(`SELECT published FROM website_listings WHERE id = ?`, advert), 0)
+assert.deepEqual(items().map(i => i.name).sort(), ['Another project', 'Edited Tower'])
+q.run(`UPDATE properties SET deleted_at = ? WHERE id = 6076`, ts)
+assert.equal(shah.handover_quarter, 'Q4 2029')
+
+// what staff send: the message with the project page and their own name, whatever they share it from
+const unit = q.insert(`INSERT INTO units (unit_no, property_id, bedrooms, sale_price, created_at, updated_at) VALUES ('1402', ?, 1, 230000000, ?, ?)`, shah.id, ts, ts)
+const sent = offPlanShare('units', [unit], 'Talha Shabbir', 'Mr Ahmed')!
+assert.equal(sent.url, 'https://projects.swk.properties/shahrukhz-residences-by-danube/?by=Talha%20Shabbir')
+assert.ok(sent.message.startsWith('Dear Mr Ahmed,\n\n🌊 SHAHRUKHZ') && sent.message.includes('🔑 Unit 1402 | 1 BHK | AED 2,300,000') && sent.message.includes(`🔗 ${sent.url}`) && sent.message.includes('Talha Shabbir, +971 55 155 4680'))
+q.run(`UPDATE properties SET price = 180000000 WHERE id = ?`, shah.id)
+assert.match(offPlanShare('properties', [shah.id])!.message, /💰 From AED 1\.8M\n/, 'a price that staff changed wins')
+const ready = q.insert(`INSERT INTO properties (title, status, is_off_plan, active, price, created_at, updated_at) VALUES ('Ready Villa', 'Available', 0, 1, 500000000, ?, ?)`, ts, ts)
+assert.equal(offPlanShare('properties', [ready]), null)
+const both = offPlanShare('properties', [shah.id, edited, ready])!
+assert.deepEqual(both.rest, [ready]); assert.equal(both.message.match(/🔗/g)!.length, 2); assert.equal(both.message.match(/📲/g)!.length, 1)
+assert.match(both.message, new RegExp(`🔗 https://projects\\.swk\\.properties/new/\\?p=os-${edited}\\n`))
+assert.throws(() => offPlanShare('properties', [6077]), /not online/)
+
 const app = await buildApp(); await app.ready()
 const list = await app.inject({ method: 'GET', url: '/api/public/offplan' })
 assert.equal(list.statusCode, 200); assert.equal(list.json().items.length, 1)
@@ -88,6 +144,16 @@ for (const url of [`/api/public/offplan/${edited}/photo/9`, `/api/public/offplan
 const stored = (name: string, data: string | Buffer) => { fs.writeFileSync(path.join(dirs.uploads, name), data); return `/api/files/${q.insert(`INSERT INTO attachments (file_name, stored_name, mime, link_entity, link_id, created_at, updated_at) VALUES (?, ?, 'application/octet-stream', 'properties', ?, ?, ?)`, name, name, edited, ts, ts)}/download` }
 q.run(`UPDATE properties SET media = ? WHERE id = ?`, JSON.stringify([stored('phone.webp', fs.readFileSync('public/media/communities/jvc.webp')), stored('notes.pdf', '%PDF-1.4 private')].map((url, i) => ({ id: `p${i}`, kind: 'photo', url, order: i }))), edited)
 assert.deepEqual(await Promise.all([0, 1].map(async n => (await app.inject({ method: 'GET', url: `/api/public/offplan/${edited}/photo/${n}` })).statusCode)), [200, 404])
+// over the API: an off-plan project never gets a link of SWK OS, a ready home still does
+q.run(`UPDATE users SET password_hash = ?, must_change_password = 0, active = 1 WHERE party_id IS NULL`, hashPassword('SwkShare-2026!'))
+const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', headers: { 'x-swk-client': 'native' }, payload: { email: 'shabib@swk.properties', password: 'SwkShare-2026!' } })
+const headers = { authorization: `Bearer ${login.json().token}`, 'x-swk-client': 'native' }
+const link = async (ids: number[]) => (await app.inject({ method: 'POST', url: '/api/share-links', headers, payload: { entity: 'properties', ids } })).json()
+assert.deepEqual(Object.keys(await link([shah.id])), ['url', 'message'])
+const mixed = await link([shah.id, ready]); assert.ok(mixed.path.startsWith('/l/') && mixed.message.includes('projects.swk.properties'))
+assert.equal(q.val(`SELECT ref_ids FROM share_links WHERE token = ?`, mixed.token), JSON.stringify([ready]))
+assert.equal((await app.inject({ method: 'GET', url: `/api/share-message?entity=properties&ids=${shah.id}`, headers })).json().url, launchUrl('shahrukhz-residences-by-danube'))
+assert.equal((await app.inject({ method: 'GET', url: `/api/share-message?entity=properties&ids=${shah.id}` })).statusCode, 401)
 await app.close()
 console.log(`launch-pages: ${LAUNCH_PAGES.length} projects — ok`)
 process.exit(0)

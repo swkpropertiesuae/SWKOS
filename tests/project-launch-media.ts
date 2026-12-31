@@ -27,7 +27,7 @@ const { syncSchema } = await import('../src/server/schema')
 const { seedReference } = await import('../src/server/seed')
 const { ensureDirs, config } = await import('../src/server/config')
 const { buildApp } = await import('../src/server/app')
-const { db } = await import('../src/server/db')
+const { db, q } = await import('../src/server/db')
 const { classifyEmbedUrl } = await import('../src/shared/media')
 
 ensureDirs()
@@ -191,7 +191,10 @@ try {
     payload: { entity: 'properties', ids: [propId], title: 'Shahrukhz by Danube VIP Pack' },
   })
   assert.equal(shareCreate.statusCode, 200)
-  const token = shareCreate.json().token
+  assert.match(shareCreate.json().url, /^https:\/\/projects\.swk\.properties\//, 'an off-plan project goes out as its page')
+  // a link that was sent before 31/12/2026 keeps working
+  const token = 'old-link-launch-media'
+  q.run(`INSERT INTO share_links (token, entity, ref_ids, title, created_by, created_at) VALUES (?, 'properties', ?, 'Old', 1, ?)`, token, JSON.stringify([propId]), new Date().toISOString())
 
   const pubShare = await app.inject({ method: 'GET', url: `/api/public/share/${token}` })
   assert.equal(pubShare.statusCode, 200)

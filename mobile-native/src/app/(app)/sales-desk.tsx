@@ -1,10 +1,11 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, Share, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, Share, View } from 'react-native';
 
 import { KeyboardScroll } from '@/components/keyboard-scroll';
 import type { IconName } from '@/components/icon';
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, IconBubble, KpiTile, SectionHeader, Segmented, Skeleton, Txt, type Tone } from '@/components/ui';
+import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { clientSignOff } from '@/lib/config';
 import { BUSINESS_LINES, type BusinessLine } from '@/lib/shared/business-lines';
@@ -59,6 +60,8 @@ interface InventoryRow {
   price_aed: number | null;
   status: string;
   agent_name: string;
+  /** the off-plan project or unit behind this row */
+  share?: { entity: 'properties' | 'units'; id: number };
 }
 
 export const KIND_ICON: Record<DeskKind, IconName> = { deal: 'pipeline', inventory: 'home', viewing: 'clock', noc: 'doc', contact: 'personAdd' };
@@ -96,7 +99,17 @@ function InventoryCard({ r }: { r: InventoryRow }) {
       pathname: '/desk/[id]',
       params: { id: 'new', kind: 'deal', purpose: r.line, inventory_ref: r.ref, project: r.project, community: r.community, unit_ref: r.unit_ref, property_type: r.property_type, bedrooms: r.bedrooms, price_aed: r.price_aed ? String(r.price_aed) : '' },
     });
-  const promote = () => void Share.share({ message: [r.title, place, spec, clientSignOff(user?.name)].filter(Boolean).join('\n') });
+  const promote = async () => {
+    let message = [r.title, place, spec, clientSignOff(user?.name)].filter(Boolean).join('\n');
+    try {
+      // an off-plan project goes out with its full message and its page on projects.swk.properties
+      const full = r.share ? (await api<{ message: string | null }>(`/api/share-message?entity=${r.share.entity}&ids=${r.share.id}`)).message : null;
+      if (full) message = r.source === 'Sales Desk' ? [r.title, spec, '', full].join('\n') : full;
+      await Share.share({ message });
+    } catch (e) {
+      Alert.alert('Could not prepare the message', (e as Error).message);
+    }
+  };
   return (
     <Card onPress={r.source === 'Sales Desk' ? () => router.push({ pathname: '/desk/[id]', params: { id: String(r.id) } }) : undefined} style={{ gap: space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
@@ -121,7 +134,7 @@ function InventoryCard({ r }: { r: InventoryRow }) {
           <Button small icon="pipeline" title="Start deal" onPress={startDeal} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button small kind="secondary" icon="send" title="Promote" onPress={promote} />
+          <Button small kind="secondary" icon="send" title="Promote" onPress={() => void promote()} />
         </View>
       </View>
     </Card>

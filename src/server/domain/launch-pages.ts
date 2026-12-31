@@ -5,11 +5,16 @@
  */
 import { q, tx, qi, tableExists } from '../db'
 import { ENTITIES } from '../../shared/entities'
-import { fromCents, nowIso, safeJson, toCents } from '../util'
-import { ourContactOnly } from '../../shared/client-contact'
+import { SYSTEM_CTX, deleteRecord, getDef } from '../engine'
+import { hideWebsiteListing } from '../website'
+import { findLinkedWebsiteListing } from './website-sync'
+import { bad, fromCents, nowIso, safeJson, toCents } from '../util'
+import { SWK_CONTACT_NAME } from '../../shared/corporate-footer'
+import { clientContact, ourContactOnly } from '../../shared/client-contact'
+import { offPlanMessages, type OffPlanFacts } from '../../shared/offplan-message'
 import { normalizeMediaList, type ProjectMediaItem } from '../../shared/media'
 import { UAE_PROJECTS } from '../../shared/uae-catalog'
-import { LAUNCH_CHECKED, LAUNCH_PAGES, launchUrl, type LaunchPage } from '../../shared/uae-catalog/launch-pages'
+import { LAUNCH_BY_URL, LAUNCH_CHECKED, LAUNCH_PAGES, launchUrl, projectPageUrl, type LaunchPage } from '../../shared/uae-catalog/launch-pages'
 import { TRENDING, quarterOf } from '../../shared/uae-catalog/trending'
 
 type Row = Record<string, any>
@@ -113,12 +118,61 @@ export function retireOldOffPlan(): { removed: number; kept: number } | null {
   return { removed: go.length, kept: old.length - go.length }
 }
 
+/** What the Owner asked for on 31/12/2026: number and name have to match, so nothing else can go. */
+const TAKEN_OUT: [number, RegExp][] = [[6080, /^izel\b/i], [6079, /oasis/i], [6077, /^kyomi\b/i], [6076, /^the ground\b/i], [6075, /^emaar$/i], [6074, /^azizi$/i], [5858, /^binghatti circle\b/i]]
+export const OWNER_KEY = 'offplan-owner:2026_12_31'
+/**
+ * Once: takes those projects out, with their units and website listings, and writes the new message into the presentations.
+ * They are only marked as deleted. One that a lead or deal uses cannot go, so it is withdrawn: no list, page or website shows it.
+ */
+export function applyOwnerOrder(): { removed: string[]; withdrawn: string[] } | null {
+  if (q.val(`SELECT 1 FROM settings WHERE key = ?`, OWNER_KEY)) return null
+  const ts = nowIso(), out = { removed: [] as string[], withdrawn: [] as string[] }, ctx = { ...SYSTEM_CTX, auditReason: 'Taken out by the Owner on 31/12/2026' }
+  for (const [id, name] of TAKEN_OUT) {
+    const r = q.get<Row>(`SELECT * FROM properties WHERE id = ? AND deleted_at IS NULL AND is_off_plan = 1`, id)
+    if (!r || !name.test(String(r.title))) continue
+    const linked = findLinkedWebsiteListing('properties', id)
+    for (const l of q.all<Row>(`SELECT id FROM website_listings WHERE deleted_at IS NULL AND (id = ? OR reference = ? OR lower(title) = ?)`, linked?.id ?? 0, r.property_no ?? '', String(r.title).toLowerCase())) {
+      // a listing with a required field missing cannot be saved the normal way, and still has to leave the website
+      try { hideWebsiteListing(Number(l.id)) } catch { q.run(`UPDATE website_listings SET published = 0, updated_at = ? WHERE id = ?`, ts, l.id) }
+    }
+    const drop = (entity: string, rid: number) => { try { deleteRecord(getDef(entity), rid, ctx); return true } catch { return false } }
+    for (const u of q.all<Row>(`SELECT id FROM units WHERE property_id = ? AND deleted_at IS NULL`, id)) drop('units', Number(u.id))
+    if (drop('properties', id)) out.removed.push(String(r.title))
+    else { q.run(`UPDATE properties SET status = 'Withdrawn', active = 0, updated_at = ?, version = COALESCE(version, 1) + 1 WHERE id = ?`, ts, id); out.withdrawn.push(String(r.title)) }
+  }
+  // the handover that the Owner gave for this one; a date that staff typed stays
+  q.run(`UPDATE properties SET handover_quarter = 'Q4 2029', completion_year = 2029, available_date = '2029-12-28', updated_at = ? WHERE project_page_url = ? AND handover_quarter = 'Q2 2030'`, ts, launchUrl('shahrukhz-residences-by-danube'))
+  if (tableExists('ecosystem_assets')) for (const a of q.all<Row>(`SELECT a.id, e.record_id FROM ecosystem_assets a JOIN project_ecosystems e ON e.id = a.ecosystem_id WHERE a.kind = 'note' AND a.title = 'Message to send' AND e.entity = 'properties'`)) {
+    if (offPlanPage('properties', Number(a.record_id))) q.run(`UPDATE ecosystem_assets SET prompt = ? WHERE id = ?`, offPlanShare('properties', [Number(a.record_id)])!.message, a.id)
+  }
+  mark(OWNER_KEY, ts, ts)
+  return out
+}
+
 // ------------------------------------------------------------------ the public list that projects.swk.properties reads
 const OPEN = `deleted_at IS NULL AND is_off_plan = 1 AND COALESCE(active, 1) = 1 AND COALESCE(status, '') NOT IN ('Sold', 'Rented', 'Withdrawn', 'Blocked', 'Under Maintenance', 'Archived', 'Cancelled')`
 const lines = (v: unknown) => String(v ?? '').split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+const amenitiesOf = (r: Row) => String(r.amenities ?? '').split(/\r?\n|,/).map(x => x.trim()).filter(Boolean).slice(0, 24)
 const webUrl = (v: unknown, type?: RegExp) => { const s = String(v ?? '').trim(); return /^https:\/\//i.test(s) && (!type || type.test(s.split('?')[0]!)) ? s : null }
 export const publicPhotos = (r: Row) => normalizeMediaList(r.media).filter(m => m.kind === 'photo').sort((a, b) => Number(!!b.is_cover) - Number(!!a.is_cover) || a.order - b.order).slice(0, 12)
 export const openOffPlan = (id: number) => q.get<Row>(`SELECT * FROM properties WHERE id = ? AND ${OPEN}`, id)
+
+/** The message facts of a project that staff typed in. Empty fields are left out, nothing is guessed. */
+function recordFacts(r: Row, area: string, price: number): OffPlanFacts {
+  const emirate = String(r.emirate || 'Dubai'), split = /^(\d{1,3})\/(\d{1,3})$/.exec(String(r.payment_plan ?? '')), amenities = amenitiesOf(r)
+  const kind = /office|commercial|retail/i.test(r.property_type || '') ? 'Office' : /villa|townhouse|mansion/i.test(r.property_type || '') ? 'Villa' : 'Apartment'
+  // nobody checked the home types of the old catalogue
+  const mix = String(r.notes ?? '').startsWith('SWK Master UAE Catalog') ? [] : String(r.unit_mix ?? '').split(/,|&|\||\band\b/).map(s => s.trim()).filter(Boolean).slice(0, 8)
+  const has = [publicPhotos(r).length ? 'photos' : '', split ? 'payment plan' : '', webUrl(r.video_url, /\.(mp4|webm)$/i) ? 'film' : '', webUrl(r.brochure_url) ? 'brochure' : ''].filter(Boolean)
+  return {
+    title: String(r.title), place: area === emirate ? emirate : `${area}, ${emirate}`, kind,
+    homes: mix.length ? mix : r.bedrooms == null || kind === 'Office' ? [] : [Number(r.bedrooms) ? `${r.bedrooms} BHK` : 'Studio'],
+    start: price || null, plan: split && Number(split[1]) + Number(split[2]) === 100 ? [[Number(split[1]), 'mid'], [Number(split[2]), 'hand']] : [],
+    ...(r.handover_quarter ? { hand: String(r.handover_quarter) } : {}), high: amenities.slice(0, 6), more: amenities.length > 6,
+    see: `the full listing${has.length ? `, ${has.join(', ')}`.replace(/, ([^,]*)$/, ' & $1') : ''}`,
+  }
+}
 
 /** Only what a client may see: no notes, no people, no commission. The names of the fields are the ones the website uses. */
 function publicProject(r: Row, label: (table: string, id: unknown) => string) {
@@ -127,7 +181,7 @@ function publicProject(r: Row, label: (table: string, id: unknown) => string) {
   const price = Math.round(Number(fromCents(r.price))) || 0, split = /^(\d{1,3})\/(\d{1,3})$/.exec(String(r.payment_plan ?? '')), [before, after] = split ? [Number(split[1]), Number(split[2])] : [0, 0]
   const pics = publicPhotos(r).map((_, i) => `/live/${r.id}/${i}`), hand = String(r.handover_quarter || '')
   const files = ([['Brochure', 'PDF from the developer', r.brochure_url], ['Payment plan', 'PDF from the developer', r.payment_plan_pdf_url], ['Presentation', 'PowerPoint', r.ppt_url]] as const).filter(f => webUrl(f[2]))
-  const amenities = String(r.amenities ?? '').split(/\r?\n|,/).map(x => x.trim()).filter(Boolean).slice(0, 24)
+  const amenities = amenitiesOf(r)
   return {
     slug: `os-${r.id}`, name: String(r.project_name || r.title), title: String(r.title), dev, area, kind: office ? 'Office' : villa ? 'Villa' : 'Apartment', things: office ? 'Offices' : villa ? 'Villas and townhouses' : 'Apartments',
     // a record that is still the old catalogue's has a text nobody checked
@@ -136,20 +190,80 @@ function publicProject(r: Row, label: (table: string, id: unknown) => string) {
     hand: hand ? { iso: String(r.available_date || r.completion_year || '9999').slice(0, 10), text: hand, src: 'advertised' } : null, handfact: hand || 'To be confirmed',
     plan: split && before + after === 100 ? [{ l: 'Before handover', p: before, k: 'mid' }, { l: 'On handover', p: after, k: 'hand' }].filter(s => s.p) : [], planLine: split ? `${before} / ${after}` : '',
     amen: amenities.length ? [['Amenities', amenities]] : [], pics: pics.map(u => [u, u]),
+    facts: recordFacts(r, area, price),
     geo: r.latitude && r.longitude ? [Number(r.latitude), Number(r.longitude)] : null, film: webUrl(r.video_url, /\.(mp4|webm)$/i),
     files: files.map(([name, text, url]) => ({ url, name, text, size: '', thumb: pics[0] ?? '' })),
   }
 }
 
-/** Every open off-plan project without a page of its own, and the listed ones that staff took down. */
-export function publicOffPlan() {
+const labels = () => {
   const names = new Map<string, Map<number, string>>()
-  const label = (table: string, id: unknown) => {
+  return (table: string, id: unknown) => {
     if (!names.has(table)) names.set(table, new Map(q.all<Row>(`SELECT id, name FROM ${qi(table)}`).map(r => [Number(r.id), String(r.name)])))
     return names.get(table)!.get(Number(id)) ?? ''
   }
-  const rows = q.all<Row>(`SELECT * FROM properties WHERE ${OPEN} AND COALESCE(project_page_url, '') = '' ORDER BY created_at DESC, id DESC LIMIT 500`)
+}
+
+/** Every open off-plan project without a page of its own, and the listed ones that staff took down. */
+export function publicOffPlan() {
+  const label = labels(), rows = q.all<Row>(`SELECT * FROM properties WHERE ${OPEN} AND COALESCE(project_page_url, '') = '' ORDER BY created_at DESC, id DESC LIMIT 500`)
   const pages = new Map(q.all<Row>(`SELECT key, value FROM settings WHERE key LIKE 'launch-page:%'`).map(r => [r.key.slice(12), Number(r.value)]))
   const open = new Set(q.all<Row>(`SELECT id FROM properties WHERE ${OPEN}`).map(r => Number(r.id)))
   return { items: ourContactOnly(rows.map(r => publicProject(r, label))), off: [...pages].filter(([, id]) => !open.has(id)).map(([slug]) => slug) }
+}
+
+// ------------------------------------------------------------------ the link and the message that staff send
+type Pick = { row: Row; unit?: Row }
+/** The off-plan project behind a project, a unit or a website listing; null for anything else. */
+function offPlanOf(entity: string, id: number): Pick | null {
+  if (entity === 'units') {
+    const unit = q.get<Row>(`SELECT * FROM units WHERE id = ? AND deleted_at IS NULL`, id), hit = unit && offPlanOf('properties', Number(unit.property_id))
+    return hit ? { row: hit.row, unit } : null
+  }
+  if (entity === 'website_listings') {
+    const l = q.get<Row>(`SELECT reference, payload FROM website_listings WHERE id = ? AND deleted_at IS NULL`, id), p = safeJson(l?.payload, {}) as Row
+    const old = /^SWK-OP-\d{4}-(\d+)$/.exec(String(l?.reference ?? ''))
+    return p.source_entity ? offPlanOf(String(p.source_entity), Number(p.source_id)) : old ? offPlanOf('properties', Number(old[1])) : null
+  }
+  const row = entity === 'properties' ? q.get<Row>(`SELECT * FROM properties WHERE id = ? AND deleted_at IS NULL AND is_off_plan = 1`, id) : undefined
+  return row ? { row } : null
+}
+/** Every open off-plan project by its name, for lists where staff typed the name. */
+export const offPlanNames = () => new Map(q.all<Row>(`SELECT id, title, project_name FROM properties WHERE ${OPEN} ORDER BY id DESC`).flatMap(r => [r.project_name, r.title].filter(Boolean).map(n => [String(n).trim().toLowerCase(), Number(r.id)] as [string, number])))
+const isOpen = (id: unknown) => Boolean(openOffPlan(Number(id)))
+/** The address of a project's page in the name of whoever shares it. The Owner and shared logins need no name in it. */
+const pageFor = (r: Row, staffName?: string | null) => { const name = clientContact(staffName).name; return projectPageUrl(r as { id: number }, name === SWK_CONTACT_NAME ? null : name) }
+/** Only for an off-plan project whose page is online. */
+export const offPlanPage = (entity: string, id: number, staffName?: string | null) => { const hit = offPlanOf(entity, id); return hit && isOpen(hit.row.id) ? pageFor(hit.row, staffName) : null }
+
+function factsOf(r: Row, label: ReturnType<typeof labels>): OffPlanFacts {
+  const page = LAUNCH_BY_URL.get(String(r.project_page_url ?? ''))
+  if (!page) return publicProject(r, label).facts
+  // a price that staff changed after the page was made is the newest one
+  const price = Math.round(Number(fromCents(r.price))) || 0, known = [page.start, page.facts.start, ...(page.facts.from ?? []).map(f => f[1])]
+  return price && !known.includes(price) ? { ...page.facts, from: undefined, start: price } : page.facts
+}
+
+/**
+ * What staff send for off-plan projects: always the page on projects.swk.properties, with the full message.
+ * rest: the chosen records that are not off-plan. null: none of them is.
+ */
+export function offPlanShare(entity: string, ids: number[], staffName?: string | null, clientName?: string | null): { url: string; message: string; rest: number[] } | null {
+  const byProject = new Map<number, { row: Row; units: Row[] }>(), rest: number[] = []
+  for (const id of new Set(ids)) {
+    const hit = offPlanOf(entity, id)
+    if (!hit) { rest.push(id); continue }
+    if (!isOpen(hit.row.id)) throw bad(`${hit.row.title} is marked ${hit.row.active === 0 ? 'not active' : hit.row.status}, so its page is not online. Open the project again first, or choose another one.`)
+    const p = byProject.get(Number(hit.row.id)) ?? { row: hit.row, units: [] }
+    if (hit.unit) p.units.push(hit.unit)
+    byProject.set(Number(hit.row.id), p)
+  }
+  if (!byProject.size) return null
+  const label = labels(), aed = (n: unknown) => { const v = Math.round(Number(fromCents(n as number))) || 0; return v ? `AED ${v.toLocaleString('en-US')}` : '' }
+  const list = [...byProject.values()].map(({ row, units }) => ({
+    facts: factsOf(row, label), url: pageFor(row, staffName),
+    extra: units.map(u => `🔑 ${[`Unit ${u.unit_no}`, u.bedrooms == null ? '' : Number(u.bedrooms) ? `${u.bedrooms} BHK` : 'Studio', u.area_sqft ? `${Math.round(Number(u.area_sqft)).toLocaleString('en-US')} sq ft` : '', aed(u.sale_price)].filter(Boolean).join(' | ')}`),
+  }))
+  const message = ourContactOnly(offPlanMessages(list, clientContact(staffName)))
+  return { url: list[0]!.url, message: clientName?.trim() ? `Dear ${clientName.trim()},\n\n${message}` : message, rest }
 }

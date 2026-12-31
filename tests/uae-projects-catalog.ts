@@ -307,9 +307,10 @@ try {
   const soc = socRes.json()
   assert.equal(soc.platforms.length, 8, 'Expected all 8 social media platforms')
   for (const pl of soc.platforms) {
-    assert.ok(pl.english?.body && pl.arabic?.body && pl.english.body.includes('Shahrukhz by Danube'), `Platform ${pl.platform} missing EN/AR draft`)
+    assert.ok(pl.english?.body && pl.arabic?.body && `${pl.english.headline} ${pl.english.body}`.toLowerCase().includes('shahrukhz by danube'), `Platform ${pl.platform} missing EN/AR draft`)
   }
   onlyOurContact(soc, 'Social Media Kit')
+  assert.match(soc.platforms.find((p: any) => p.platform === 'whatsapp').english.body, /🔗 https:\/\/projects\.swk\.properties\//, 'WhatsApp has the full message with the project page')
 
   // 6) Safe draft-first idempotent Promote to Website Studio (never auto-publishes; never overwrites live rows)
   const promoRes1 = await app.inject({
@@ -346,6 +347,8 @@ try {
 
   console.log('uae-projects-catalog Task 5 checks: OK (PDF brochures, Dubai 4% / AUH 2% payment plans, PPTX ZIP, 8-platform EN+AR social, safe draft promote)')
 
+  // links to off-plan projects that were sent before 31/12/2026 keep working
+  const oldLink = (id: number) => { const token = `old-link-${id}-${Math.random().toString(36).slice(2)}`; q.run(`INSERT INTO share_links (token, entity, ref_ids, title, created_by, created_at) VALUES (?, 'properties', ?, 'Old', 1, ?)`, token, JSON.stringify([id]), new Date().toISOString()); return token }
   // --- Task 6: Public Watermarked Share Links for Projects, Developers & Communities + Token-Gated Kit Downloads ---
   for (const [ent, rid, expectPayPlan] of [
     ['properties', shahrukhzRow.id, true],
@@ -359,7 +362,8 @@ try {
       payload: { entity: ent, ids: [rid], title: `VIP ${ent} Dossier`, client_name: 'Global Investor' },
     })
     assert.equal(createShare.statusCode, 200, `Share link create failed for ${ent}: ${createShare.body}`)
-    const { token } = createShare.json()
+    if (ent === 'properties') assert.match(createShare.json().url, /^https:\/\/projects\.swk\.properties\//, 'an off-plan project goes out as its page')
+    const token = ent === 'properties' ? oldLink(rid) : createShare.json().token
     assert.ok(token)
 
     // Unauthenticated public viewer fetches /api/public/share/:token
@@ -457,7 +461,8 @@ try {
     headers: { ...authHeaders, 'content-type': 'application/json' },
     payload: { entity: 'properties', ids: [shahrukhzRow.id], title: 'Custom Brochure Share' },
   })
-  const customToken = customShare.json().token
+  assert.ok(customShare.json().url && !customShare.json().token)
+  const customToken = oldLink(shahrukhzRow.id)
   const customPub = (await app.inject({ method: 'GET', url: `/api/public/share/${customToken}` })).json()
   assert.ok(String(customPub.items[0]?.brochure_url || '').includes(`/api/public/share/${customToken}/asset/`), `Public share must prioritize uploaded brochure asset, got ${customPub.items[0]?.brochure_url}`)
 

@@ -3,6 +3,7 @@
  * and the papers of each page. tools/launch-pages/site/os.py writes the list.
  */
 import data from './launch-pages.json'
+import type { OffPlanFacts } from '../offplan-message'
 
 export interface LaunchPage {
   slug: string; title: string; pics: number; note: string
@@ -14,6 +15,8 @@ export interface LaunchPage {
   /** the developer's advertised starting price, checked on LAUNCH_CHECKED */
   start?: number
   geo?: [number, number]; reel?: boolean; amenities?: string[]
+  /** what the message with the link says */
+  facts: OffPlanFacts
 }
 export const LAUNCH_SITE = 'https://projects.swk.properties'
 export const LAUNCH_CHECKED = '30/12/2026'

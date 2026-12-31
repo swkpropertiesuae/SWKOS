@@ -21,6 +21,7 @@ import { searchWeb } from '../integrations/web-search'
 import { htmlToText } from '../studio/sanitize'
 import { forbidden, fromCents, HttpError, nowIso, safeJson, todayStr } from '../util'
 import { DUBAI_AREAS_24 } from './swk-ops'
+import { offPlanPage } from '../domain/launch-pages'
 
 export type SearchScope = 'internal' | 'website' | 'market' | 'web'
 export type RoleSearchTier = 'leadership' | 'hr' | 'office_admin' | 'restricted'
@@ -612,7 +613,7 @@ function searchInternalScoped(user: SessionUser, ctx: Ctx, tier: RoleSearchTier,
 
 export function searchWebsiteScope(userId: number, pat: string, limit: number): UnifiedSearchHit[] {
   const hits: UnifiedSearchHit[] = []
-  const now = nowIso()
+  const now = nowIso(), staffName = q.val<string>(`SELECT name FROM users WHERE id = ?`, userId)
   const shareLinks = q.all<{ token: string; ref_ids: string }>(
     `SELECT token, ref_ids FROM share_links
      WHERE entity = 'website_listings' AND created_by = ? AND revoked_at IS NULL
@@ -635,8 +636,9 @@ export function searchWebsiteScope(userId: number, pat: string, limit: number): 
   )
   for (const r of listings) {
     const price = Number(fromCents(r.price_aed)) || 0
-    const publicUrl = `https://swkpropertiesuae.com/properties/${r.slug}`
-    const shareMatch = shareLinks.find(s => safeJson<number[]>(s.ref_ids, []).includes(r.id))
+    const projectPage = offPlanPage('website_listings', Number(r.id), staffName)
+    const publicUrl = projectPage ?? `https://swkpropertiesuae.com/properties/${r.slug}`
+    const shareMatch = projectPage ? undefined : shareLinks.find(s => safeJson<number[]>(s.ref_ids, []).includes(r.id))
     const shareUrl = shareMatch ? `/l/${shareMatch.token}` : null
     const priceLabel = price ? `AED ${Math.round(price).toLocaleString('en-US')}${r.purpose === 'rent' ? '/yr' : ''}` : ''
     hits.push({
@@ -658,6 +660,7 @@ export function searchWebsiteScope(userId: number, pat: string, limit: number): 
         purpose: r.purpose,
         public_url: publicUrl,
         share_url: shareUrl,
+        off_plan: Boolean(projectPage),
       },
     })
   }

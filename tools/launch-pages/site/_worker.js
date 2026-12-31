@@ -4,12 +4,15 @@ const OS = "https://os.swk.properties", MAIN = "https://www.swkpropertiesuae.com
 const NOINDEX = { "X-Robots-Tag": "noindex, nofollow" };
 const json = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", ...NOINDEX, ...h } });
 
+/** Taken out by the Owner on 31/12/2026. SWK OS deletes them at its next update; this hides them already before that. */
+const GONE = new Set(["os-6080", "os-6079", "os-6077", "os-6076", "os-6075", "os-6074", "os-5858"]);
+
 /** The list from SWK OS. No answer means no extra projects, the 202 pages never depend on it. */
 async function feed() {
   try {
     const r = await fetch(OS + "/api/public/offplan", { signal: AbortSignal.timeout(6000), cf: { cacheTtlByStatus: { "200-299": 60, "300-599": 0 }, cacheEverything: true } });
     const d = r.ok ? await r.json() : null;
-    return { items: Array.isArray(d?.items) ? d.items : [], off: Array.isArray(d?.off) ? d.off : [] };
+    return { items: Array.isArray(d?.items) ? d.items.filter((i) => !GONE.has(i.slug)) : [], off: Array.isArray(d?.off) ? d.off : [] };
   } catch { return { items: [], off: [] }; }
 }
 

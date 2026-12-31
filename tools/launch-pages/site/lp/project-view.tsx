@@ -15,7 +15,7 @@ import { ListingDisclaimer } from "@/components/site/listing-disclaimer";
 import { WhatsAppIcon } from "@/components/site/whatsapp-icon";
 import { usePrefs } from "@/lib/prefs";
 import { SITE } from "@/lib/swk";
-import { aed, type Card, type Home, type Project } from "./types";
+import { aed, shareText, type Card, type Home, type Project } from "./types";
 import { useAsk, useBy, Who } from "./who";
 import { ProjectCard } from "./project-card";
 
@@ -228,8 +228,8 @@ export function ProjectView({ p, related }: { p: Project; related: Card[] }) {
   const [home, setHome] = useState<Home | null>(null);
   const hero = useRef<HTMLDivElement>(null);
   const share = async () => {
-    const url = window.location.origin + window.location.pathname + (by ? `?by=${encodeURIComponent(by)}` : "");
-    try { if (navigator.share) await navigator.share({ title: p.title, url }); else { await navigator.clipboard.writeText(url); notify("Link copied"); } } catch { /* cancelled */ }
+    const text = shareText(p, by);
+    try { if (navigator.share) await navigator.share({ title: p.title, text }); else { await navigator.clipboard.writeText(text); notify("Message and link copied"); } } catch { /* cancelled */ }
   };
   const faqs = [
     { q: `Where is ${p.name}?`, a: `${p.title} is in ${p.area}, Dubai.${p.drive.length ? ` By road in clear traffic${p.geoOwn ? "" : ", from the middle of the area"}: ${p.drive.slice(0, 3).map((d) => `${d.m} minutes to ${d.n}`).join(", ")}.` : ""}` },

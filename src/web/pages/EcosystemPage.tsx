@@ -19,9 +19,10 @@ import { CinemaTrailerStudio, type EcoAsset, type EcoScene, type EcoScript } fro
 import { TrendingProjects } from '../components/ecosystem/TrendingProjects'
 import { Model3DStudio } from '../components/ecosystem/Model3DStudio'
 import { WebsiteDirectPublishButton } from '../components/WebsiteDirectPublishButton'
+import { ShareWithClient } from '../components/ShareWithClient'
 
 type Eco = {
-  id: number; entity: string; record_id: number; title: string; kind: string; manager: boolean
+  id: number; entity: string; record_id: number; title: string; kind: string; manager: boolean; project_page: string | null
   brief: { notes?: string; style?: string; sceneCount?: number; voice?: string }
   script: EcoScript
   providers: {
@@ -201,6 +202,7 @@ export function EcosystemDetail() {
   })
 
   const [tab, setTab] = useState<TabKey>('cinema')
+  const [sharing, setSharing] = useState(false)
   const [work, setWork] = useState<string | null>(null)
   const [script, setScript] = useState<EcoScript | null>(null)
   const [notes, setNotes] = useState('')
@@ -309,6 +311,12 @@ export function EcosystemDetail() {
               Generate Full Ecosystem
             </Btn>
             <WebsiteDirectPublishButton entity={eco.entity} recordId={eco.record_id} variant="dark" />
+            {eco.project_page && (
+              <button onClick={() => setSharing(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#b2ddfa]/35 bg-white/10 px-3 py-1.5 text-sm text-white hover:bg-white/20">
+                <Share2 size={14} /> Share with client
+              </button>
+            )}
+            {sharing && <ShareWithClient entity={eco.entity} ids={[eco.record_id]} label={eco.title} onClose={() => setSharing(false)} />}
             {eco.manager && (
               <button onClick={() => setShowProviders(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#b2ddfa]/35 bg-white/10 px-3 py-1.5 text-sm text-white hover:bg-white/20">
                 <Settings2 size={14} /> AI Providers
@@ -675,7 +683,7 @@ export function EcosystemDetail() {
           {!pdfs.length ? (
             <EmptyState title="No PDF pack built yet" hint="Click Build Luxury PDF Pack to generate a presentation-ready investor dossier with inline preview and revocable share link." />
           ) : (
-            <AssetGrid assets={pdfs} onChange={refresh} run={run} onPreviewPdf={setPreviewPdf} onPreviewImg={setPreviewImg} />
+            <AssetGrid assets={pdfs} onChange={refresh} run={run} onPreviewPdf={setPreviewPdf} onPreviewImg={setPreviewImg} onShare={eco.project_page ? () => setSharing(true) : undefined} />
           )}
         </Card>
       )}
@@ -747,12 +755,15 @@ function AssetGrid({
   run,
   onPreviewPdf,
   onPreviewImg,
+  onShare,
 }: {
   assets: EcoAsset[]
   onChange: () => void
   run: (l: string, f: () => Promise<unknown>, m?: string) => Promise<void>
   onPreviewPdf: (a: EcoAsset) => void
   onPreviewImg: (p: { url: string; title: string }) => void
+  /** off-plan projects: opens the message with the page on projects.swk.properties instead of a link to the PDF */
+  onShare?: () => void
 }) {
   const toast = useToast()
   const [edit, setEdit] = useState<EcoAsset | null>(null)
@@ -822,15 +833,20 @@ function AssetGrid({
                   <RotateCcw size={11} className="mr-1 inline" />Regenerate
                 </button>
               )}
-              {a.kind === 'pdf_pack' && a.status === 'ready' && (
+              {a.kind === 'pdf_pack' && a.status === 'ready' && onShare && (
+                <button className="rounded border border-emerald-600/40 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-900" onClick={onShare}>
+                  <Share2 size={11} className="mr-1 inline" />Share with client
+                </button>
+              )}
+              {a.kind === 'pdf_pack' && a.status === 'ready' && (a.shared || !onShare) && (
                 a.shared ? (
                   <>
-                    <button
+                    {!onShare && <button
                       className="rounded border border-emerald-600/40 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-900"
                       onClick={() => { void navigator.clipboard.writeText(`${location.origin}/api/public/ecosystem/${a.share_token}`); toast.ok('Client PDF link copied!') }}
                     >
                       <Copy size={11} className="mr-1 inline" />Copy Share Link
-                    </button>
+                    </button>}
                     <button className="rounded border border-black/15 px-2 py-1 text-xs hover:bg-black/5" onClick={() => run('unshare', () => del(`/api/ecosystem/assets/${a.id}/share`), 'Share link revoked')}>
                       Revoke
                     </button>

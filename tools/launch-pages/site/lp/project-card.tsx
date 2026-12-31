@@ -5,17 +5,16 @@ import Link from "next/link";
 import { ArrowUpRight, Link2 } from "lucide-react";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { usePrefs } from "@/lib/prefs";
-import { NO_PIC, type Card } from "./types";
+import { NO_PIC, shareText, type Card } from "./types";
 
 export const cardHref = (c: Pick<Card, "slug" | "live">) => (c.live ? `/./new/?p=${c.slug}` : `/./${c.slug}/`);
 
-/** The off-plan card of the main website, with the price and a button that copies the link under the staff member's name. */
+/** The off-plan card of the main website, with the price and a button that copies the message and link under the staff member's name. */
 export function ProjectCard({ c, by, copy }: { c: Card; by?: string; copy?: boolean }) {
   const { notify } = usePrefs();
   const copyLink = async () => {
-    const path = c.live ? `/new/?p=${c.slug}` : `/${c.slug}/`;
-    const url = window.location.origin + path + (by ? `${c.live ? "&" : "?"}by=${encodeURIComponent(by)}` : "");
-    try { await navigator.clipboard.writeText(url); notify(by ? `Link copied with the name ${by}` : "Link copied"); } catch { window.prompt("Copy this link", url); }
+    const text = shareText(c, by);
+    try { await navigator.clipboard.writeText(text); notify(by ? `Message and link copied with the name ${by}` : "Message and link copied"); } catch { window.prompt("Copy this message", text); }
   };
   return (
     <SpotlightCard className="h-full">
@@ -48,7 +47,7 @@ export function ProjectCard({ c, by, copy }: { c: Card; by?: string; copy?: bool
           </div>
         </div>
       </Link>
-      {copy ? <button type="button" onClick={copyLink} aria-label={`Copy the link to ${c.name}`} title="Copy link" className="absolute top-3 right-3 z-20 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/92 text-[#0e1925] shadow-md backdrop-blur-md transition-colors hover:bg-[#0e1925] hover:text-white"><Link2 className="h-4 w-4" /></button> : null}
+      {copy ? <button type="button" onClick={copyLink} aria-label={`Copy the message and link of ${c.name}`} title="Copy message and link" className="absolute top-3 right-3 z-20 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/92 text-[#0e1925] shadow-md backdrop-blur-md transition-colors hover:bg-[#0e1925] hover:text-white"><Link2 className="h-4 w-4" /></button> : null}
     </SpotlightCard>
   );
 }

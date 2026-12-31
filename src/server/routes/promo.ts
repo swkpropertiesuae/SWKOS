@@ -24,6 +24,7 @@ import { openOffPlan, publicOffPlan, publicPhotos } from '../domain/launch-pages
 import { websitePhoto } from '../website'
 import { UAE_PROJECTS_BY_SLUG } from '../../shared/uae-catalog/projects'
 import { clientContact, ourContactOnly } from '../../shared/client-contact'
+import { projectPageUrl } from '../../shared/uae-catalog/launch-pages'
 
 export interface PromoTypology {
   key: string
@@ -274,6 +275,7 @@ export default async function (app: FastifyInstance) {
       project: {
         id: Number(prop.id),
         reference: prop.property_no || `PRJ-${prop.id}`,
+        pageUrl: projectPageUrl(prop),
         title: prop.title,
         subtitle: isArts
           ? "A New Year. A New Icon. Dubai's Next District for the Arts."

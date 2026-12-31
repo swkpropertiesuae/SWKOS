@@ -20,6 +20,7 @@ import { post } from '../../lib/api'
 import { useMeta } from '../../lib/meta'
 import { useToast } from '../../lib/toast'
 import { ShareToInsideModal } from '../../components/ShareToInsideModal'
+import { ShareWithClient } from '../../components/ShareWithClient'
 import { ModuleHeader, Pill } from '../../swk/ui'
 
 type SearchScope = 'internal' | 'website' | 'market' | 'web'
@@ -144,6 +145,7 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
   const [copiedId, setCopiedId] = useState('')
   const [shareOpen, setShareOpen] = useState(false)
   const [shareMsg, setShareMsg] = useState('')
+  const [sharing, setSharing] = useState<UnifiedSearchHit | null>(null)
   const searchSeqRef = useRef(0)
   const copyTimerRef = useRef<number | null>(null)
   useEffect(() => () => { if (copyTimerRef.current) clearTimeout(copyTimerRef.current) }, [])
@@ -200,6 +202,7 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
   }
 
   const copyListingLink = async (hit: UnifiedSearchHit) => {
+    if (hit.meta?.off_plan) { setSharing(hit); return }
     const rawUrl = String((hit.meta?.public_url as string) || hit.url || hit.link || '')
     if (!isSafeHref(rawUrl)) {
       toast.error('Invalid or unsafe listing URL')
@@ -476,7 +479,7 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
                       <div className="mt-auto pt-2 border-t border-line flex flex-wrap items-center gap-2">
                         <button type="button" className="btn outline sm" onClick={() => void copyListingLink(hit)}>
                           {copiedId === hit.id ? <Check size={13} /> : <Copy size={13} />}
-                          {copiedId === hit.id ? 'Copied' : 'Copy Link'}
+                          {copiedId === hit.id ? 'Copied' : hit.meta?.off_plan ? 'Share with client' : 'Copy Link'}
                         </button>
                         <button type="button" className="btn green sm" onClick={() => shareListingToInside(hit)}>
                           <MessagesSquare size={13} /> Share to Inside
@@ -491,6 +494,7 @@ export default function UnifiedSearchPage({ embedded = false }: { embedded?: boo
         </section>
       )}
 
+      {sharing && <ShareWithClient entity="website_listings" ids={[Number(sharing.meta?.record_id)]} label={sharing.title} onClose={() => setSharing(null)} />}
       <ShareToInsideModal
         open={shareOpen}
         onClose={() => setShareOpen(false)}

@@ -16,17 +16,28 @@ def first(a):
     if v: u=min(a['prices'],key=lambda p:p['price'])['unit']; return v,f'{u} {aed(v)}','typical registered price'
     if a['start']: return a['start'],f"From {aed(a['start'])}",'advertised start price'
     return 0,'Price on request',''
+MSG=X['messages']
+def facts(a,homes):
+    """What the message with the link says (src/shared/offplan-message.ts). Only what the page says too."""
+    f=dict(title=a['title'],place=a['area']+', Dubai',kind=a['kind'],homes=[h['name'] for h in homes],plan=[[s['p'],s['k']] for s in a['plan']],high=top(a,6))
+    if len([x for _,v in a['amen'] for x in v])>len(f['high']): f['more']=True
+    if a['amenShared']: f['shared']=True
+    if a['start']: f['start']=a['start']
+    elif a['prices']: f['recent']=[[p['unit'],p['price']] for p in a['prices']]
+    if a['hand']: f['hand']=a['hand']['q']
+    return {**f,**MSG.get(a['slug'],{})}
 def one(a):
     s=a['slug']; d=R+f'out/{s}/'; m=M[s]; sl,lg=logo(a['dev']); note=picNote(a); v,pt,ps=first(a); own=single(a)
     files=[dict(url=f'/{s}/{f}',name=k,text=t.format(a.get('pages',8)),size=mb(os.path.getsize(d+f)),thumb=f"/{s}/{th.replace('.jpg','.webp')}") for f,k,t,th in FL if os.path.exists(d+f)]
     homes=[dict(k=h['k'],name=h['name'],sqft=h['sqft'],price=h['price'],sales=h['sales'],plan=f"/_h/{h['img']}.svg",d3=f"/_h/{h['img']}.webp",sheet=f"/{s}/home-{h['k']}.webp") for h in H[s]]
-    return dict(slug=s,name=a['name'],title=a['title'],dev=a['dev'] or '',devSlug=sl,logo=lg,area=a['area'],kind=a['kind'],things=a['things'],say=say(a) if a['sales'] else '',intro=intro(a),tagline=tag(a),sales=a['sales'],total=a['homes'],unitsWord='Units' if a['homesWord']=='units' else 'Homes',built=a['built'],builtAsOf=a['builtAsOf'],
+    return dict(slug=s,facts=facts(a,homes),name=a['name'],title=a['title'],dev=a['dev'] or '',devSlug=sl,logo=lg,area=a['area'],kind=a['kind'],things=a['things'],say=say(a) if a['sales'] else '',intro=intro(a),tagline=tag(a),sales=a['sales'],total=a['homes'],unitsWord='Units' if a['homesWord']=='units' else 'Homes',built=a['built'],builtAsOf=a['builtAsOf'],
         hand=a['hand'],handfact=handfact(a),price=v,priceText=pt,priceKind=ps,priceNote=priceNote(a) if a['prices'] else '',start=a['start'],few=a['few'],prices=a['prices'],units=[dict(name=u['name'],cat=u['cat'],lvl=u['lvl'],area=u['area'],views=u['views'],feat=u['feat'],price=u['price'],img=f"/{s}/{m['plans'][u['plans'][0]]}") for u in a.get('units') or []],homes=homes,
         plan=a['plan'],planLine=planline(a) if a['plan'] else '',alt=altnote(a),months=months(a) if own else 0,own=a['plan'].index(own) if own else -1,amen=a['amen'],amenShared=a['amenShared'],
         pics=[[f'/{s}/p{i+1:02d}s.webp',f'/{s}/p{i+1:02d}.jpg'] for i in range(len(a['pics']))],note=note,illus=a['illus'],plans=[dict(name=p['name'],sqft=p['sqft'],img=f"/{s}/{m['plans'][p['f']]}") for p in a['plans']],drive=a['drive'],geo=a['geo'],geoOwn=a['geoOwn'],film=f'/{s}/film.mp4' if os.path.exists(d+'film.mp4') else None,reel=f'/{s}/reel.mp4' if os.path.exists(d+'reel.mp4') else None,secs=a.get('secs') or 0,map=[f'/{s}/map.webp',f'/{s}/map-m.webp'],files=files,notes=disclaimer(a))
 P=[one(a) for a in A]
 x=X['arts']; s=x['slug']; d=R+f'out/{s}/'
 for h,c in zip(x['homes'],x.pop('cuts')): h.update(plan=f"/{s}/{h.pop('sheetImg')}.webp",d3=f'/{s}/{c}s.webp',sheet=None)
+x['facts']=dict(title=x['title'],place=x['area']+', Dubai',kind=x['kind'],homes=[h['name'] for h in x['homes']],plan=[[s['p'],s['k']] for s in x['plan']],hand=x['hand']['q'],**{'from':[[h['name'],h['price']] for h in x['homes']]},**MSG[s])
 x.update(logo=logo('Binghatti')[1],pics=[[f'/{s}/{p}s.webp',f'/{s}/{p}.jpg'] for p in x['pics']],film=f'/{s}/film.mp4',reel=None,map=[f'/{s}/map.webp',f'/{s}/map-m.webp'],files=[dict(url=f'/{s}/{f}',name=k,text=t.format(12),size=mb(os.path.getsize(d+f)),thumb=f"/{s}/{th.replace('.jpg','.webp')}") for f,k,t,th in FL if os.path.exists(d+f)])
 P=[x]+P   # the Arts District keeps its own pictures, film, brochure and price list
 D={p['slug'] for p in P}; assert len(D)==len(P)

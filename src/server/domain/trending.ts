@@ -9,9 +9,10 @@ import { nowIso, safeJson } from '../util'
 import { removeStored } from '../integrations/storage'
 import { showDates as dmy } from '../../shared/dates'
 import { normalizeMediaList } from '../../shared/media'
+import { offPlanShare } from './launch-pages'
 import { UAE_COMMUNITIES_BY_CODE, UAE_PROJECTS } from '../../shared/uae-catalog'
 import {
-  TRENDING, TRENDING_TO, plannedHandover, quarterOf, solidPrices, trendingDescription, trendingDeveloper, trendingMessage, trendingPhoto,
+  TRENDING, TRENDING_TO, plannedHandover, quarterOf, solidPrices, trendingDescription, trendingDeveloper, trendingPhoto,
   trendingScript, trendingStillNeeded, trendingTitle, type TrendingProject,
 } from '../../shared/uae-catalog/trending'
 import {
@@ -135,7 +136,7 @@ export async function buildTrendingPack(p: TrendingProject, userId: number | nul
   const model = slot('model_3d', 'Simple 3D shape, not the real design')
   await make(model, () => generateProceduralModel3d(eco!, model))
   const own = normalizeMediaList(rec.media).some(m => m.kind === 'photo' && isOwnPhoto(m))
-  slot('note', 'Message to send', { prompt: trendingMessage(p), status: 'ready' })
+  slot('note', 'Message to send', { prompt: offPlanShare('properties', [Number(rec.id)])?.message ?? '', status: 'ready' })
   slot('note', 'Still needed before you advertise', { prompt: trendingStillNeeded(p, own), status: 'ready' })
   // last, because a ready PDF is how the list knows that the project is done
   const pdf = slot('pdf_pack', 'Project pack (PDF)', { meta: { data: TRENDING_TO } })

@@ -22,7 +22,7 @@ import { AuthImg } from '../../components/AuthMedia'
 import { LiveMap, type LiveMapMarker } from '../../components/LiveMap'
 import { DeveloperProjectLaunchModal } from '../../components/DeveloperProjectLaunchModal'
 import { SimpleInventoryWizard } from '../../components/SimpleInventoryWizard'
-import { ShareWithClient } from '../../components/ShareWithClient'
+import { ShareWithClient, shareMessage } from '../../components/ShareWithClient'
 import { BulkInventoryModal } from '../../components/BulkInventoryModal'
 import { CatalogMarketingKit } from '../../components/CatalogMarketingKit'
 import { Card,CHART,EmptyState,ModuleHeader,Pill,ProgressRing,Reveal,RevealItem,Segmented,StatTile,SWK,aed,num } from '../../swk/ui'
@@ -499,7 +499,12 @@ function CopyPanel({ l, onCopied }: { l: Listing; onCopied: (m: string) => void 
   const [waLang, setWaLang] = useState<'en' | 'ar' | 'both'>('en')
   const [sendingWa, setSendingWa] = useState(false)
   const { me } = useMeta()
-  const copy = useMemo(() => buildCopy(l, tone, me?.name), [l, tone, me?.name])
+  // off-plan: the same message as everywhere, with the page on projects.swk.properties
+  const sent = useQuery({ queryKey: ['share-message', l.p.id, me?.name], queryFn: () => shareMessage('properties', [l.p.id]), enabled: Boolean(l.p.is_off_plan), retry: false })
+  const copy = useMemo(() => {
+    const own = buildCopy(l, tone, me?.name)
+    return sent.data?.message ? { en: sent.data.message, ar: `${own.ar}\n🔗 ${sent.data.url}` } : own
+  }, [l, tone, me?.name, sent.data])
   const doCopy = async (t: string, what: string) => { if (await copyText(t)) onCopied(`${what} copied to clipboard`) }
 
   const selectedText = waLang === 'en' ? copy.en : waLang === 'ar' ? copy.ar : `${copy.en}\n\n---\n\n${copy.ar}`
@@ -540,6 +545,7 @@ function CopyPanel({ l, onCopied }: { l: Listing; onCopied: (m: string) => void 
     }
   }
 
+  if (l.p.is_off_plan && !sent.data) return <p role={sent.error ? 'alert' : undefined} className="m-0 text-[13px] text-ink">{sent.error ? String((sent.error as Error).message) : 'Preparing the message…'}</p>
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-2xl bg-[#2f5f8f] text-white p-4 border border-[#35658f]/40 flex flex-col gap-3">
