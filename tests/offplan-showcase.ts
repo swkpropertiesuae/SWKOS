@@ -125,6 +125,13 @@ try {
     assert.deepEqual([res.statusCode, res.headers.location], [302, `https://projects.swk.properties/kyomi-by-anax/${f}`], 'a project with a page gives the paper of that page')
   }
 
+  // An older /p/ link opens the page on projects.swk.properties; an unknown one stays a 404
+  for (const [url, to] of [['/p/kyomi-by-anax?by=Tariq%20Khan&ref=7.abc', 'https://projects.swk.properties/kyomi-by-anax/?by=Tariq%20Khan'], [`/p/${osSlug}`, `https://projects.swk.properties/new/?p=${osSlug}`]] as const) {
+    const res = await app.inject({ method: 'GET', url })
+    assert.deepEqual([res.statusCode, res.headers.location], [302, to], url)
+  }
+  assert.notEqual((await app.inject({ method: 'GET', url: '/p/no-such-project' })).statusCode, 302)
+
   // Raw /api/files/* on customProp must NEVER be proxied — must synthesize SWK-branded PDF & PPTX via catalog-kit
   const osPdf = await app.inject({ method: 'GET', url: `/api/public/promo/${osSlug}/brochure.pdf` })
   assert.equal(osPdf.statusCode, 200, `os-<id> brochure must synthesize dynamically, got ${osPdf.statusCode}`)

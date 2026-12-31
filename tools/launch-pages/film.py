@@ -107,7 +107,7 @@ def make(a,tall,out):
     C2=cap(a['area'],', '.join(f"{x['m']} minutes to {sh(x['n'])}" for x in near)+', by road' if near else city(a))
     C3=cap(f"{a['sales']:,} {off(a)}sales",'registered here in 12 months, Dubai Land Department data') if a['sales'] else cap(f"{a['homes']:,} homes",'in the whole project') if a['homes'] else cap(a['things'],f"in {a['area']}, {city(a)}")
     th=[x for _,v in a['amen'] for x in v]; pr=['Lagoon','Beach access','Infinity pool','Swimming pool','Padel court','Spa','Rooftop terrace','Cinema','Gym','Golf','Clubhouse','Parks and gardens','Children’s play area','Co-working space','24-hour security']; am=[x for x in pr if x in th][:4]
-    h=a['hand']; C6=cap(('Completed in ' if done(a) else 'Planned handover ' if h else '')+(h['text'] if h else 'Handover advertised for '+a['due'] if a.get('due') else 'Life here'),', '.join([am[0]]+[x[0].lower()+x[1:] for x in am[1:]]) if am else '')
+    h=a['hand']; C6=cap(('Completed in ' if done(a) and h['text'] else 'Ready to move in' if done(a) else 'Planned handover ' if h else '')+(h['text'] if h else 'Handover advertised for '+a['due'] if a.get('due') else 'Life here'),', '.join([am[0]]+[x[0].lower()+x[1:] for x in am[1:]]) if am else '')
     # 4 prices
     ttl,Rw=rows(a); half=W if tall else 600; ph=H if not tall else 560+(80 if len(Rw)>4 else 0)
     P4=Layer(half,ph,SKY); ft,Lt,zt=fit(ttl or 'Ask for the price list','serif',50 if tall else 44,half-2*m,2); ry=P4.text(m,56 if tall else 100,Lt,ft,INK,1.1)+26
@@ -125,7 +125,9 @@ def make(a,tall,out):
     fz=font('text',18 if tall else 17); note=f'Advertised plan, checked {ck(a)}. Confirm before you book.'; big.text(sx,H-52,note,fz,INK); big.done()
     SL=[]; n=len(st); size=(64 if n<=3 else 48) if not tall else (60 if n<=3 else 44)
     for q in st:
-        r=Layer(W-sx-40,size+22); fp=font('serif',size); r.text(0,2,pct(q['p']),fp,INK); r.text(fp.getlength(pct(q['p']))+20,size*.42,q['l'][0].lower()+q['l'][1:],font('text',28 if tall else 27),INK); SL.append(r.done())
+        r=Layer(W-sx-40,size+22); fp=font('serif',size); x=fp.getlength(pct(q['p']))+20; w=q['l'][0].lower()+q['l'][1:]; z=28 if tall else 27
+        while font('text',z).getlength(w)>W-sx-40-x: z-=1
+        r.text(0,2,pct(q['p']),fp,INK); r.text(x,size*.42,w,font('text',z),INK); SL.append(r.done())
     # 7 end card: the cover picture beside the contact panel
     EW,EH,EX,EY=(W,H-460,0,460) if tall else (700,H,W-700,0); E=Layer(EW,EH,SKY); lb=logo(84 if tall else 80); yy=64 if tall else 84; E.pic(lb,m-10,yy); yy+=lb.height+(52 if tall else 50)
     fn,Ln,zn=fit(a['name'],'serif',58 if tall else 50,EW-2*m,2); yy=E.text(m,yy,Ln,fn,INK,1.1)+10

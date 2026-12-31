@@ -5,9 +5,9 @@ https://projects.swk.properties (Cloudflare Pages project `swk-offplan`, separat
 
 ## How the three places work together
 
-1. **SWK OS** holds every off-plan project. The 243 projects with a page of their own get their pictures, film, papers, plan and
+1. **SWK OS** holds every off-plan project. The 244 projects with a page of their own get their pictures, film, papers, plan and
    link from `src/shared/uae-catalog/launch-pages.json` at start-up, and again when a page got other pictures or papers. What staff typed or uploaded is kept.
-2. **projects.swk.properties** shows those 243 pages, and asks SWK OS (`/api/public/offplan`) for every other open off-plan project.
+2. **projects.swk.properties** shows those 244 pages, and asks SWK OS (`/api/public/offplan`) for every other open off-plan project.
    A project that staff add shows up by itself within two minutes, at `/new/?p=os-<id>`. One that staff close or delete goes away.
    When such a project gets a page of its own, add its number to `OWN` in `site/_worker.js`: old links then lead to the new page and it is not listed twice.
 3. **swkpropertiesuae.com** shows a project only after somebody presses the publish button in SWK OS.
@@ -15,7 +15,7 @@ https://projects.swk.properties (Cloudflare Pages project `swk-offplan`, separat
 Every share button (SWK OS, the phone app and this site) sends the same full message with the link of the project page, written by
 `src/shared/offplan-message.ts`. Its facts come from `data.json`; a project with its own words has them in `site/extra.json` under `messages`.
 
-A change in SWK OS to one of the 243 (a price, a plan) does not change its page here. Change `data.json` and publish again.
+A change in SWK OS to one of the 244 (a price, a plan) does not change its page here. Change `data.json` and publish again.
 
 ## The site
 
@@ -25,7 +25,7 @@ A change in SWK OS to one of the 243 (a price, a plan) does not change its page 
   media in `$LAUNCH_DIR/out`, in `$LAUNCH_DIR/pub`.
 - `site/data.py` makes the pages' data from `data.json`; `site/os.py` writes the list that SWK OS uses. Run it when projects change.
 - `site/media.py` makes the web pictures of the homes, maps, sheets and thumbnails.
-- `site/_worker.js` answers `/live.json`, `/live/<id>/<n>`, the enquiry form, the chat and films in parts for iPhones.
+- `site/_worker.js` answers `/live.json`, `/live/<id>/<n>`, `/live/<id>/share.jpg` (the picture WhatsApp shows with a link, always a JPEG), the enquiry form, the chat and films in parts for iPhones.
 - `check.py` and `check.cjs <width> <part> <parts>` look at every page: missing files, phone numbers, sideways scroll, script errors.
 
 ## The pictures
@@ -33,7 +33,7 @@ A change in SWK OS to one of the 243 (a price, a plan) does not change its page 
 - `home3d/`: typical homes as a plan and in 3D, drawn by us at the sizes that are sold (`jobs.py`, `plan.py`, then `run.sh`; needs `bpy`, about a minute each).
 - `plate/base.py` and `map.cjs`: the night maps with drive times. `plate/homes.py`, `sheet.py`, `sheet.cjs`: the plan-to-3D sheets.
 
-They are our own drawings, not the developer's plans, and every one says so. Keep that line. 139 projects also have the developer's own floor plans
+They are our own drawings, not the developer's plans, and every one says so. Keep that line. 140 projects also have the developer's own floor plans
 (`plans` in `data.json`); for the others no public ones were found.
 
 Every project shows the developer's own pictures. The Pulse C shows the Arts District it belongs to, and the rooms of Miorah Maison are
@@ -44,6 +44,9 @@ and topluxuryproperty.com. Two that were hard to find:
 
 - DAMAC City 2 is sold as Safa Gate (Land Department project 3001). Pictures: mayfairproperties.ae, dubai-immo.com, eastproperty.com. Plan and date: damacproperties.com.
 - Miorah Maison: the fact sheet and the unit plans are attached at sansavproperties.com and ninetyone-properties.com (`/projects/miora-maison-by-zoya`).
+
+- Garden Living: the developer's brochure, dugasta.com/wp-content/uploads/Garden-living-Digital.pdf. The building is finished, but no source gives the year, so `hand.text` is empty.
+  Its 160 registered sales are one block at half the list price; do not show them as prices.
 
 `map-north.json` is the second map, for Sharjah and Ajman (`north` in `data.json`).
 
