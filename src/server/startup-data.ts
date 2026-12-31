@@ -82,6 +82,11 @@ export async function runStartupDataTasks() {
       if (n) console.log(`Off-plan projects linked to their page on projects.swk.properties: ${n}.`)
       if (old) console.log(`Old catalogue off-plan projects taken out: ${old.removed}. Kept because somebody changed or uses them: ${old.kept}.`)
     } catch (e) { console.warn('[launch-pages] skipped:', (e as Error).message) }
+    try {
+      const { seedShowcaseLaunches } = await import('./domain/showcase-seed')
+      const sc = seedShowcaseLaunches()
+      if (sc.added) console.log(`SWK flagship showcase launches seeded: ${sc.added} added.`)
+    } catch (e) { console.warn('[showcase-seed] skipped:', (e as Error).message) }
   }
   // not awaited: drawing takes about a second for each file and the server can start meanwhile
   void import('./domain/ecosystem').then(m => m.redrawOldContact())
