@@ -156,7 +156,7 @@ export default function OffPlanPage() {
         promoBadge: r.promo_badge || undefined,
         promoHeadline: r.promo_headline || undefined,
         promoterName: r.promoter_name || r._labels?.promoter_id || null,
-        featured: Boolean(r.is_exclusive || /the arts district|shahrukhz|fahid|saadiyat|palm jebel ali|creek haven|damac islands/i.test(String(r.title || ''))),
+        featured: Boolean(r.is_exclusive || /the arts district|kyomi|v-suites|the hudson|mirari lagoons|eterea|zeta by acube|the archive|shahrukhz|fahid|saadiyat|palm jebel ali|creek haven|damac islands/i.test(String(r.title || ''))),
         swkId: r.id,
         lat: r.latitude != null ? Number(r.latitude) : null,
         lng: r.longitude != null ? Number(r.longitude) : null,

@@ -3,7 +3,10 @@
  * the listed projects get the pictures, plans and papers of their page, the old catalogue projects leave SWK OS once,
  * and every project staff add gets a page by itself through the public list below.
  */
+import fs from 'node:fs'
+import path from 'node:path'
 import { q, tx, qi, tableExists } from '../db'
+import { config } from '../config'
 import { ENTITIES } from '../../shared/entities'
 import { SYSTEM_CTX, deleteRecord, getDef } from '../engine'
 import { hideWebsiteListing } from '../website'
@@ -16,6 +19,7 @@ import { normalizeMediaList, type ProjectMediaItem } from '../../shared/media'
 import { UAE_PROJECTS } from '../../shared/uae-catalog'
 import { LAUNCH_BY_URL, LAUNCH_CHECKED, LAUNCH_PAGES, launchUrl, projectPageUrl, type LaunchPage } from '../../shared/uae-catalog/launch-pages'
 import { TRENDING, quarterOf } from '../../shared/uae-catalog/trending'
+import { findShowcaseProfile, type FlagshipShowcaseProfile } from './showcase-profiles'
 
 type Row = Record<string, any>
 const mark = (key: string, value: string, ts: string) =>
@@ -118,8 +122,11 @@ export function retireOldOffPlan(): { removed: number; kept: number } | null {
   return { removed: go.length, kept: old.length - go.length }
 }
 
-/** What the Owner asked for on 31/12/2026: number and name have to match, so nothing else can go. */
-const TAKEN_OUT: [number, RegExp][] = [[6080, /^izel\b/i], [6079, /oasis/i], [6077, /^kyomi\b/i], [6076, /^the ground\b/i], [6075, /^emaar$/i], [6074, /^azizi$/i], [5858, /^binghatti circle\b/i]]
+/**
+ * What the Owner asked for on 31/12/2026: number and name have to match, so nothing else can go.
+ * KYOMI (6077) and Izel (6080) were on that list too, but got full pages the same morning, so they stay until the Owner decides.
+ */
+const TAKEN_OUT: [number, RegExp][] = [[6079, /oasis/i], [6076, /^the ground\b/i], [6075, /^emaar$/i], [6074, /^azizi$/i], [5858, /^binghatti circle\b/i]]
 export const OWNER_KEY = 'offplan-owner:2026_12_31'
 /**
  * Once: takes those projects out, with their units and website listings, and writes the new message into the presentations.
@@ -158,28 +165,194 @@ const webUrl = (v: unknown, type?: RegExp) => { const s = String(v ?? '').trim()
 export const publicPhotos = (r: Row) => normalizeMediaList(r.media).filter(m => m.kind === 'photo').sort((a, b) => Number(!!b.is_cover) - Number(!!a.is_cover) || a.order - b.order).slice(0, 12)
 export const openOffPlan = (id: number) => q.get<Row>(`SELECT * FROM properties WHERE id = ? AND ${OPEN}`, id)
 
-/** The message facts of a project that staff typed in. Empty fields are left out, nothing is guessed. */
-function recordFacts(r: Row, area: string, price: number): OffPlanFacts {
-  const emirate = String(r.emirate || 'Dubai'), split = /^(\d{1,3})\/(\d{1,3})$/.exec(String(r.payment_plan ?? '')), amenities = amenitiesOf(r)
+function publicOsOrigin(): string {
+  const configured = String(config.baseUrl || process.env.APP_PUBLIC_URL || '').trim().replace(/\/+$/, '')
+  if (configured && /^https:\/\//i.test(configured)) return configured
+  return 'https://os.swk.properties'
+}
+
+function staticLaunchAssetExists(relUrl: string | null | undefined): boolean {
+  if (!relUrl || !relUrl.startsWith('/media/launches/') || relUrl.includes('..') || relUrl.includes('\\')) return false
+  const clean = relUrl.replace(/^\/+/, '')
+  for (const base of [path.resolve('dist/web'), path.resolve('public')]) {
+    const abs = path.resolve(base, clean)
+    const root = path.resolve(base, 'media', 'launches')
+    if (abs.startsWith(root + path.sep) && fs.existsSync(abs) && fs.statSync(abs).isFile()) return true
+  }
+  return false
+}
+
+function resolveProfileForRow(r: Row): FlagshipShowcaseProfile | null {
+  const noteSlug = /ShowcaseSlug:\s*([a-z0-9-]+)\./i.exec(String(r.notes ?? ''))?.[1]
+  if (noteSlug) {
+    const byMarker = findShowcaseProfile(noteSlug)
+    if (byMarker) return byMarker
+  }
+  const titleSlug = String(r.title ?? '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return titleSlug ? findShowcaseProfile(titleSlug) : null
+}
+
+function toSiteUnitCat(cat: string): string {
+  if (cat === 'studio' || cat === '1' || cat === '2' || cat === 'ph') return cat
+  if (cat === '3+' || cat === 'villa') return '3'
+  return 'studio'
+}
+
+type Plan = OffPlanFacts['plan']
+/** "50/50 (4-Yr PHP)" and "30/20/50" as parts. The dated steps are used only when they add up to the same plan. */
+function planOf(text: unknown, steps: { pct: number; phase: string }[] = []): Plan {
+  const parts = (/^\s*(\d{1,3}(?:\s*\/\s*\d{1,3}){1,2})(?![\d%])/.exec(String(text ?? ''))?.[1] ?? '').split('/').map(Number)
+  if (parts.length < 2 || parts.reduce((a, b) => a + b, 0) !== 100) return []
+  const sum = (...k: string[]) => steps.filter(s => k.includes(s.phase)).reduce((n, s) => n + s.pct, 0)
+  const [hand, after] = [sum('hand'), sum('after')], same = parts.length === 3 ? hand === parts[1] && after === parts[2] : hand + after === parts[1]
+  return steps.length && same && sum('book', 'mid') === parts[0] ? steps.map(s => [s.pct, s.phase]) : parts.map((p, i) => [p, ['mid', 'hand', 'after'][i]!])
+}
+const HOMES = [['studio', 'Studio'], ['1', '1 BHK'], ['2', '2 BHK'], ['3+', '3 BHK & above'], ['ph', 'Penthouses'], ['villa', 'Villas & townhouses'], ['retail', 'Retail'], ['office', 'Offices']] as const
+const STOCK_PHOTO = /^\/media\/(communities|illustration)\//
+
+/** The message facts of a project that staff or a showcase profile added. Empty fields are left out, nothing is guessed. */
+function recordFacts(r: Row, area: string, price: number, profile: FlagshipShowcaseProfile | null): OffPlanFacts {
+  const emirate = String(r.emirate || 'Dubai'), amenities = amenitiesOf(r), plan = planOf(profile?.paymentPlan || r.payment_plan, profile?.milestones)
   const kind = /office|commercial|retail/i.test(r.property_type || '') ? 'Office' : /villa|townhouse|mansion/i.test(r.property_type || '') ? 'Villa' : 'Apartment'
   // nobody checked the home types of the old catalogue
   const mix = String(r.notes ?? '').startsWith('SWK Master UAE Catalog') ? [] : String(r.unit_mix ?? '').split(/,|&|\||\band\b/).map(s => s.trim()).filter(Boolean).slice(0, 8)
-  const has = [publicPhotos(r).length ? 'photos' : '', split ? 'payment plan' : '', webUrl(r.video_url, /\.(mp4|webm)$/i) ? 'film' : '', webUrl(r.brochure_url) ? 'brochure' : ''].filter(Boolean)
+  const types = HOMES.flatMap(([k, name]) => { const u = profile?.units.filter(x => x.category === k) ?? []; return u.length ? [[name, Math.min(...u.map(x => x.priceAed || Infinity))] as [string, number]] : [] })
+  const from = types.filter(t => Number.isFinite(t[1])), hand = profile?.handover || r.handover_quarter
+  const has = [publicPhotos(r).some(p => !STOCK_PHOTO.test(p.url)) ? 'photos' : '', plan.length ? 'payment plan' : '',
+    staticLaunchAssetExists(profile?.videoUrl) || webUrl(r.video_url, /\.(mp4|webm)$/i) ? 'film' : '', profile || webUrl(r.brochure_url) ? 'brochure' : ''].filter(Boolean)
   return {
-    title: String(r.title), place: area === emirate ? emirate : `${area}, ${emirate}`, kind,
-    homes: mix.length ? mix : r.bedrooms == null || kind === 'Office' ? [] : [Number(r.bedrooms) ? `${r.bedrooms} BHK` : 'Studio'],
-    start: price || null, plan: split && Number(split[1]) + Number(split[2]) === 100 ? [[Number(split[1]), 'mid'], [Number(split[2]), 'hand']] : [],
-    ...(r.handover_quarter ? { hand: String(r.handover_quarter) } : {}), high: amenities.slice(0, 6), more: amenities.length > 6,
+    title: String(profile?.title || r.title), place: area.endsWith(emirate) ? area : `${area}, ${emirate}`, kind,
+    homes: types.length ? types.map(t => t[0]) : mix.length ? mix : r.bedrooms == null || kind === 'Office' ? [] : [Number(r.bedrooms) ? `${r.bedrooms} BHK` : 'Studio'],
+    // a price that staff typed in the record wins over the price list of the profile
+    ...(from.length && price === profile?.fromPriceAed ? { from } : { start: price || null }), plan,
+    ...(hand ? { hand: String(hand) } : {}), high: amenities.slice(0, 6), more: amenities.length > 6,
     see: `the full listing${has.length ? `, ${has.join(', ')}`.replace(/, ([^,]*)$/, ' & $1') : ''}`,
   }
 }
 
 /** Only what a client may see: no notes, no people, no commission. The names of the fields are the ones the website uses. */
 function publicProject(r: Row, label: (table: string, id: unknown) => string) {
-  const dev = label('developers', r.developer_ref) || (/\D/.test(String(r.developer_id ?? '')) ? String(r.developer_id) : ''), area = label('communities', r.community_ref) || String(r.sub_community || r.emirate || 'Dubai')
+  const profile = resolveProfileForRow(r)
+  const osOrigin = publicOsOrigin()
+  const dev = profile?.developerName || label('developers', r.developer_ref) || (/\D/.test(String(r.developer_id ?? '')) ? String(r.developer_id) : '')
+  const area = profile?.community || label('communities', r.community_ref) || String(r.sub_community || r.emirate || 'Dubai')
   const office = /office|commercial|retail/i.test(r.property_type || ''), villa = /villa|townhouse|mansion/i.test(r.property_type || '')
-  const price = Math.round(Number(fromCents(r.price))) || 0, split = /^(\d{1,3})\/(\d{1,3})$/.exec(String(r.payment_plan ?? '')), [before, after] = split ? [Number(split[1]), Number(split[2])] : [0, 0]
-  const pics = publicPhotos(r).map((_, i) => `/live/${r.id}/${i}`), hand = String(r.handover_quarter || '')
+  const price = Math.round(Number(fromCents(r.price))) || profile?.fromPriceAed || 0
+  const split = /^(\d{1,3})\/(\d{1,3})$/.exec(String(profile?.paymentPlan || r.payment_plan || ''))
+  const [before, after] = split ? [Number(split[1]), Number(split[2])] : [0, 0]
+  const pics = publicPhotos(r).map((_, i) => `/live/${r.id}/${i}`)
+  const hand = String(profile?.handover || r.handover_quarter || '')
+  const thumb = pics[0] ?? ''
+
+  if (profile) {
+    const abs = (u: string | null | undefined) => (u ? (u.startsWith('http') ? u : `${osOrigin}${u}`) : null)
+    const film = profile.videoUrl && staticLaunchAssetExists(profile.videoUrl) ? abs(profile.videoUrl) : webUrl(r.video_url, /\.(mp4|webm)$/i)
+    const reel = profile.reelUrl && staticLaunchAssetExists(profile.reelUrl) ? abs(profile.reelUrl) : null
+    const heroAbs = abs(profile.photos[0]?.url) || thumb
+    const files: Array<{ url: string; name: string; text: string; size: string; thumb: string }> = [
+      { url: `${osOrigin}/api/public/promo/${profile.slug}/brochure.pdf`, name: 'Brochure', text: 'SWK Executive Brochure (PDF)', size: '', thumb },
+      { url: `${osOrigin}/api/public/promo/${profile.slug}/payment-plan.pdf`, name: 'Payment plan', text: 'Official Payment Schedule (PDF)', size: '', thumb },
+      { url: `${osOrigin}/api/public/promo/${profile.slug}/presentation.pptx`, name: 'Presentation', text: 'Editable Pitch Deck (PowerPoint)', size: '', thumb },
+    ]
+    if (film) {
+      files.push({ url: film, name: 'Project film', text: 'Narrated Launch Film (MP4)', size: '', thumb })
+    }
+
+    // Group representative homes for the interactive 3D/Plan switcher
+    const seenCats = new Set<string>()
+    const homes = profile.units
+      .filter(u => {
+        if (seenCats.has(u.category)) return false
+        seenCats.add(u.category)
+        return true
+      })
+      .map((u, idx) => {
+        const fpAbs = abs(u.floorPlans[0]?.url) || abs(profile.floorPlans[idx]?.url) || heroAbs
+        const d3Abs = abs(profile.photos[idx % Math.max(1, profile.photos.length)]?.url) || heroAbs
+        const sizeLabel =
+          u.areaMinSqft && u.areaMaxSqft && u.areaMaxSqft !== u.areaMinSqft
+            ? `${u.areaMinSqft.toLocaleString('en-US')} – ${u.areaMaxSqft.toLocaleString('en-US')} sq ft`
+            : undefined
+        return {
+          k: u.category,
+          name: u.title,
+          sqft: u.areaMinSqft || null,
+          ...(sizeLabel ? { size: sizeLabel } : {}),
+          price: u.priceAed || null,
+          sales: u.salesCount12m || null,
+          plan: fpAbs,
+          d3: d3Abs,
+          sheet: u.floorPlans[0]?.url ? fpAbs : null,
+          ...(u.schedule?.length ? { schedule: u.schedule.map(s => ({ t: s.date, p: s.pct, a: s.amountAed })) } : {}),
+        }
+      })
+
+    const units = profile.units
+      .filter(u => typeof u.priceAed === 'number' && u.priceAed > 0)
+      .map(u => {
+        const lo = u.areaMinSqft || 450
+        const hi = u.areaMaxSqft || lo
+        return {
+          name: u.title,
+          cat: toSiteUnitCat(u.category),
+          lvl: u.levels || u.subtitle || '',
+          area: [lo, hi] as [number, number],
+          views: u.view ? [u.view] : [profile.community],
+          feat: u.features.slice(0, 4),
+          price: u.priceAed!,
+          img: abs(u.floorPlans[0]?.url) || heroAbs,
+        }
+      })
+
+    const plans = profile.floorPlans.map(fp => ({
+      name: fp.title,
+      sqft: null,
+      img: abs(fp.url) || heroAbs,
+    }))
+
+    const plan = profile.milestones.map(m => ({ l: m.label, p: m.pct, k: m.phase }))
+    const amen: [string, string[]][] = profile.amenityGroups.map(g => [g.label, g.items])
+    const drive = profile.destinations.map(d => ({ n: d.name, m: d.mins, k: 0 }))
+
+    return {
+      slug: `os-${r.id}`,
+      name: profile.shortName || String(r.project_name || r.title),
+      title: profile.title,
+      dev,
+      area,
+      kind: office ? 'Office' : villa ? 'Villa' : 'Apartment',
+      things: office ? 'Offices' : villa ? 'Villas and townhouses' : 'Apartments',
+      say: profile.tagline,
+      tagline: profile.tagline,
+      intro: profile.description.slice(0, 600),
+      total: profile.totalUnits ?? (Number(r.total_units) || null),
+      price,
+      priceText: price ? `From AED ${price.toLocaleString('en-US')}` : 'Price on request',
+      priceKind: price ? 'Starting price' : '',
+      start: price || null,
+      hand: hand ? { iso: String(profile.handoverDate || r.available_date || r.completion_year || '9999').slice(0, 10), text: hand, src: 'advertised' } : null,
+      handfact: hand || 'To be confirmed',
+      plan,
+      planLine: profile.paymentPlan,
+      facts: recordFacts(r, area, price, profile),
+      amen,
+      pics: pics.map(u => [u, u]),
+      homes,
+      units,
+      plans,
+      drive,
+      geo: profile.mapCoords || (r.latitude && r.longitude ? [Number(r.latitude), Number(r.longitude)] : null),
+      film,
+      reel,
+      files,
+      custom: true,
+    }
+  }
+
   const files = ([['Brochure', 'PDF from the developer', r.brochure_url], ['Payment plan', 'PDF from the developer', r.payment_plan_pdf_url], ['Presentation', 'PowerPoint', r.ppt_url]] as const).filter(f => webUrl(f[2]))
   const amenities = amenitiesOf(r)
   return {
@@ -190,9 +363,9 @@ function publicProject(r: Row, label: (table: string, id: unknown) => string) {
     hand: hand ? { iso: String(r.available_date || r.completion_year || '9999').slice(0, 10), text: hand, src: 'advertised' } : null, handfact: hand || 'To be confirmed',
     plan: split && before + after === 100 ? [{ l: 'Before handover', p: before, k: 'mid' }, { l: 'On handover', p: after, k: 'hand' }].filter(s => s.p) : [], planLine: split ? `${before} / ${after}` : '',
     amen: amenities.length ? [['Amenities', amenities]] : [], pics: pics.map(u => [u, u]),
-    facts: recordFacts(r, area, price),
+    facts: recordFacts(r, area, price, null),
     geo: r.latitude && r.longitude ? [Number(r.latitude), Number(r.longitude)] : null, film: webUrl(r.video_url, /\.(mp4|webm)$/i),
-    files: files.map(([name, text, url]) => ({ url, name, text, size: '', thumb: pics[0] ?? '' })),
+    files: files.map(([name, text, url]) => ({ url, name, text, size: '', thumb })),
   }
 }
 

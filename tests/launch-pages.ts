@@ -107,12 +107,12 @@ q.run(`UPDATE properties SET deleted_at = ? WHERE id = ?`, ts, a.id)
 assert.deepEqual(items().map(i => i.name), ['Edited Tower'])
 assert.deepEqual(publicOffPlan().off, [fresh.slug], 'a listed project that staff took out leaves the website')
 
-// the Owner took seven projects out: number and name have to match, one that a deal uses is withdrawn, and their website listings go too
+// the Owner took these projects out: number and name have to match, one that a deal uses is withdrawn, and their website listings go too
 const put = (id: number, title: string) => { q.run(`INSERT INTO properties (id, title, project_name, property_no, status, is_off_plan, active, created_at, updated_at) VALUES (?, ?, ?, ?, 'Off-Plan', 1, 1, ?, ?)`, id, title, title, `PRJ-T${id}`, ts, ts); return id }
-put(6080, 'Izel by Zoya'); put(6075, 'Emaar'); put(6077, 'KYOMI by ANAX'); put(6076, 'Another project')
-q.run(`INSERT INTO campaigns (name, property_id, status, created_at, updated_at) VALUES ('Kyomi launch', 6077, 'Active', ?, ?)`, ts, ts)
-const advert = q.insert(`INSERT INTO website_listings (title, slug, reference, purpose, published, payload, created_at, updated_at) VALUES ('Izel by Zoya', 'izel', 'SWK-OP-2026-6080', 'off-plan', 1, '{}', ?, ?)`, ts, ts)
-assert.deepEqual(applyOwnerOrder(), { removed: ['Izel by Zoya', 'Emaar'], withdrawn: ['KYOMI by ANAX'] })
+put(5858, 'Binghatti Circle by Binghatti'); put(6075, 'Emaar'); put(6079, 'The Oasis By Emaar'); put(6076, 'Another project')
+q.run(`INSERT INTO campaigns (name, property_id, status, created_at, updated_at) VALUES ('Oasis launch', 6079, 'Active', ?, ?)`, ts, ts)
+const advert = q.insert(`INSERT INTO website_listings (title, slug, reference, purpose, published, payload, created_at, updated_at) VALUES ('Binghatti Circle by Binghatti', 'circle', 'SWK-OP-2026-5858', 'off-plan', 1, '{}', ?, ?)`, ts, ts)
+assert.deepEqual(applyOwnerOrder(), { removed: ['Emaar', 'Binghatti Circle by Binghatti'], withdrawn: ['The Oasis By Emaar'] })
 assert.equal(applyOwnerOrder(), null, 'only once')
 const shah = q.get<any>(`SELECT * FROM properties WHERE project_page_url = ?`, launchUrl('shahrukhz-residences-by-danube'))
 assert.equal(q.val(`SELECT published FROM website_listings WHERE id = ?`, advert), 0)
@@ -132,7 +132,7 @@ assert.equal(offPlanShare('properties', [ready]), null)
 const both = offPlanShare('properties', [shah.id, edited, ready])!
 assert.deepEqual(both.rest, [ready]); assert.equal(both.message.match(/🔗/g)!.length, 2); assert.equal(both.message.match(/📲/g)!.length, 1)
 assert.match(both.message, new RegExp(`🔗 https://projects\\.swk\\.properties/new/\\?p=os-${edited}\\n`))
-assert.throws(() => offPlanShare('properties', [6077]), /not online/)
+assert.throws(() => offPlanShare('properties', [6079]), /not online/)
 
 const app = await buildApp(); await app.ready()
 const list = await app.inject({ method: 'GET', url: '/api/public/offplan' })

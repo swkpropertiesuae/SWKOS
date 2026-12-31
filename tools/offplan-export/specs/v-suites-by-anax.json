@@ -1,0 +1,284 @@
+{
+  "slug": "v-suites-by-anax",
+  "title": "V-Suites by ANAX",
+  "shortName": "V-Suites",
+  "developer": "ANAX Developments",
+  "community": "Business Bay",
+  "emirate": "Dubai",
+  "tagline": "Venetian Craftsmanship Meets Five-Star Business Bay Hospitality",
+  "badge": "5-YEAR POST-HANDOVER \u00b7 DESIGNED BY VENETIAN ENRICO",
+  "fromPriceAed": 1620777,
+  "handover": "Q4 2028",
+  "paymentPlanLabel": "30/20/50",
+  "paymentHeadline": "30% during construction \u00b7 20% on handover \u00b7 50% over 5 years post-handover",
+  "configuration": "225 Branded Suites \u00b7 The V Club",
+  "totalUnitsLabel": "156 Executive \u00b7 66 Signature \u00b7 2 Sterling \u00b7 1 Villa",
+  "tenure": "Freehold",
+  "roiEstimate": "8.2% \u2013 9.1% Est. Short-Stay Gross Yield",
+  "serviceCharge": "AED 18\u201322 / sq ft (est.)",
+  "locationSummary": "Prime Business Bay core, 5 minutes from Dubai Water Canal and 7 minutes from Burj Khalifa & Dubai Mall, offering turnkey short-stay and executive rental liquidity.",
+  "locationHighlights": [
+    "5 Min to Dubai Water Canal",
+    "7 Min to Burj Khalifa & Dubai Mall",
+    "10 Min to DIFC",
+    "5-Year Post-Handover Plan"
+  ],
+  "description": "Crafted in close collaboration with Venetian Enrico, V-Suites by ANAX brings 225 five-star hospitality suites to the heart of Business Bay \u2014 anchored by The V Club featuring acoustic business pods, a cold-plunge wellness spa, rooftop open-air cinema, and an institutional 5-year post-handover payment plan.",
+  "highlights": [
+    "30/20/50 5-Yr Post-Handover",
+    "Designed by Venetian Enrico",
+    "The V Club Business & Wellness",
+    "Cold Plunge & Ice Spa",
+    "Open-Air Cinema",
+    "Business Bay Core"
+  ],
+  "brochureRenders": [
+    {
+      "file": "r02-exec-suite.webp",
+      "title": "Executive Suite Living Room (Venetian Enrico)",
+      "category": "Interior"
+    },
+    {
+      "file": "r01-tower-hero.webp",
+      "title": "V-Suites by ANAX \u2014 Architectural Hero",
+      "category": "Exterior"
+    },
+    {
+      "file": "r03-1br-living.webp",
+      "title": "Signature 1BR Suite Lounge & Dining",
+      "category": "Interior"
+    },
+    {
+      "file": "r04-studio.webp",
+      "title": "Turnkey Designer Studio Residence",
+      "category": "Interior"
+    },
+    {
+      "file": "r05-spa.webp",
+      "title": "Male & Female Wellness Spa & Cold Plunge",
+      "category": "Amenities"
+    },
+    {
+      "file": "r06-gym.webp",
+      "title": "Panoramic State-of-the-Art Gymnasium",
+      "category": "Amenities"
+    },
+    {
+      "file": "r07-bookable-suite.webp",
+      "title": "The V Club \u2014 Bookable Guest & Business Suite",
+      "category": "Amenities"
+    },
+    {
+      "file": "r08-bath.webp",
+      "title": "Marble En-Suite Bathroom Finishes",
+      "category": "Interior"
+    }
+  ],
+  "floorplanPages": [
+    {
+      "file": "fp-executive.webp",
+      "title": "Executive Suite (Studio)",
+      "category": "studio",
+      "areaMinSqft": 477,
+      "areaMaxSqft": 741,
+      "view": "Business Bay / Burj Side",
+      "levels": "Floors 2 \u2013 19",
+      "priceAed": 1620777
+    },
+    {
+      "file": "fp-signature.webp",
+      "title": "Signature Suite (1 Bedroom)",
+      "category": "1",
+      "areaMinSqft": 700,
+      "areaMaxSqft": 1218,
+      "view": "Business Bay / Burj Side",
+      "levels": "Floors 2 \u2013 19",
+      "priceAed": 2432777
+    },
+    {
+      "file": "fp-sterling.webp",
+      "title": "Sterling Suite (2\u20133 Bedroom)",
+      "category": "2",
+      "areaMinSqft": 1987,
+      "areaMaxSqft": 2339,
+      "view": "Business Bay / Burj Side",
+      "levels": "Floors 2 \u2013 19",
+      "priceAed": 5265777
+    }
+  ],
+  "milestones": [
+    {
+      "pct": 10,
+      "label": "On Booking & Reservation",
+      "timing": "Immediate Allocation",
+      "phase": "book"
+    },
+    {
+      "pct": 10,
+      "label": "Down Payment + 4% DLD Registration",
+      "timing": "Within 30 Days of Booking",
+      "phase": "book"
+    },
+    {
+      "pct": 5,
+      "label": "1st Construction Instalment",
+      "timing": "Within 6 Months",
+      "phase": "mid"
+    },
+    {
+      "pct": 5,
+      "label": "2nd Construction Instalment",
+      "timing": "Within 12 Months",
+      "phase": "mid"
+    },
+    {
+      "pct": 20,
+      "label": "On Project Completion & Handover",
+      "timing": "Q4 2028",
+      "phase": "hand"
+    },
+    {
+      "pct": 50,
+      "label": "5-Year Post-Handover Plan",
+      "timing": "60 Months Post-Completion",
+      "phase": "after"
+    }
+  ],
+  "eoi": {
+    "priorityNote": "10% booking deposit locks priority Burj Khalifa & Canal-facing suite stacks via SWK Properties.",
+    "tiers": [
+      {
+        "label": "Executive Suite",
+        "amount": "AED 50,000 EOI"
+      },
+      {
+        "label": "Signature & Sterling Suite",
+        "amount": "AED 100,000 EOI"
+      }
+    ]
+  },
+  "amenityGroups": [
+    {
+      "key": "vclub",
+      "label": "The V Club & Business",
+      "image": "r07-bookable-suite.webp",
+      "items": [
+        "Grand Atrium & Lobby Lounge",
+        "Co-Working Lounge & Acoustic Office Pods",
+        "Meeting & Conference Suites",
+        "Shareable Library & Business Caf\u00e9",
+        "Bookable Guest Suite"
+      ]
+    },
+    {
+      "key": "wellness",
+      "label": "Wellness & Spa",
+      "image": "r05-spa.webp",
+      "items": [
+        "Male & Female Wellness Studios",
+        "Cold Plunge Lounge & Ice Plunge",
+        "Sauna & Steam Suites",
+        "State-of-the-Art Gymnasium",
+        "Zen & 6 Senses Meditation Gardens"
+      ]
+    },
+    {
+      "key": "leisure",
+      "label": "Leisure & Hospitality",
+      "image": "r06-gym.webp",
+      "items": [
+        "Resort Pools & On-Water Sunloungers",
+        "Pool Bar & Cabana Dining",
+        "Open-Air Cinema",
+        "Capri Al Fresco Terrace & BBQ",
+        "24/7 Five-Star Concierge & Security"
+      ]
+    }
+  ],
+  "destinations": [
+    {
+      "mins": 5,
+      "name": "Dubai Canal & Marasi Bay",
+      "category": "Waterfront"
+    },
+    {
+      "mins": 7,
+      "name": "Burj Khalifa & Dubai Mall",
+      "category": "Landmark"
+    },
+    {
+      "mins": 10,
+      "name": "DIFC Financial District",
+      "category": "Business"
+    },
+    {
+      "mins": 14,
+      "name": "Jumeirah Beach",
+      "category": "Leisure"
+    },
+    {
+      "mins": 15,
+      "name": "Dubai International Airport (DXB)",
+      "category": "Airport"
+    },
+    {
+      "mins": 20,
+      "name": "Palm Jumeirah & Dubai Marina",
+      "category": "Waterfront"
+    }
+  ],
+  "dldProof": [
+    {
+      "metric": "30/20/50",
+      "label": "5-Year Post-Handover",
+      "sub": "50% paid after key handover from rental income"
+    },
+    {
+      "metric": "225 Units",
+      "label": "Boutique Suite Supply",
+      "sub": "156 Executive \u00b7 66 Signature \u00b7 2 Sterling \u00b7 1 Villa"
+    },
+    {
+      "metric": "8.5%+",
+      "label": "Business Bay Short-Stay Yield",
+      "sub": "Turnkey serviced-style Business Bay address"
+    }
+  ],
+  "narrationScript": [
+    {
+      "file": "r01-tower-hero.webp",
+      "kicker": "SWK PROPERTIES \u00b7 PRIVATE LAUNCH",
+      "title": "V-Suites by ANAX",
+      "sub": "Business Bay, Dubai \u00b7 Designed by Venetian Enrico",
+      "voice": "Welcome to V Suites by ANAX, an architectural boutique collection of two hundred and twenty-five hospitality suites in the heart of Business Bay, presented by SWK Properties."
+    },
+    {
+      "file": "r02-exec-suite.webp",
+      "kicker": "ITALIAN DESIGN SIGNATURE",
+      "title": "Venetian Enrico Interiors",
+      "sub": "Executive, Signature & Sterling Suites from AED 1.62 Million",
+      "voice": "Shaped in collaboration with Venetian Enrico, every Executive, Signature, and Sterling Suite pairs timeless Italian proportion with contemporary Dubai skyline views."
+    },
+    {
+      "file": "r05-spa.webp",
+      "kicker": "THE V CLUB \u00b7 FIVE-STAR LIVING",
+      "title": "Wellness, Business & Cinema",
+      "sub": "Cold Plunge Spa \u00b7 Co-Working Pods \u00b7 Open-Air Cinema",
+      "voice": "At podium level, The V Club curates acoustic business pods, a cold plunge wellness spa, state-of-the-art gym, Zen gardens, and a private open-air cinema."
+    },
+    {
+      "file": "r03-1br-living.webp",
+      "kicker": "INVESTOR CAPITAL STRUCTURE",
+      "title": "30 / 20 / 50 Payment Plan",
+      "sub": "Five-Year Post-Handover Schedule \u00b7 Zero Buyer Commission",
+      "voice": "Acquire with ten percent on booking, just thirty percent during construction, twenty percent on handover, and fifty percent spread comfortably across five years post handover."
+    },
+    {
+      "file": "r07-bookable-suite.webp",
+      "kicker": "PRIORITY ALLOCATION OPEN",
+      "title": "Reserve with SWK Properties",
+      "sub": "+971 55 155 4680 \u00b7 RERA ORN 51517",
+      "voice": "Contact SWK Properties today for full floor plans, live Burj facing availability, and zero commission direct developer allocation."
+    }
+  ]
+}
