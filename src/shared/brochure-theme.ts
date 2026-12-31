@@ -53,12 +53,12 @@ export interface BrochurePresetDefinition {
 export const BROCHURE_PRESETS: readonly BrochurePresetDefinition[] = [
   {
     key: 'swk_corporate',
-    label: 'SWK Corporate Navy & Blue (Official)',
-    description: 'Official SWK Properties Midnight Navy (#0A192F) paired with Brand Architectural Blue (#144272).',
-    primaryHex: '#0A192F',
-    accentHex: '#144272',
-    surfaceHex: '#F4F7FA',
-    inkHex: '#1A202C',
+    label: 'SWK Corporate Navy & Cerulean (Official 2026–2027)',
+    description: 'Official SWK Properties Deep Architectural Navy (#0E1925) paired with SWK Cerulean (#1273C5) and Warm Stone (#F6F4EF).',
+    primaryHex: '#0E1925',
+    accentHex: '#1273C5',
+    surfaceHex: '#F6F4EF',
+    inkHex: '#0C2645',
     coverLayout: 'executive_band',
   },
   {
@@ -115,10 +115,10 @@ export const BROCHURE_PRESETS: readonly BrochurePresetDefinition[] = [
 
 export const DEFAULT_BROCHURE_THEME: BrochureThemeConfig = {
   preset: 'swk_corporate',
-  primaryHex: '#0A192F',
-  accentHex: '#144272',
-  surfaceHex: '#F4F7FA',
-  inkHex: '#1A202C',
+  primaryHex: '#0E1925',
+  accentHex: '#1273C5',
+  surfaceHex: '#F6F4EF',
+  inkHex: '#0C2645',
   coverLayout: 'executive_band',
   headerTagline: 'SWK PROPERTIES PRIVATE CLIENT EDITION',
   footerNote: '',
