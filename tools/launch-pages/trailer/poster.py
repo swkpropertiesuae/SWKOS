@@ -70,7 +70,11 @@ def names(a,w,n,zs,k='serif',tr=.03,h=9999,lh=1.02):
 def tagline(F,t,y,col=WHITE,z=42,w=W-150,**k):
     """one line at the top; draws it and returns where it ends"""
     while z>26 and width(t,font('serif',z),.01*z)>w: z-=1
-    A=lines([t] if width(t,font('serif',z),.01*z)<=w else even(t,font('serif',z),w,.01*z),'serif',z,col,.01,lh=1.2,pad=8,**k); put(F,A,W/2,y+A.h/2); return y+A.h
+    A=lines([t] if width(t,font('serif',z),.01*z)<=w else even(t,font('serif',z),w,.01*z),'serif',z,col,.01,lh=1.2,pad=50,**k); put(F,A,W/2,y+A.h/2-42); return y+A.h-84
+def halo(F,al,cx,cy,G=None,s=16,top=.72):
+    """a soft shadow behind white letters, only as strong as the picture under them is bright; G: also darken this layer"""
+    x0,y0=int(cx-al.shape[1]/2),int(cy-al.shape[0]/2); b=cv2.warpAffine(al,np.float32([[1,0,x0],[0,1,y0]]),(W,H)); X=F if G is None else G; lum=cv2.cvtColor(X.astype(np.uint8),cv2.COLOR_BGR2GRAY)[b>128].mean()
+    h=cv2.GaussianBlur(cv2.dilate(b,np.ones((25,25),np.uint8)),(0,0),s).astype(np.float32)/255*np.clip((lum-40)/120,.15,top); d=lambda x:(x*(1-h[...,None])).astype(x.dtype); return d(F) if G is None else (d(F),d(G))
 def rise(a,c,P,hero):
     """the name weaves through the building under an extended sky"""
     im,sk=hero['im'],hero['sk']; ph=1120; k=crop(np.dstack([im,(sk*255).astype(np.uint8)]),W,ph,hero['f'],1.,1.02); m=k[...,3].astype(np.float32)/255; g=grade(k[...,:3],c['grade'],1.1); sky_=grade(clean(k[...,:3],m),c['grade'],1.1); up=H-ph-0; top_=cv2.resize(cv2.GaussianBlur(sky_[:40],(0,0),30),(W,up)); F=np.zeros((H,W,3),np.uint8); F[:up]=top_; F[up:]=sky_
@@ -79,8 +83,8 @@ def rise(a,c,P,hero):
     for cy in range(int(yt+th/2)+6,max(int(yt+th/2)+40,min(680,900-th//2)),24):
         bk,fr,occ,front=weave(l,z,F0,W/2,cy); pl=int(((occ>.05)&(occ<=.4)).sum())+int(front.sum()); sc=min(pl,6)-abs(cy-yt-th/2-60)/90-8*max(0,front.mean()-.4)
         if best is None or sc>best[0]: best=(sc,cy,bk,fr)
-    _,cy,bk,fr=best; put(F,Art(bk,WHITE,grad=SKY,glow=12),W/2,cy); g4=np.zeros((H,W,3),np.float32); g4[up:]=g; F=(F*(1-fg[...,None])+g4*fg[...,None]).astype(np.uint8)
-    if fr.any(): put(F,Art(fr,WHITE,grad=SKY,shade=18),W/2,cy)
+    _,cy,bk,fr=best; g4=F.astype(np.float32); g4[up:]=g; F,g4=halo(F,np.maximum(bk,fr),W/2,cy,g4,30,.62); put(F,Art(bk,WHITE,grad=SKY,glow=8),W/2,cy); F=(F*(1-fg[...,None])+g4*fg[...,None]).astype(np.uint8)
+    if fr.any(): put(F,Art(fr,WHITE,grad=SKY,shade=10),W/2,cy)
     F=shadeb(F,.52,.80,.94); tagline(F,c['tag'],48,shade=18); block(F,a); return F
 def pop(a,c,P,hero):
     """the building breaks out of its frame, on a colour from the picture"""
@@ -90,7 +94,7 @@ def pop(a,c,P,hero):
     fg=np.zeros((H,W),np.uint8); ov=max(0,-yt); fg[yt+ov:y0+h_,x0:x0+w_]=(255*(1-m[ov:])).astype(np.uint8); z,l=names(a,W-110,2,range(230,56,-6),h=y0-yt+4)
     cy=yt+(round(z*1.02)*len(l))/2-6+(y0-yt-round(z*1.02)*len(l))*.45; bk,fr,_,_=weave(l,z,fg,W/2,cy); put(F,Art(np.maximum(bk,fr),deep),W/2,cy)
     F[y0:y0+h_,x0:x0+w_]=q[H1-h_:]; f=(1-m)[...,None]; seg=F[yt+ov:y0+h_,x0:x0+w_]; F[yt+ov:y0+h_,x0:x0+w_]=(seg*(1-f[ov:])+q[ov:]*f[ov:]).astype(np.uint8)
-    if fr.any(): T=F.copy(); x0_,y0_=int(W/2-fr.shape[1]/2),int(cy-fr.shape[0]/2); big_=cv2.warpAffine(fr,np.float32([[1,0,x0_],[0,1,y0_]]),(W,H)); on=(big_>128)&(fg>128); lum=cv2.cvtColor(F,cv2.COLOR_BGR2GRAY)[on].mean() if on.any() else 0; hal=cv2.GaussianBlur(cv2.dilate(big_,np.ones((25,25),np.uint8)),(0,0),16).astype(np.float32)/255*np.clip((lum-40)/120,.15,.72); T=(T*(1-hal[...,None])).astype(np.uint8); put(T,Art(fr,WHITE,shade=10),W/2,cy); q=(fg/255.)[...,None]; F=(F*(1-q)+T*q).astype(np.uint8)
+    if fr.any(): T=F.copy(); T=halo(T,fr,W/2,cy); put(T,Art(fr,WHITE,shade=10),W/2,cy); q=(fg/255.)[...,None]; F=(F*(1-q)+T*q).astype(np.uint8)
     put(F,HK,W/2,y0+h_+10+HK.h/2); return F
 def cutout(a,c,P,hero):
     """the hook is the window: the project is seen through giant letters"""

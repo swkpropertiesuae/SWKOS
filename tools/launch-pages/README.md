@@ -60,6 +60,7 @@ the music and the posters are drawn by the files here, from the developer's own 
   No two projects share a line. Say only what `data.json` can prove, and never mention alcohol. `prep.py` checks them and writes `copy.json` and `looks.json`.
 - `build.py <film|reel|poster|all> <slug>`: one project. `run.sh` does everything in `queue.txt` and can be stopped and started again. `AGAIN=1` draws again.
 - `score.py` writes the music, `voice.py` records the narrator (Kokoro, free, runs here), `sheet.py` puts posters on one sheet to look at.
+- `check.py <OpenMontage folder>` tests every finished film with OpenMontage's `visual_qa` (size, length, sound, loudness, no empty title).
 - They run from `$LAUNCH_DIR/hw`, with Kokoro's model files in `hw/models`. A film and its tall version take about five minutes of one processor core.
 
 ### Advertising permits
