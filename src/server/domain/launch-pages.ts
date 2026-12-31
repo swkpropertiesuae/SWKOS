@@ -3,7 +3,10 @@
  * the listed projects get the pictures, plans and papers of their page, the old catalogue projects leave SWK OS once,
  * and every project staff add gets a page by itself through the public list below.
  */
+import fs from 'node:fs'
+import path from 'node:path'
 import { q, tx, qi, tableExists } from '../db'
+import { config } from '../config'
 import { ENTITIES } from '../../shared/entities'
 import { fromCents, nowIso, safeJson, toCents } from '../util'
 import { ourContactOnly } from '../../shared/client-contact'
@@ -11,6 +14,7 @@ import { normalizeMediaList, type ProjectMediaItem } from '../../shared/media'
 import { UAE_PROJECTS } from '../../shared/uae-catalog'
 import { LAUNCH_CHECKED, LAUNCH_PAGES, launchUrl, type LaunchPage } from '../../shared/uae-catalog/launch-pages'
 import { TRENDING, quarterOf } from '../../shared/uae-catalog/trending'
+import { findShowcaseProfile, type FlagshipShowcaseProfile } from './showcase-profiles'
 
 type Row = Record<string, any>
 const mark = (key: string, value: string, ts: string) =>
@@ -120,12 +124,161 @@ const webUrl = (v: unknown, type?: RegExp) => { const s = String(v ?? '').trim()
 export const publicPhotos = (r: Row) => normalizeMediaList(r.media).filter(m => m.kind === 'photo').sort((a, b) => Number(!!b.is_cover) - Number(!!a.is_cover) || a.order - b.order).slice(0, 12)
 export const openOffPlan = (id: number) => q.get<Row>(`SELECT * FROM properties WHERE id = ? AND ${OPEN}`, id)
 
+function publicOsOrigin(): string {
+  const configured = String(config.baseUrl || process.env.APP_PUBLIC_URL || '').trim().replace(/\/+$/, '')
+  if (configured && /^https:\/\//i.test(configured)) return configured
+  return 'https://os.swk.properties'
+}
+
+function staticLaunchAssetExists(relUrl: string | null | undefined): boolean {
+  if (!relUrl || !relUrl.startsWith('/media/launches/') || relUrl.includes('..') || relUrl.includes('\\')) return false
+  const clean = relUrl.replace(/^\/+/, '')
+  for (const base of [path.resolve('dist/web'), path.resolve('public')]) {
+    const abs = path.resolve(base, clean)
+    const root = path.resolve(base, 'media', 'launches')
+    if (abs.startsWith(root + path.sep) && fs.existsSync(abs) && fs.statSync(abs).isFile()) return true
+  }
+  return false
+}
+
+function resolveProfileForRow(r: Row): FlagshipShowcaseProfile | null {
+  const noteSlug = /ShowcaseSlug:\s*([a-z0-9-]+)\./i.exec(String(r.notes ?? ''))?.[1]
+  if (noteSlug) {
+    const byMarker = findShowcaseProfile(noteSlug)
+    if (byMarker) return byMarker
+  }
+  const titleSlug = String(r.title ?? '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return titleSlug ? findShowcaseProfile(titleSlug) : null
+}
+
+function toSiteUnitCat(cat: string): string {
+  if (cat === 'studio' || cat === '1' || cat === '2' || cat === 'ph') return cat
+  if (cat === '3+' || cat === 'villa') return '3'
+  return 'studio'
+}
+
 /** Only what a client may see: no notes, no people, no commission. The names of the fields are the ones the website uses. */
 function publicProject(r: Row, label: (table: string, id: unknown) => string) {
-  const dev = label('developers', r.developer_ref) || (/\D/.test(String(r.developer_id ?? '')) ? String(r.developer_id) : ''), area = label('communities', r.community_ref) || String(r.sub_community || r.emirate || 'Dubai')
+  const profile = resolveProfileForRow(r)
+  const osOrigin = publicOsOrigin()
+  const dev = profile?.developerName || label('developers', r.developer_ref) || (/\D/.test(String(r.developer_id ?? '')) ? String(r.developer_id) : '')
+  const area = profile?.community || label('communities', r.community_ref) || String(r.sub_community || r.emirate || 'Dubai')
   const office = /office|commercial|retail/i.test(r.property_type || ''), villa = /villa|townhouse|mansion/i.test(r.property_type || '')
-  const price = Math.round(Number(fromCents(r.price))) || 0, split = /^(\d{1,3})\/(\d{1,3})$/.exec(String(r.payment_plan ?? '')), [before, after] = split ? [Number(split[1]), Number(split[2])] : [0, 0]
-  const pics = publicPhotos(r).map((_, i) => `/live/${r.id}/${i}`), hand = String(r.handover_quarter || '')
+  const price = Math.round(Number(fromCents(r.price))) || profile?.fromPriceAed || 0
+  const split = /^(\d{1,3})\/(\d{1,3})$/.exec(String(profile?.paymentPlan || r.payment_plan || ''))
+  const [before, after] = split ? [Number(split[1]), Number(split[2])] : [0, 0]
+  const pics = publicPhotos(r).map((_, i) => `/live/${r.id}/${i}`)
+  const hand = String(profile?.handover || r.handover_quarter || '')
+  const thumb = pics[0] ?? ''
+
+  if (profile) {
+    const abs = (u: string | null | undefined) => (u ? (u.startsWith('http') ? u : `${osOrigin}${u}`) : null)
+    const film = profile.videoUrl && staticLaunchAssetExists(profile.videoUrl) ? abs(profile.videoUrl) : webUrl(r.video_url, /\.(mp4|webm)$/i)
+    const reel = profile.reelUrl && staticLaunchAssetExists(profile.reelUrl) ? abs(profile.reelUrl) : null
+    const heroAbs = abs(profile.photos[0]?.url) || thumb
+    const files: Array<{ url: string; name: string; text: string; size: string; thumb: string }> = [
+      { url: `${osOrigin}/api/public/promo/${profile.slug}/brochure.pdf`, name: 'Brochure', text: 'SWK Executive Brochure (PDF)', size: '', thumb },
+      { url: `${osOrigin}/api/public/promo/${profile.slug}/payment-plan.pdf`, name: 'Payment plan', text: 'Official Payment Schedule (PDF)', size: '', thumb },
+      { url: `${osOrigin}/api/public/promo/${profile.slug}/presentation.pptx`, name: 'Presentation', text: 'Editable Pitch Deck (PowerPoint)', size: '', thumb },
+    ]
+    if (film) {
+      files.push({ url: film, name: 'Project film', text: 'Narrated Launch Film (MP4)', size: '', thumb })
+    }
+
+    // Group representative homes for the interactive 3D/Plan switcher
+    const seenCats = new Set<string>()
+    const homes = profile.units
+      .filter(u => {
+        if (seenCats.has(u.category)) return false
+        seenCats.add(u.category)
+        return true
+      })
+      .map((u, idx) => {
+        const fpAbs = abs(u.floorPlans[0]?.url) || abs(profile.floorPlans[idx]?.url) || heroAbs
+        const d3Abs = abs(profile.photos[idx % Math.max(1, profile.photos.length)]?.url) || heroAbs
+        const sizeLabel =
+          u.areaMinSqft && u.areaMaxSqft && u.areaMaxSqft !== u.areaMinSqft
+            ? `${u.areaMinSqft.toLocaleString('en-US')} – ${u.areaMaxSqft.toLocaleString('en-US')} sq ft`
+            : undefined
+        return {
+          k: u.category,
+          name: u.title,
+          sqft: u.areaMinSqft || null,
+          ...(sizeLabel ? { size: sizeLabel } : {}),
+          price: u.priceAed || null,
+          sales: u.salesCount12m || null,
+          plan: fpAbs,
+          d3: d3Abs,
+          sheet: u.floorPlans[0]?.url ? fpAbs : null,
+          ...(u.schedule?.length ? { schedule: u.schedule.map(s => ({ t: s.date, p: s.pct, a: s.amountAed })) } : {}),
+        }
+      })
+
+    const units = profile.units
+      .filter(u => typeof u.priceAed === 'number' && u.priceAed > 0)
+      .map(u => {
+        const lo = u.areaMinSqft || 450
+        const hi = u.areaMaxSqft || lo
+        return {
+          name: u.title,
+          cat: toSiteUnitCat(u.category),
+          lvl: u.levels || u.subtitle || '',
+          area: [lo, hi] as [number, number],
+          views: u.view ? [u.view] : [profile.community],
+          feat: u.features.slice(0, 4),
+          price: u.priceAed!,
+          img: abs(u.floorPlans[0]?.url) || heroAbs,
+        }
+      })
+
+    const plans = profile.floorPlans.map(fp => ({
+      name: fp.title,
+      sqft: null,
+      img: abs(fp.url) || heroAbs,
+    }))
+
+    const plan = profile.milestones.map(m => ({ l: m.label, p: m.pct, k: m.phase }))
+    const amen: [string, string[]][] = profile.amenityGroups.map(g => [g.label, g.items])
+    const drive = profile.destinations.map(d => ({ n: d.name, m: d.mins, k: 0 }))
+
+    return {
+      slug: `os-${r.id}`,
+      name: profile.shortName || String(r.project_name || r.title),
+      title: profile.title,
+      dev,
+      area,
+      kind: office ? 'Office' : villa ? 'Villa' : 'Apartment',
+      things: office ? 'Offices' : villa ? 'Villas and townhouses' : 'Apartments',
+      say: profile.tagline,
+      tagline: profile.tagline,
+      intro: profile.description.slice(0, 600),
+      total: profile.totalUnits ?? (Number(r.total_units) || null),
+      price,
+      priceText: price ? `From AED ${price.toLocaleString('en-US')}` : 'Price on request',
+      priceKind: price ? 'Starting price' : '',
+      start: price || null,
+      hand: hand ? { iso: String(profile.handoverDate || r.available_date || r.completion_year || '9999').slice(0, 10), text: hand, src: 'advertised' } : null,
+      handfact: hand || 'To be confirmed',
+      plan,
+      planLine: profile.paymentPlan,
+      amen,
+      pics: pics.map(u => [u, u]),
+      homes,
+      units,
+      plans,
+      drive,
+      geo: profile.mapCoords || (r.latitude && r.longitude ? [Number(r.latitude), Number(r.longitude)] : null),
+      film,
+      reel,
+      files,
+      custom: true,
+    }
+  }
+
   const files = ([['Brochure', 'PDF from the developer', r.brochure_url], ['Payment plan', 'PDF from the developer', r.payment_plan_pdf_url], ['Presentation', 'PowerPoint', r.ppt_url]] as const).filter(f => webUrl(f[2]))
   const amenities = String(r.amenities ?? '').split(/\r?\n|,/).map(x => x.trim()).filter(Boolean).slice(0, 24)
   return {
@@ -137,7 +290,7 @@ function publicProject(r: Row, label: (table: string, id: unknown) => string) {
     plan: split && before + after === 100 ? [{ l: 'Before handover', p: before, k: 'mid' }, { l: 'On handover', p: after, k: 'hand' }].filter(s => s.p) : [], planLine: split ? `${before} / ${after}` : '',
     amen: amenities.length ? [['Amenities', amenities]] : [], pics: pics.map(u => [u, u]),
     geo: r.latitude && r.longitude ? [Number(r.latitude), Number(r.longitude)] : null, film: webUrl(r.video_url, /\.(mp4|webm)$/i),
-    files: files.map(([name, text, url]) => ({ url, name, text, size: '', thumb: pics[0] ?? '' })),
+    files: files.map(([name, text, url]) => ({ url, name, text, size: '', thumb })),
   }
 }
 

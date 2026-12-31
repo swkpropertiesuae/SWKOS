@@ -894,6 +894,7 @@ async function servePublicCollateral(
         .header('content-type', meta.mime)
         .header('content-disposition', `inline; filename="${slug}-${meta.filename}"`)
         .header('cache-control', 'public, max-age=3600')
+        .header('cross-origin-resource-policy', 'cross-origin')
         .send(buf)
     }
   }
@@ -921,6 +922,7 @@ async function servePublicCollateral(
     .header('content-type', meta.mime)
     .header('content-disposition', `inline; filename="${slug}-${meta.filename}"`)
     .header('cache-control', safeBy ? 'private, max-age=300' : 'public, max-age=600')
+    .header('cross-origin-resource-policy', 'cross-origin')
     .send(buf)
 }
 
@@ -937,7 +939,11 @@ export default async function (app: FastifyInstance) {
     const photo = row && /^\d{1,2}$/.test(n) ? publicPhotos(row)[Number(n)] : undefined
     const file = photo && (await websitePhoto(photo.url))
     if (!file) throw new HttpError(404, 'Photo not found')
-    return reply.header('content-type', 'image/webp').header('cache-control', 'public, max-age=3600').send(file)
+    return reply
+      .header('content-type', 'image/webp')
+      .header('cache-control', 'public, max-age=3600')
+      .header('cross-origin-resource-policy', 'cross-origin')
+      .send(file)
   })
 
   /** Public photo proxy for showcase renders stored under OS `/api/files/*`. */
@@ -947,7 +953,11 @@ export default async function (app: FastifyInstance) {
     const photo = hit && /^\d{1,2}$/.test(n) ? publicPhotos(hit.prop)[Number(n)] : undefined
     const file = photo && (await websitePhoto(photo.url))
     if (!file) throw new HttpError(404, 'Photo not found')
-    return reply.header('content-type', 'image/webp').header('cache-control', 'public, max-age=3600').send(file)
+    return reply
+      .header('content-type', 'image/webp')
+      .header('cache-control', 'public, max-age=3600')
+      .header('cross-origin-resource-policy', 'cross-origin')
+      .send(file)
   })
 
   /** Zero-leak public SWK collateral downloads (never proxies raw /api/files/* PDFs). */

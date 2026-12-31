@@ -7,12 +7,20 @@
  * modifying `UAE_OFFPLAN_PROJECTS` or `LAUNCH_PAGES` counts, and keeping `project_page_url = NULL`
  * so `/api/public/offplan` and `tests/launch-pages.ts` stay 100% invariant.
  */
-import { q, tx } from '../db'
+import { q, tx, qi } from '../db'
 import { nowIso, toCents } from '../util'
-import { satelliteViewUrl, type ProjectMediaItem } from '../../shared/media'
+import { normalizeMediaList, satelliteViewUrl, type ProjectMediaItem } from '../../shared/media'
 import { ALL_SHOWCASE_PROFILES, type FlagshipShowcaseProfile } from './showcase-profiles'
 
 export const SHOWCASE_SEED_VERSION = 'v1_2026_12_30'
+
+function slugifyTitle(raw: string): string {
+  return String(raw || '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
 
 function buildProfileMedia(p: FlagshipShowcaseProfile, ts: string): ProjectMediaItem[] {
   const items: ProjectMediaItem[] = []
@@ -132,6 +140,17 @@ export function seedShowcaseLaunches(): { added: number; skipped: number } {
       ]),
   )
 
+  const existingRows = q.all<Record<string, any>>(
+    `SELECT * FROM properties WHERE deleted_at IS NULL AND is_off_plan = 1`,
+  )
+  const existingBySlug = new Map<string, Record<string, any>>()
+  for (const row of existingRows) {
+    const tSlug = slugifyTitle(String(row.title || ''))
+    if (tSlug && !existingBySlug.has(tSlug)) existingBySlug.set(tSlug, row)
+    const m = /ShowcaseSlug:\s*([a-z0-9-]+)\./i.exec(String(row.notes || ''))
+    if (m?.[1]) existingBySlug.set(m[1].toLowerCase(), row)
+  }
+
   tx(() => {
     for (const p of ALL_SHOWCASE_PROFILES) {
       if (!p.seedInOs) {
@@ -139,14 +158,20 @@ export function seedShowcaseLaunches(): { added: number; skipped: number } {
         continue
       }
       const marker = `ShowcaseSlug: ${p.slug}.`
-      const existing = q.get<{ id: number }>(
-        `SELECT id FROM properties WHERE deleted_at IS NULL AND (lower(title) = ? OR notes LIKE ?) LIMIT 1`,
-        p.title.toLowerCase(),
-        `%${marker}%`,
-      )
-      if (existing) {
-        skipped++
-        continue
+      const candidateKeys = [p.slug, slugifyTitle(p.title), ...(p.aliases || [])].map(k => k.toLowerCase())
+      let existing: Record<string, any> | undefined
+      for (const k of candidateKeys) {
+        if (existingBySlug.has(k)) {
+          existing = existingBySlug.get(k)
+          break
+        }
+      }
+      if (!existing) {
+        existing = q.get<Record<string, any>>(
+          `SELECT * FROM properties WHERE deleted_at IS NULL AND (lower(title) = ? OR notes LIKE ?) LIMIT 1`,
+          p.title.toLowerCase(),
+          `%${marker}%`,
+        )
       }
 
       const devRef = devMap.get(p.developerCode.toUpperCase()) ?? null
@@ -156,8 +181,64 @@ export function seedShowcaseLaunches(): { added: number; skipped: number } {
         null
 
       const amenitiesFlat = p.amenityGroups.flatMap(g => g.items).join('\n')
-      const mediaJson = JSON.stringify(buildProfileMedia(p, ts))
+      const profileMedia = buildProfileMedia(p, ts)
       const completionYear = Number(p.handoverDate.slice(0, 4)) || 2028
+      const tourUrl = p.tourUrl || (p.mapCoords ? satelliteViewUrl(p.mapCoords[0], p.mapCoords[1]) : null)
+
+      if (existing) {
+        // Non-destructively enrich existing live OS records (e.g. "KYOMI by ANAX" or "Izel by Zoya") once
+        if (String(existing.notes || '').includes(marker)) {
+          skipped++
+          continue
+        }
+        const set: Record<string, any> = {}
+        const currentMedia = normalizeMediaList(existing.media)
+        const hasStaffPhotos = currentMedia.some(m => m.kind === 'photo')
+        if (!hasStaffPhotos || (p.videoUrl && !currentMedia.some(m => m.kind === 'video'))) {
+          const existingUrls = new Set(currentMedia.map(m => m.url))
+          const merged = [
+            ...currentMedia,
+            ...profileMedia.filter(m => !existingUrls.has(m.url)).map(m => ({ ...m, is_cover: !hasStaffPhotos && Boolean(m.is_cover) })),
+          ].map((m, order) => ({ ...m, order }))
+          set.media = JSON.stringify(merged)
+        }
+        const fillEmpty = (col: string, val: unknown) => {
+          const cur = existing![col]
+          if (val != null && val !== '' && (cur == null || String(cur).trim() === '')) set[col] = val
+        }
+        fillEmpty('developer_ref', devRef)
+        fillEmpty('community_ref', commRef)
+        fillEmpty('handover_quarter', p.handover)
+        fillEmpty('completion_year', completionYear)
+        fillEmpty('available_date', p.handoverDate)
+        fillEmpty('payment_plan', p.paymentPlan)
+        fillEmpty('payment_plan_summary', p.paymentPlanSummary)
+        fillEmpty('unit_mix', p.unitMix)
+        fillEmpty('roi_percent', p.roiPercent)
+        fillEmpty('amenities', amenitiesFlat)
+        fillEmpty('features', p.highlights.join('\n'))
+        fillEmpty('latitude', p.mapCoords ? String(p.mapCoords[0]) : null)
+        fillEmpty('longitude', p.mapCoords ? String(p.mapCoords[1]) : null)
+        fillEmpty('virtual_tour_url', tourUrl)
+        fillEmpty('video_url', p.videoUrl)
+        fillEmpty('brochure_url', p.brochureUrl)
+        fillEmpty('payment_plan_pdf_url', p.paymentPlanPdfUrl)
+        fillEmpty('ppt_url', p.pptUrl)
+        fillEmpty('floor_plan_url', p.floorPlans[0]?.url || null)
+        if (!existing.price || Number(existing.price) <= 0) set.price = toCents(p.fromPriceAed)
+        set.notes = `${String(existing.notes || '').trim()}\nSWK Off-Plan Showcase Flagship (${SHOWCASE_SEED_VERSION}). ${marker}`.trim()
+        const cols = Object.keys(set)
+        q.run(
+          `UPDATE properties SET ${cols.map(c => `${qi(c)} = ?`).join(', ')}, updated_at = ?, version = COALESCE(version, 1) + 1 WHERE id = ?`,
+          ...cols.map(c => set[c]),
+          ts,
+          existing.id,
+        )
+        skipped++
+        continue
+      }
+
+      const mediaJson = JSON.stringify(profileMedia)
       const propNo = `SWK-SC-${p.slug.slice(0, 14).toUpperCase().replace(/[^A-Z0-9]/g, '')}`
 
       q.run(

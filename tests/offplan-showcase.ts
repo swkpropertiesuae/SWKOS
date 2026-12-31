@@ -253,6 +253,20 @@ try {
   const inactRow = q.get<any>(`SELECT promoter_id FROM leads WHERE id = ?`, inactLeadId)
   assert.equal(inactRow.promoter_id, null, 'Deactivated staff ref must not receive attribution')
 
+  // 14. projects.swk.properties live feed (/api/public/offplan) exposes all seeded flagships with films, reels, SWK downloads, homes, units & CORP headers
+  const feedRes = await app.inject({ method: 'GET', url: '/api/public/offplan' })
+  assert.equal(feedRes.statusCode, 200)
+  const feed = feedRes.json()
+  assert.ok(Array.isArray(feed.items) && feed.items.length >= 40, `Expected >=40 live items for projects.swk.properties, got ${feed.items?.length}`)
+  const kyomiFeed = feed.items.find((i: any) => i.title === 'KYOMI Residences by ANAX')
+  assert.ok(kyomiFeed, 'KYOMI must appear in /api/public/offplan feed for projects.swk.properties')
+  assert.ok(kyomiFeed.film && kyomiFeed.film.endsWith('/media/launches/kyomi-by-anax/film.mp4'), 'KYOMI feed must include narrated film URL')
+  assert.ok(kyomiFeed.reel && kyomiFeed.reel.endsWith('/media/launches/kyomi-by-anax/reel.mp4'), 'KYOMI feed must include vertical reel URL')
+  assert.ok(kyomiFeed.files.length >= 4, 'KYOMI feed must include Brochure, Payment Plan, PPTX, and Film downloads')
+  assert.ok(kyomiFeed.homes.length >= 3 && kyomiFeed.units.length >= 6, 'KYOMI feed must include interactive Homes and Developer Price List units')
+  assert.ok(kyomiFeed.pics.length >= 1, 'KYOMI feed must include /live/<id>/<n> photos')
+  assert.equal(kPdf.headers['cross-origin-resource-policy'], 'cross-origin', 'Public brochure endpoint must allow cross-origin use by projects.swk.properties')
+
   console.log('offplan-showcase API integration tests: ALL PASSED')
 } finally {
   await app.close()
