@@ -33,10 +33,11 @@ A change in SWK OS to one of the 243 (a price, a plan) does not change its page 
 - `home3d/`: typical homes as a plan and in 3D, drawn by us at the sizes that are sold (`jobs.py`, `plan.py`, then `run.sh`; needs `bpy`, about a minute each).
 - `plate/base.py` and `map.cjs`: the night maps with drive times. `plate/homes.py`, `sheet.py`, `sheet.cjs`: the plan-to-3D sheets.
 
-They are our own drawings, not the developer's plans, and every one says so. Keep that line. 138 projects also have the developer's own floor plans
+They are our own drawings, not the developer's plans, and every one says so. Keep that line. 139 projects also have the developer's own floor plans
 (`plans` in `data.json`); for the others no public ones were found.
 
-Every project shows the developer's own pictures. Two show a sister project, and say so (`family` in `data.json`): The Pulse C and Miorah Maison.
+Every project shows the developer's own pictures. The Pulse C shows the Arts District it belongs to, and the rooms of Miorah Maison are
+those of a sister building. Both say so (`family` in `data.json`).
 Use a picture only when its source names the project, and compare it with the developer's other buildings: agencies mix them up.
 `map-north.json` is the second map, for Sharjah and Ajman (`north` in `data.json`).
 
