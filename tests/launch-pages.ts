@@ -26,7 +26,7 @@ const { hashPassword } = await import('../src/server/auth')
 const { buildApp } = await import('../src/server/app')
 
 // the list
-assert.deepEqual(new Set(LAUNCH_PAGES.map(p => p.slug)), new Set(['orla-infinity', ...ALL_SHOWCASE_PROFILES.map(p => p.slug), ...TRENDING.map(p => p.slug)]), 'one page for each project')
+assert.deepEqual(new Set(LAUNCH_PAGES.map(p => p.slug)), new Set(['orla-infinity', 'garden-living-by-dugasta', ...ALL_SHOWCASE_PROFILES.map(p => p.slug), ...TRENDING.map(p => p.slug)]), 'one page for each project')
 for (const p of LAUNCH_PAGES) {
   assert.ok(p.pics >= 1, p.slug)
   assert.equal(p.plan.reduce((n, s) => n + s[0], 0), p.plan.length ? 100 : 0, `${p.slug}: the plan adds up`)
@@ -71,6 +71,8 @@ q.run(`INSERT INTO audit_log(at, user_id, entity, record_id, action) VALUES (?, 
 
 seedTrendingProjects(); seedShowcaseLaunches()
 const orla = old('ORLA Infinity Dorchester Collection by Omniyat', 'orla-infinity-dorchester-collection')
+// added by staff in SWK OS, with their own price, plan and cover
+const garden = old('Garden Living by Dugasta', 'typed-by-staff')
 const rowOf = (title: string) => q.get<any>(`SELECT * FROM properties WHERE lower(title) = ? AND deleted_at IS NULL`, title.toLowerCase())
 const fresh = TRENDING.find(p => !p.cat)!, staffPhoto = { id: 'mine', kind: 'photo', url: 'https://example.com/mine.jpg', order: 0, is_cover: true }
 const other = TRENDING.filter(p => !p.cat)[1]!
@@ -81,7 +83,11 @@ const loriza = rowOf('Loriza by Zoya'), stock = { id: 'sc-loriza-by-zoya-img-1',
 q.run(`UPDATE properties SET media = ?, community_id = 'Dubailand', sub_community = 'Marked by staff', handover_quarter = 'Q4 2027', brochure_url = '/media/launches/loriza/brochure.pdf' WHERE id = ?`, JSON.stringify([stock, { ...staffPhoto, is_cover: false }]), loriza.id)
 q.run(`INSERT INTO audit_log(at, user_id, entity, record_id, action, changes) VALUES (?, 1, 'properties', ?, 'update', '{"sub_community":["Dubailand","Marked by staff"]}')`, ts, loriza.id)
 
+q.run(`UPDATE properties SET price = 153000000, payment_plan = '20/80', media = ? WHERE id = ?`, JSON.stringify([staffPhoto]), garden)
+
 assert.equal(applyLaunchPages(), LAUNCH_PAGES.length)
+const g = q.get<any>(`SELECT price, payment_plan, project_page_url, media FROM properties WHERE id = ?`, garden)!, gm = JSON.parse(g.media)
+assert.deepEqual([g.price, g.payment_plan, g.project_page_url, gm.filter((m: any) => m.is_cover).map((m: any) => m.id), gm.filter((m: any) => /\/p\d\d\.jpg$/.test(m.url)).length], [153000000, '20/80', launchUrl('garden-living-by-dugasta'), ['mine'], 14], 'what staff typed stays, the page adds its pictures')
 assert.equal(applyLaunchPages(), 0, 'only once')
 // a page that got more pictures and a payment plan after the record was linked
 const safa = LAUNCH_PAGES.find(p => p.slug === 'damac-city-2')!, idOf = () => Number(q.val(`SELECT value FROM settings WHERE key = 'launch-page:damac-city-2'`)), idWas = idOf()
@@ -94,7 +100,7 @@ assert.deepEqual([again.title, again.project_name], ['Safa Gate (DAMAC City 2) b
 const pics = JSON.parse(again.media).filter((m: any) => m.url.includes('/damac-city-2/p'))
 assert.deepEqual([pics.filter((m: any) => m.kind === 'photo').length, idOf(), again.payment_plan_pdf_url], [safa.pics, idWas, launchUrl('damac-city-2', 'payment-plan.pdf')])
 assert.deepEqual(JSON.parse(again.media).filter((m: any) => m.is_cover || m.id === 'mine').map((m: any) => m.id), ['launch-damac-city-2-p02.jpg', 'mine'], 'the chosen cover and the picture of staff stay')
-assert.deepEqual(retireOldOffPlan(), { removed: 1, kept: 3 })
+assert.deepEqual(retireOldOffPlan(), { removed: 1, kept: 4 })
 assert.equal(retireOldOffPlan(), null, 'only once')
 const deleted = (id: number) => q.val(`SELECT deleted_at FROM properties WHERE id = ?`, id)
 assert.equal(deleted(gone), q.val(`SELECT value FROM settings WHERE key = ?`, RETIRE_KEY), 'the date in settings brings them back')
@@ -170,7 +176,10 @@ const list = await app.inject({ method: 'GET', url: '/api/public/offplan' })
 assert.equal(list.statusCode, 200); assert.equal(list.json().items.length, 1)
 const photo = await app.inject({ method: 'GET', url: `/api/public/offplan/${edited}/photo/0` })
 assert.equal(photo.statusCode, 200); assert.equal(photo.rawPayload.subarray(8, 12).toString(), 'WEBP')
-for (const url of [`/api/public/offplan/${edited}/photo/9`, `/api/public/offplan/${asked}/photo/0`, `/api/public/offplan/x/photo/0`]) assert.equal((await app.inject({ method: 'GET', url })).statusCode, 404, url)
+// the picture that WhatsApp shows with the link: a JPEG of 1200 x 630
+const share = await app.inject({ method: 'GET', url: `/api/public/offplan/${edited}/share.jpg` }), sof = share.rawPayload.findIndex((b, k) => b === 0xff && share.rawPayload[k + 1] === 0xc0)
+assert.deepEqual([share.statusCode, share.headers['content-type'], share.rawPayload.readUInt16BE(sof + 7), share.rawPayload.readUInt16BE(sof + 5)], [200, 'image/jpeg', 1200, 630])
+for (const url of [`/api/public/offplan/${edited}/photo/9`, `/api/public/offplan/${asked}/photo/0`, `/api/public/offplan/x/photo/0`, `/api/public/offplan/${asked}/share.jpg`]) assert.equal((await app.inject({ method: 'GET', url })).statusCode, 404, url)
 // phones send photos without their type: the photo shows, any other file does not
 const stored = (name: string, data: string | Buffer) => { fs.writeFileSync(path.join(dirs.uploads, name), data); return `/api/files/${q.insert(`INSERT INTO attachments (file_name, stored_name, mime, link_entity, link_id, created_at, updated_at) VALUES (?, ?, 'application/octet-stream', 'properties', ?, ?, ?)`, name, name, edited, ts, ts)}/download` }
 q.run(`UPDATE properties SET media = ? WHERE id = ?`, JSON.stringify([stored('phone.webp', fs.readFileSync('public/media/communities/jvc.webp')), stored('notes.pdf', '%PDF-1.4 private')].map((url, i) => ({ id: `p${i}`, kind: 'photo', url, order: i }))), edited)

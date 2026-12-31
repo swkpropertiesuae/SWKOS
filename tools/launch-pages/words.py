@@ -22,14 +22,14 @@ def span(n):
     y,m=divmod(n,12); p=[f'{y} year'+('s' if y>1 else '')] if y else []; p+= [f'{m} month'+('s' if m>1 else '')] if m else []; return ' and '.join(p)
 def hand(a):
     h=a['hand']
-    if done(a): return f"The building was completed in {h['text']}."
+    if done(a): return f"The building was completed in {h['text']}." if h['text'] else 'The building is completed and ready to move in.'   # no text: the developer gives no year
     if h and h['src']=='register': return f"Handover is planned for {h['text']}."
     if h: return ' '.join([f"Handover is advertised for {h['text']}."]+([a['also']] if a.get('also') else []))
     if a.get('due'): return f"Handover was advertised for {a['due']}. Ask us for the exact date."
     return 'The handover date on the register has passed. Ask us for the new date.' if a['late'] else 'Ask us for the handover date.'
 def handfact(a):
     h=a['hand']; n=months(a)
-    if done(a): return f"Ready, completed in {h['text']}"
+    if done(a): return f"Ready, completed in {h['text']}" if h['text'] else 'Ready to move in'
     if h: return h['text']+(f", in {span(n)}" if n and h['src']=='register' else ' (advertised)' if h['src']!='register' else '')
     if a.get('due'): return f"Advertised for {a['due']}, date to be confirmed"
     return 'New date to be confirmed' if a['late'] else 'To be confirmed'
@@ -48,6 +48,7 @@ def planline(a): return ' / '.join(pct(s['p']).rstrip('%') for s in a['plan'])
 def single(a):
     m=[s for s in a['plan'] if s['l'] in('During construction','Before handover')]; return m[0] if len(m)==1 else None
 def altnote(a):
+    if a.get('planNote'): return a['planNote']
     if not a['planAlt']: return ''
     L=[x.split(' (')[0] for x in a['planAlt']]; return f"Other pages advertise {join(dict.fromkeys(L))}. We check the current plan with the developer before you book."
 def priceNote(a):

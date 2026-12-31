@@ -236,8 +236,8 @@ export function ProjectView({ p, related }: { p: Project; related: Card[] }) {
   const faqs = [
     { q: `Where is ${p.name}?`, a: `${p.title} is in ${p.area}, ${p.city ?? "Dubai"}.${p.drive.length ? ` By road in clear traffic${p.geoOwn ? "" : ", from the middle of the area"}: ${p.drive.slice(0, 3).map((d) => `${d.m} minutes to ${d.n}`).join(", ")}.` : ""}` },
     { q: "What is the payment plan?", a: p.plan.length ? `${p.plan.map((s) => `${s.p}% ${s.l.charAt(0).toLowerCase() + s.l.slice(1)}`).join(", ")}. This is the advertised plan. ${p.alt} ${outside(p) || "The Dubai Land Department fee is 4% of the price."}` : "We found no published plan. Ask us and we get the current one from the developer." },
-    { q: "When is handover?", a: p.hand?.src === "ready" ? `The building was completed in ${p.hand.text}.` : p.hand ? `${p.hand.src === "register" ? "The date on the Dubai register is" : "The advertised date is"} ${p.hand.text}.${p.built !== null ? ` ${p.built >= 1 ? `${Math.round(p.built)}% was built` : "Building had not started, or was under 1%,"} on ${p.builtAsOf}.` : ""} Dates can move.` : "The date is not confirmed. Ask us for the latest from the developer." },
-    { q: "Can I buy from abroad?", a: `Yes. You can see the project by video call, choose the home, sign and pay from abroad. Payments go to the project’s escrow account, never to an agent. We check the account with you before you pay.` },
+    { q: "When is handover?", a: p.hand?.src === "ready" ? (p.hand.text ? `The building was completed in ${p.hand.text}.` : "The building is completed and ready to move in.") : p.hand ? `${p.hand.src === "register" ? "The date on the Dubai register is" : "The advertised date is"} ${p.hand.text}.${p.built !== null ? ` ${p.built >= 1 ? `${Math.round(p.built)}% was built` : "Building had not started, or was under 1%,"} on ${p.builtAsOf}.` : ""} Dates can move.` : "The date is not confirmed. Ask us for the latest from the developer." },
+    { q: "Can I buy from abroad?", a: `Yes. You can see the project by video call, choose the home, sign and pay from abroad. ${p.hand?.src === "ready" ? "Payments go to the seller named in the contract, never to an agent. We check the contract" : "Payments go to the project’s escrow account, never to an agent. We check the account"} with you before you pay.` },
   ];
   return (
     <div className="bg-transparent">
@@ -286,7 +286,7 @@ export function ProjectView({ p, related }: { p: Project; related: Card[] }) {
               {p.built !== null && p.built >= 1 ? <div className="h-2 overflow-hidden rounded-full bg-[#dee7ef]"><motion.div initial={{ width: 0 }} whileInView={{ width: `${p.built}%` }} viewport={{ once: true }} transition={{ duration: 0.9, ease: EASE }} className="h-full rounded-full bg-[#2a92ce]" /></div> : null}
               <div className="rounded-xl border border-black/[0.08] bg-white p-4 text-xs text-[#4a5768]">
                 <div className="flex items-center gap-2 font-medium text-[#0e1925]"><ShieldCheck className="h-4 w-4 text-[#1c75ab]" /><span>RERA ORN {SITE.reraOrn}</span></div>
-                <p className="mt-1.5 leading-relaxed">{p.built !== null ? `Construction progress is from the Dubai register on ${p.builtAsOf}. ` : ""}We check the escrow account and the registration with you before you pay.</p>
+                <p className="mt-1.5 leading-relaxed">{p.built !== null ? `Construction progress is from the Dubai register on ${p.builtAsOf}. ` : ""}We check the {p.hand?.src === "ready" ? "seller and the contract" : "escrow account and the registration"} with you before you pay.</p>
               </div>
             </div>
           </div>

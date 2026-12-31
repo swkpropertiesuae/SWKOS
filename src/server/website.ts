@@ -623,6 +623,17 @@ export async function websitePhoto(source: string): Promise<Buffer | null> {
   return canvas.encode('webp', 82)
 }
 
+/** The picture that WhatsApp and social media show with a link: a JPEG of 1200 x 630, because many of them show no WebP. */
+export async function sharePhoto(source: string): Promise<Buffer | null> {
+  const img = await loadSourceImage(source)
+  if (!img?.width || !img.height) return null
+  const canvas = createCanvas(1200, 630), ctx = canvas.getContext('2d'), k = Math.max(1200 / img.width, 630 / img.height)
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, 1200, 630)
+  ctx.drawImage(img, (1200 - img.width * k) / 2, (630 - img.height * k) / 2, img.width * k, img.height * k)
+  return canvas.encode('jpeg', 82)
+}
+
 let queue: Promise<unknown> = Promise.resolve()
 /** One atomic commit on the website branch. 'listings' sends listings, their photos and hot offers; 'all' also promotions, site text and team. */
 export function deployWebsite(by: { name?: string | null; email?: string | null } | null, scope: 'listings' | 'all' = 'all'): Promise<Record<string, any>> {

@@ -21,9 +21,9 @@ import { ingestLead } from './integrations'
 import { notify } from '../notify'
 import { normalizeMediaList } from '../../shared/media'
 import { offPlanShare, openOffPlan, publicOffPlan, publicPhotos } from '../domain/launch-pages'
-import { websitePhoto } from '../website'
+import { sharePhoto, websitePhoto } from '../website'
 import { UAE_PROJECTS_BY_SLUG } from '../../shared/uae-catalog/projects'
-import { LAUNCH_PAGES, launchUrl, type LaunchPage } from '../../shared/uae-catalog/launch-pages'
+import { LAUNCH_PAGES, launchUrl, projectPageUrl, type LaunchPage } from '../../shared/uae-catalog/launch-pages'
 import { TRENDING, plannedHandover, quarterOf, type TrendingProject } from '../../shared/uae-catalog/trending'
 import { clientContact, ourContactOnly } from '../../shared/client-contact'
 import { SWK_COMPANY_ADDRESS, SWK_TRADE_LICENSE, SWK_RERA_ORN } from '../../shared/corporate-footer'
@@ -905,6 +905,19 @@ export default async function (app: FastifyInstance) {
       .send(file)
   })
 
+  app.get('/api/public/offplan/:id/share.jpg', { config: { rateLimit: { max: 600, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const { id } = req.params as { id: string }
+    const row = /^\d{1,9}$/.test(id) ? openOffPlan(Number(id)) : undefined
+    const photo = row && publicPhotos(row)[0]
+    const file = photo && (await sharePhoto(photo.url))
+    if (!file) throw new HttpError(404, 'Photo not found')
+    return reply
+      .header('content-type', 'image/jpeg')
+      .header('cache-control', 'public, max-age=3600')
+      .header('cross-origin-resource-policy', 'cross-origin')
+      .send(file)
+  })
+
   /** Public photo proxy for showcase renders stored under OS `/api/files/*`. */
   app.get('/api/public/promo/:slug/photo/:n', { config: { rateLimit: { max: 600, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { slug, n } = req.params as { slug: string; n: string }
@@ -964,6 +977,14 @@ export default async function (app: FastifyInstance) {
       by: byName,
       whatsappMessage: payload.showcase.whatsappMessage,
     }
+  })
+
+  /** Older links to a project's page here open its page on projects.swk.properties, the only one clients get. */
+  app.get('/p/:slug', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const hit = resolvePromoProjectBySlug(String((req.params as any).slug || ''))
+    const row = hit && (openOffPlan(Number(hit.prop.id)) ?? (hit.launchPage && { id: 0, project_page_url: launchUrl(hit.launchPage.slug) }))
+    if (!row) return reply.callNotFound()
+    return reply.redirect(projectPageUrl(row as { id: number }, sanitizeAdvisorName(((req.query ?? {}) as { by?: string }).by)))
   })
 
   app.get('/api/public/promo/:slug', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {

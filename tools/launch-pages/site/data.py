@@ -25,12 +25,12 @@ def facts(a,homes):
     if a.get('adv'): f['from']=[[p['unit'],p['price']] for p in a['prices']]
     elif a['start']: f['start']=a['start']
     elif a['prices']: f['recent']=[[p['unit'],p['price']] for p in a['prices']]
-    if done(a): f['line']=f"Ready {a['things'].lower()} in {a['area']}, {city(a)}, completed in {a['hand']['text']}"
+    if done(a): x=f"{a['things'].lower()} in {a['area']}, {city(a)}, completed "; f['line']='Ready '+x+'in '+a['hand']['text'] if a['hand']['text'] else x[0].upper()+x[1:]+'and ready to move in'
     elif a['hand']: f['hand']=a['hand']['q']
     return {**f,**MSG.get(a['slug'],{})}
 def one(a):
     s=a['slug']; d=R+f'out/{s}/'; m=M[s]; sl,lg=logo(a['dev']); note=picNote(a); v,pt,ps=first(a); own=single(a)
-    files=[dict(url=f'/{s}/{f}',name=k,text=t.format(a.get('pages',8)),size=mb(os.path.getsize(d+f)),thumb=f"/{s}/{th.replace('.jpg','.webp')}") for f,k,t,th in FL if os.path.exists(d+f)]
+    files=[dict(url=f'/{s}/{f}',name=k,text=t.format(json.load(open(d+'n.json'))['pages'] if os.path.exists(d+'n.json') else 8),size=mb(os.path.getsize(d+f)),thumb=f"/{s}/{th.replace('.jpg','.webp')}") for f,k,t,th in FL if os.path.exists(d+f)]
     homes=[dict(k=h['k'],name=h['name'],sqft=h['sqft'],word=sizeword(a) if h['price'] else 'Size from',price=h['price'],sales=h['sales'],plan=f"/_h/{h['img']}.svg",d3=f"/_h/{h['img']}.webp",sheet=f"/{s}/home-{h['k']}.webp") for h in H[s]]
     return dict(slug=s,city=city(a),adv=bool(a.get('adv')),checked=ck(a),due=a.get('due'),facts=facts(a,homes),name=a['name'],title=a['title'],dev=a['dev'] or '',devSlug=sl,logo=lg,area=a['area'],kind=a['kind'],things=a['things'],say=say(a) if a['sales'] else '',intro=intro(a),tagline=tag(a),sales=a['sales'],total=a['homes'],unitsWord='Units' if a['homesWord']=='units' else 'Homes',built=a['built'],builtAsOf=a['builtAsOf'],
         hand=a['hand'],handfact=handfact(a),price=v,priceText=pt,priceKind=ps,priceNote=priceNote(a) if a['prices'] else '',start=a['start'],few=a['few'],prices=a['prices'],units=[dict(name=u['name'],cat=u['cat'],lvl=u['lvl'],area=u['area'],views=u['views'],feat=u['feat'],price=u['price'],img=f"/{s}/{m['plans'][u['plans'][0]]}") for u in a.get('units') or []],homes=homes,
