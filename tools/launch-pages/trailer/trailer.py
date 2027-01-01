@@ -43,12 +43,12 @@ ease=lambda t:0. if t<=0 else 1. if t>=1 else 1-(1-t)**3
 io=lambda t:0. if t<=0 else 1. if t>=1 else t*t*(3-2*t)
 class Art:
     """a drawing with soft edges: colour already multiplied by its alpha, ready to be laid on a frame"""
-    def __init__(s,al,col=WHITE,glow=0,shade=0,grad=None):
+    def __init__(s,al,col=WHITE,glow=0,shade=0,grad=None,spread=0):
         h,w=al.shape; a=al.astype(np.float32)/255; c=np.empty((h,w,3),np.float32); c[:]=col
         if grad is not None: g=np.linspace(0,1,h)[:,None,None]; c[:]=np.array(col,np.float32)*(1-g)+np.array(grad,np.float32)*g
         c*=a[...,None]
         if glow: b=cv2.GaussianBlur(a,(0,0),glow); e=(1-a)*b*.5; c+=np.array(ICE,np.float32)*e[...,None]; a=a+e*.35
-        if shade: b=np.clip(cv2.GaussianBlur(a,(0,0),shade)*1.25,0,1)*.62; a=a+(1-a)*b      # a soft dark halo keeps words readable on bright pictures
+        if shade: b=np.clip(cv2.GaussianBlur(cv2.dilate(a,np.ones((spread,spread),np.uint8)) if spread else a,(0,0),shade)*1.25,0,1)*(.66 if spread else .62); a=a+(1-a)*b      # a soft dark halo keeps words readable on bright pictures
         s.p=np.dstack([np.clip(c,0,255),np.clip(a*255,0,255)]).astype(np.uint8); s.h,s.w=h,w
 def lines(L,k,z,col=WHITE,tr=0.,lh=1.12,align='c',pad=40,**kw):
     f=font(k,z); t=tr*z; W=int(max(width(x,f,t) for x in L))+2*pad; st=round(z*lh); H=st*len(L)+2*pad; im=Image.new('L',(W,H),0); d=ImageDraw.Draw(im)
@@ -58,7 +58,7 @@ def lines(L,k,z,col=WHITE,tr=0.,lh=1.12,align='c',pad=40,**kw):
             for ch in x: d.text((X,y),ch,font=f,fill=255); X+=f.getlength(ch)+t
         else: d.text((X,y),x,font=f,fill=255)
     return Art(np.asarray(im),col,**kw)
-def weave(L,z,F0,cx,cy,tr=.03,lh=1.02,pad=40):
+def weave(L,z,F0,cx,cy,tr=.03,lh=1.02,pad=90):
     """letters that the building would hide stand in front of it, the others behind: returns both drawings and how much the letters behind are covered"""
     f=font('serif',z); t=tr*z; W=int(max(width(x,f,t) for x in L))+2*pad; st=round(z*lh); H=st*len(L)+2*pad; al=np.zeros((H,W),np.uint8); lab=np.zeros((H,W),np.int32); n=0
     for i,x in enumerate(L):
@@ -206,7 +206,7 @@ def make(a,copy,tall,out,wav,voice,permit=None,only=None,poster=None):
         return S,best
     C0=[(stand(p),p) for p in ([hero]+[p for p in outs if p is not hero and p['sk'] is not None][:4])]; k0=max(range(len(C0)),key=lambda i:(C0[i][0][1] or (0,))[0]*(2.4 if i==0 else 1.-.10*i)); (H0,behind),hero2=C0[k0]
     if behind:
-        hero=hero2; F0=np.maximum.reduce([cv2.warpPerspective(255-(H0.mask*255).astype(np.uint8),H0.cam(q),(w,h)) for q in(0,.45,1.)]); F0=cv2.dilate(F0,np.ones((21,21),np.uint8)); bk,fr,_,_=weave(list(behind[2]),behind[1],F0,w/2,behind[3]*h); nameA=Art(bk,WHITE,grad=SKY,glow=10); nameB=Art(fr,WHITE,grad=SKY,shade=34) if fr.any() else None
+        hero=hero2; F0=np.maximum.reduce([cv2.warpPerspective(255-(H0.mask*255).astype(np.uint8),H0.cam(q),(w,h)) for q in(0,.45,1.)]); F0=cv2.dilate(F0,np.ones((21,21),np.uint8)); bk,fr,_,_=weave(list(behind[2]),behind[1],F0,w/2,behind[3]*h); nameA=Art(bk,WHITE,grad=SKY,glow=10); nameB=Art(fr,WHITE,grad=SKY,shade=26,spread=21) if fr.any() else None
     else: H0=C0[0][0][0]
     if behind is None:
         for z in range(200 if not tall else 160,40,-6):
