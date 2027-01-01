@@ -162,7 +162,7 @@ def facts(a):
 def near(a):
     n=lambda x:x.replace(' and Dubai Mall','').replace('Dubai International Airport','Dubai airport').replace('Al Maktoum International Airport','Al Maktoum airport').replace('Sharjah International Airport','Sharjah airport')
     return [(d['m'],n(d['n'])) for d in a['drive'][:3]]
-TITLE={'368-park-ln':5,'reef-997-by-reef':1,'verdana-residence-6':8,'verdana-residence-5':1,'empire-gardens':2,'the-wilds-residences':7,'creek-haven':6,'interstellar-tower':1,'samana-resorts':2,'faradis-tower-by-tiger':1,'greenfield-dubai-south':1,'elvora-by-zoya':1,'sera-gardens-by-vision':1,'grove-ridge':3}   # title picture chosen by eye, where the best fitting one showed a pool or a playground and not the building
+TITLE={'sobha-central':1,'sobha-central-phase-i':9,'sobha-central-phase-ii':3,'368-park-ln':5,'reef-997-by-reef':1,'verdana-residence-6':8,'verdana-residence-5':1,'empire-gardens':2,'the-wilds-residences':7,'creek-haven':6,'interstellar-tower':1,'samana-resorts':2,'faradis-tower-by-tiger':1,'greenfield-dubai-south':1,'elvora-by-zoya':1,'sera-gardens-by-vision':1,'grove-ridge':3}   # title picture chosen by eye, where the best fitting one showed a pool or a playground and not the building
 def make(a,copy,tall,out,wav,voice,permit=None,only=None,poster=None):
     s=a['slug']; seed=zlib.crc32(s.encode()); rng=np.random.default_rng(seed); W,H=(1080,1920) if tall else (1920,1080); w,h=(1080,1240) if tall else (1920,804); X0,Y0=0,(300 if tall else 138); mode=copy['grade']; U=1.0 if not tall else .8
     P=[]                                          # every picture with its sky, once
