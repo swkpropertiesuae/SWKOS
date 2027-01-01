@@ -70,6 +70,8 @@ Dubai asks for a permit for every advert, and it must be SWK's own for that proj
 then `permits.py read` checks them and removes the films and posters that need the new number, and `run.sh` draws those again with it.
 `permits.py test` checks the rules. A film or poster without a permit number is not ready to be used as an advert.
 
+On 01/01/2027 the user chose to publish the films and posters on projects.swk.properties without permit numbers. SWK's own numbers still have to be added with `permits.py read`; the films and posters then have to be published again.
+
 ## Change a price, a plan or a date
 
 1. Make a work folder and set `LAUNCH_DIR` to it. Put this folder's files in `$LAUNCH_DIR/gen`, and `page.css`, `page.js`,

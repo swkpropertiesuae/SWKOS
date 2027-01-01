@@ -1,7 +1,7 @@
 """Makes the web pictures of the homes, maps and sheets, and the download thumbnails. Skips what is already there. media.py [homes|maps|sheets|thumbs]"""
 import os,sys,glob,json,subprocess
 from concurrent.futures import ProcessPoolExecutor
-from PIL import Image,ImageOps
+from PIL import Image,ImageOps,ImageFilter
 R=os.environ['LAUNCH_DIR']+'/'; O=R+'out/'
 def newer(a,b): return not os.path.exists(b) or os.path.getmtime(a)>os.path.getmtime(b)
 def web(j):
@@ -12,9 +12,10 @@ def pdf(f,out,r):
 def thumbs(s):
     d=O+s+'/'; T=f'{R}plate/tmp-{s}'; S=(800,470)
     def put(i,n,y=.5,pad=False): (ImageOps.pad(i,S,Image.LANCZOS,color='#dcebf6',centering=(.5,0)) if pad else ImageOps.fit(i,S,Image.LANCZOS,centering=(.5,y))).save(d+n,quality=80,method=5)
+    def tall(i): i=i.crop((0,i.height*300//1920,i.width,i.height*1540//1920)); b=ImageOps.fit(i,S).filter(ImageFilter.GaussianBlur(28)).point(lambda v:v*.6); i=ImageOps.contain(i,S,Image.LANCZOS); b.paste(i,((S[0]-i.width)//2,0)); return b   # the whole picture, so no name is cut
     # the title frame of the film, and the top of the poster
-    for f,n,y,at in (('film.mp4','t-film.webp',.5,'44.6'),('reel.mp4','t-reel.webp',.42,'44.6'),('walk.mp4','t-walk.webp',.5,'2.6')):
-        if os.path.exists(d+f) and newer(d+f,d+n): subprocess.run(['ffmpeg','-v','error','-y','-ss',at,'-i',d+f,'-frames:v','1',T+'v.jpg'],check=True); put(Image.open(T+'v.jpg').convert('RGB'),n,y); os.remove(T+'v.jpg')
+    for f,n,y,at in (('film.mp4','t-film.webp',.5,'44.6'),('reel.mp4','t-reel.webp',.5,'44.6'),('walk.mp4','t-walk.webp',.5,'2.6')):
+        if os.path.exists(d+f) and newer(d+f,d+n): subprocess.run(['ffmpeg','-v','error','-y','-ss',at,'-i',d+f,'-frames:v','1',T+'v.jpg'],check=True); v=Image.open(T+'v.jpg').convert('RGB'); put(tall(v) if f=='reel.mp4' else v,n,y); os.remove(T+'v.jpg')
     if os.path.exists(d+'poster.jpg') and newer(d+'poster.jpg',d+'t-poster.webp'): put(Image.open(d+'poster.jpg').convert('RGB'),'t-poster.webp',0)
     if os.path.exists(d+'t-brochure.webp') and not newer(d+'brochure.pdf',d+'t-brochure.webp'): return
     if os.path.exists(d+'brochure.pdf'): put(pdf(d+'brochure.pdf',T+'b.jpg',80),'t-brochure.webp',.4)
