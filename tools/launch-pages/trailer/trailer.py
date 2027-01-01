@@ -58,7 +58,7 @@ def lines(L,k,z,col=WHITE,tr=0.,lh=1.12,align='c',pad=40,**kw):
             for ch in x: d.text((X,y),ch,font=f,fill=255); X+=f.getlength(ch)+t
         else: d.text((X,y),x,font=f,fill=255)
     return Art(np.asarray(im),col,**kw)
-def weave(L,z,F0,cx,cy,tr=.03,lh=1.02,pad=90):
+def weave(L,z,F0,cx,cy,tr=.03,lh=1.02,pad=40):
     """letters that the building would hide stand in front of it, the others behind: returns both drawings and how much the letters behind are covered"""
     f=font('serif',z); t=tr*z; W=int(max(width(x,f,t) for x in L))+2*pad; st=round(z*lh); H=st*len(L)+2*pad; al=np.zeros((H,W),np.uint8); lab=np.zeros((H,W),np.int32); n=0
     for i,x in enumerate(L):
@@ -206,7 +206,7 @@ def make(a,copy,tall,out,wav,voice,permit=None,only=None,poster=None):
         return S,best
     C0=[(stand(p),p) for p in ([hero]+[p for p in outs if p is not hero and p['sk'] is not None][:4])]; k0=max(range(len(C0)),key=lambda i:(C0[i][0][1] or (0,))[0]*(2.4 if i==0 else 1.-.10*i)); (H0,behind),hero2=C0[k0]
     if behind:
-        hero=hero2; F0=np.maximum.reduce([cv2.warpPerspective(255-(H0.mask*255).astype(np.uint8),H0.cam(q),(w,h)) for q in(0,.45,1.)]); F0=cv2.dilate(F0,np.ones((21,21),np.uint8)); bk,fr,_,_=weave(list(behind[2]),behind[1],F0,w/2,behind[3]*h); nameA=Art(bk,WHITE,grad=SKY,glow=10); nameB=Art(fr,WHITE,grad=SKY,shade=26,spread=21) if fr.any() else None
+        hero=hero2; F0=np.maximum.reduce([cv2.warpPerspective(255-(H0.mask*255).astype(np.uint8),H0.cam(q),(w,h)) for q in(0,.45,1.)]); F0=cv2.dilate(F0,np.ones((21,21),np.uint8)); bk,fr,_,_=weave(list(behind[2]),behind[1],F0,w/2,behind[3]*h,pad=90); nameA=Art(bk,WHITE,grad=SKY,glow=10); nameB=Art(fr,WHITE,grad=SKY,shade=26,spread=21) if fr.any() else None
     else: H0=C0[0][0][0]
     if behind is None:
         for z in range(200 if not tall else 160,40,-6):
