@@ -162,6 +162,7 @@ def facts(a):
 def near(a):
     n=lambda x:x.replace(' and Dubai Mall','').replace('Dubai International Airport','Dubai airport').replace('Al Maktoum International Airport','Al Maktoum airport').replace('Sharjah International Airport','Sharjah airport')
     return [(d['m'],n(d['n'])) for d in a['drive'][:3]]
+TITLE={'368-park-ln':5,'reef-997-by-reef':1,'verdana-residence-6':8,'verdana-residence-5':1,'empire-gardens':2,'the-wilds-residences':7,'creek-haven':6,'interstellar-tower':1,'samana-resorts':2,'faradis-tower-by-tiger':1,'greenfield-dubai-south':1,'elvora-by-zoya':1,'sera-gardens-by-vision':1,'grove-ridge':3}   # title picture chosen by eye, where the best fitting one showed a pool or a playground and not the building
 def make(a,copy,tall,out,wav,voice,permit=None,only=None,poster=None):
     s=a['slug']; seed=zlib.crc32(s.encode()); rng=np.random.default_rng(seed); W,H=(1080,1920) if tall else (1920,1080); w,h=(1080,1240) if tall else (1920,804); X0,Y0=0,(300 if tall else 138); mode=copy['grade']; U=1.0 if not tall else .8
     P=[]                                          # every picture with its sky, once
@@ -204,10 +205,10 @@ def make(a,copy,tall,out,wav,voice,permit=None,only=None,poster=None):
                     if front.mean()<=.75 and play>=2: got=True; sc=z0*(1+.05*min(play,5))*(1-.5*front.mean())-abs(cy-.34)*90; best=max(best or (0,),(sc,z0,tuple(Lt),float(cy),float(front.mean())))
                 if got: break
         return S,best
-    C0=[(stand(p),p) for p in ([hero]+[p for p in outs if p is not hero and p['sk'] is not None][:4])]; k0=max(range(len(C0)),key=lambda i:(C0[i][0][1] or (0,))[0]*(2.4 if i==0 else 1.-.10*i)); (H0,behind),hero2=C0[k0]
+    C0=[(stand(p),p) for p in ([p for p in outs if p['i']==TITLE.get(s)] or [hero]+[p for p in outs if p is not hero and p['sk'] is not None][:4])]; k0=max(range(len(C0)),key=lambda i:(C0[i][0][1] or (0,))[0]*(2.4 if i==0 else 1.-.10*i)); (H0,behind),hero2=C0[k0]
     if behind:
         hero=hero2; F0=np.maximum.reduce([cv2.warpPerspective(255-(H0.mask*255).astype(np.uint8),H0.cam(q),(w,h)) for q in(0,.45,1.)]); F0=cv2.dilate(F0,np.ones((21,21),np.uint8)); bk,fr,_,_=weave(list(behind[2]),behind[1],F0,w/2,behind[3]*h,pad=90); nameA=Art(bk,WHITE,grad=SKY,glow=10); nameB=Art(fr,WHITE,grad=SKY,shade=26,spread=21) if fr.any() else None
-    else: H0=C0[0][0][0]
+    else: H0,hero=C0[0][0][0],C0[0][1]
     if behind is None:
         for z in range(200 if not tall else 160,40,-6):
             L=split(z,w*.88,2 if not tall else 3)
