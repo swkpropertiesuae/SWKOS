@@ -9,7 +9,7 @@ import { SiteNocs } from '@/components/noc-parts';
 import { Badge, Button, Card, Chip, EmptyState, ErrorBanner, Field, Row, success, Txt, warn } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { startFieldTracking, stopFieldTracking } from '@/lib/field-tracking';
+import { sharedVisitId, startFieldTracking, stopFieldTracking } from '@/lib/field-tracking';
 import { distanceMeters } from '@/lib/geofence';
 import { timeAgo } from '@/lib/format';
 import { space, useTheme } from '@/lib/theme';
@@ -52,6 +52,8 @@ export default function FieldDuty() {
   const [destination, setDestination] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [shareProblem, setShareProblem] = useState('');
+  const shared = sharedVisitId(visits, user?.id);
 
   // Keep live location on for the whole visit (background too, behind a foreground-service notice),
   // and turn it off once no visit is active. Wait for the first load so we don't stop a tracker the
@@ -59,12 +61,11 @@ export default function FieldDuty() {
   const trackedVisit = useRef<string | null>(null);
   useEffect(() => {
     if (!data && !error) return; // still loading: server state unknown
-    const id = mine?.id ?? null;
-    if (id === trackedVisit.current) return;
-    trackedVisit.current = id;
-    if (id) void startFieldTracking(id);
-    else void stopFieldTracking();
-  }, [data, error, mine?.id]);
+    if (shared === trackedVisit.current) return;
+    trackedVisit.current = shared;
+    if (shared) void startFieldTracking(shared).then((r) => setShareProblem(r.reason ?? ''), (e) => setShareProblem(`Live location did not start: ${(e as Error).message}`));
+    else void stopFieldTracking().then(() => setShareProblem(''));
+  }, [data, error, shared]);
 
   const run = async (label: string, fn: () => Promise<unknown>) => {
     setBusy(label);
@@ -138,6 +139,7 @@ export default function FieldDuty() {
         ListHeaderComponent={
           <View style={{ gap: space.lg, marginBottom: space.md }}>
             {error ? <ErrorBanner message={error.message} onRetry={reload} /> : null}
+            {shareProblem ? <ErrorBanner message={shareProblem} /> : null}
             <SiteNocs place={mine ? mine.destination_label : destination} />
             <LiveTileMap
               center={mapCenter}

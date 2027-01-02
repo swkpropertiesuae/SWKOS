@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Device from 'expo-device';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CheckInPhoto, type Shot } from '@/components/check-in-photo';
@@ -87,9 +87,11 @@ export default function CheckIn() {
         body: { action: 'start', purpose: 'Field sign-in', destinationLabel: label, lat, lng, accuracyM: typeof at.gps_accuracy_m === 'number' ? at.gps_accuracy_m : undefined },
       });
       const visitId = r.id ?? r.visit?.id;
-      if (visitId) await startFieldTracking(visitId);
+      const started = visitId ? await startFieldTracking(visitId) : null;
+      if (started?.reason) Alert.alert('Live location', started.reason);
     } catch {
-      /* the agent is still checked in; they can also start a visit from Field Duty */
+      // The agent is still checked in, and the app tries again each time it is opened.
+      Alert.alert('Live location did not start', 'Close SWK OS and open it again. You are checked in.');
     }
   };
 

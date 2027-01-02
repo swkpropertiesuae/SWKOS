@@ -2,7 +2,9 @@ import { momentOf } from './dates'
 
 /** The first SWK OS app that sends the place in the background. Older ones send it only while their Site visits screen is open. */
 const BACKGROUND_BUILD = 60
-/** A phone sends about every 2 minutes on the move, and nothing while the person stands still: a short silence is normal. */
+/** The first one that also sends while the person stands still. */
+const STEADY_BUILD = 65
+/** A phone sends about every 2 minutes; before build 65 nothing while the person stands still: a short silence is normal. */
 const QUIET_AFTER_MIN = 15
 
 /** How long a phone on the live map has sent nothing, and the likely reason. Null while it still sends. */
@@ -15,6 +17,6 @@ export function quietPhone(lastSent: string, build: number | null | undefined, n
       ? 'No app build seen. A browser or an iPhone sends the place only while the Site visit page is open.'
       : build < BACKGROUND_BUILD
         ? `The app on this phone is old (build ${build}). It sends the place only while its Site visits screen is open. Build ${BACKGROUND_BUILD} and later also send it in the background.`
-        : 'The phone stopped sharing, or the person has not moved. If it stays like this, check on the phone: internet on, and location for SWK OS set to "Allow all the time".',
+        : `${build < STEADY_BUILD ? 'The phone stopped sharing, or the person has not moved.' : 'The phone stopped sharing.'} If it stays like this, check on the phone: internet on, location for SWK OS set to "Allow all the time", and battery for SWK OS set to "Unrestricted".`,
   }
 }

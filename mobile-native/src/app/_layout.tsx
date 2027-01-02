@@ -15,7 +15,7 @@ import { api } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CALL_ANSWER, CALL_DECLINE, CHAT_READ, CHAT_REPLY, isActiveThread } from '@/lib/chat-notify'; // also registers the chat reply task
 import '@/lib/geofence'; // registers the background geofence task before the OS can fire it
-import '@/lib/field-tracking'; // registers the background field-duty location task before the OS can fire it
+import { resumeFieldTracking, stopFieldTracking } from '@/lib/field-tracking'; // also registers the background field-duty location task before the OS can fire it
 import '@/lib/calls/globals'; // LiveKit WebRTC globals + system call UI listeners, before anything rings
 import { takePendingAnswer, unregisterVoipToken, useVoipTokenSync } from '@/lib/calls/native-ring';
 import { openIncomingCall, useIncomingCalls } from '@/lib/incoming-calls';
@@ -67,6 +67,7 @@ function Gate() {
     if (status !== 'signedIn') {
       void unregisterDevicePushToken();
       void unregisterVoipToken();
+      void stopFieldTracking();
       stopLive();
       stopChanges();
       return;
@@ -75,6 +76,7 @@ function Gate() {
     void startLive();
     startChanges();
     void syncLiveNotificationsAndBadge(user?.id);
+    void resumeFieldTracking(user?.id);
 
     // Battery saver: poll badge/notifications every 60s ONLY while foregrounded; push handles background wakeups.
     const timer = setInterval(() => {
@@ -88,6 +90,7 @@ function Gate() {
         void startLive();
         startChanges();
         void syncLiveNotificationsAndBadge(user?.id);
+        void resumeFieldTracking(user?.id);
       } else if (nextState === 'background') {
         stopLive();
         stopChanges();

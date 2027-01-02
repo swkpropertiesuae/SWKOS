@@ -3854,6 +3854,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     if (b.action === 'waypoint') {
       // A phone keeps sending for the visit it knows. The place belongs to what runs now; after the day nothing is kept.
       if (running) recordFix(u, running, fix)
+      return { ok: true, running: Boolean(running) } // false: the app stops its tracker
     } else if (b.action === 'end') {
       if (isRunning(visit)) endVisit(visit, b.outcomeNotes)
     } else {
