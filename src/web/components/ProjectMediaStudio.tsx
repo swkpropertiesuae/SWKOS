@@ -30,7 +30,7 @@ import { CustomSelect } from './CustomSelect'
 import { AuthImg, MediaTour3DEmbed, MediaVideoPlayer } from './AuthMedia'
 import { LaunchMediaGenerator } from './LaunchMediaGenerator'
 
-type MediaEntity = 'properties' | 'units' | 'website_listings' | 'developers' | 'communities'
+export type MediaEntity = 'properties' | 'units' | 'website_listings' | 'developers' | 'communities' | 'secondary_listings'
 
 const KIND_META: Record<ProjectMediaKind, { label: string; short: string; accept: string; hint: string }> = {
   photo: {

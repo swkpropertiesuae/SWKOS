@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Columns3, Crown, Eye, EyeOff, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
+import { Columns3, Crown, Eye, EyeOff, ListPlus, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { ENTITIES } from '@shared/entities'
-import type { FieldDef } from '@shared/types'
+import { optionsEditable, optValue, type FieldDef } from '@shared/types'
 import { del, get, post, put } from '../lib/api'
 import { useMeta } from '../lib/meta'
 import { useToast } from '../lib/toast'
@@ -11,13 +11,13 @@ import { Modal, useDialogs } from '../ui/kit'
 
 /**
  * Owner-only screen customiser for one record type:
- *  1. built-in fields: rename, hide from the form, show / hide as a list column, rename form sections;
+ *  1. built-in fields: rename, hide from the form, show / hide as a list column, change the list of a drop-down, rename form sections;
  *  2. the Owner's own fields: add a field (any type) to an existing section or a new section, optionally as a column; delete it.
  * The server enforces that only the Owner can do any of this (settings.entity_layouts and custom_fields).
  */
-interface Override { labels: Record<string, string>; hideForm: string[]; hideList: string[]; showList: string[]; sections: Record<string, string> }
+interface Override { labels: Record<string, string>; hideForm: string[]; hideList: string[]; showList: string[]; sections: Record<string, string>; options: Record<string, string[]> }
 interface CustomFieldRow { id: number; entity: string; name: string; label: string; type: string; options: string | null; required: boolean; sort: number; section: string | null; show_in_list: boolean; help: string | null }
-const empty: Override = { labels: {}, hideForm: [], hideList: [], showList: [], sections: {} }
+const empty: Override = { labels: {}, hideForm: [], hideList: [], showList: [], sections: {}, options: {} }
 const TYPES: [string, string][] = [['text', 'Text'], ['textarea', 'Long text (new row)'], ['number', 'Number'], ['money', 'Amount (AED)'], ['percent', 'Percent'], ['date', 'Date'], ['datetime', 'Date & time'], ['select', 'Drop-down'], ['bool', 'Yes / No'], ['phone', 'Phone'], ['email', 'Email'], ['url', 'Link']]
 
 export default function CustomiseScreenDrawer({ entity, onClose }: { entity: string; onClose: () => void }) {
@@ -29,6 +29,7 @@ export default function CustomiseScreenDrawer({ entity, onClose }: { entity: str
   const [o, setO] = useState<Override>(empty)
   const [tab, setTab] = useState<'fields' | 'add'>('fields')
   const [busy, setBusy] = useState(false)
+  const [list, setList] = useState('')
   useEffect(() => { if (layouts.data) setO({ ...empty, ...(layouts.data.layouts[entity] ?? {}) }) }, [layouts.data, entity])
 
   const fields = useMemo(() => (base?.fields ?? []).filter(f => !f.secret && f.type !== 'json'), [base])
@@ -45,7 +46,7 @@ export default function CustomiseScreenDrawer({ entity, onClose }: { entity: str
   }))
   const saveLayout = async () => {
     setBusy(true)
-    try { await put(`/api/owner/entity-layouts/${entity}`, o); await afterChange(); toast.ok(`${base.plural} screen updated for everyone`) }
+    try { await put(`/api/owner/entity-layouts/${entity}`, { ...o, options: Object.fromEntries(Object.entries(o.options).map(([k, v]) => [k, v.map(x => x.trim()).filter(Boolean)])) }); await afterChange(); toast.ok(`${base.plural} screen updated for everyone`) }
     catch (e: any) { toast.error(e.message) } finally { setBusy(false) }
   }
   const resetLayout = async () => {
@@ -76,7 +77,7 @@ export default function CustomiseScreenDrawer({ entity, onClose }: { entity: str
             )}
             <section className="grid gap-2">
               <h3 className="cbx-h2">Built-in fields</h3>
-              <p className="cbx-faint m-0 text-[12.5px]">Rename a field, hide it from the form, or choose which fields show as list columns (up to 9 columns show). Required fields always stay on the form. Hiding never deletes data.</p>
+              <p className="cbx-faint m-0 text-[12.5px]">Rename a field, hide it from the form, change the choices of a drop-down, or choose which fields show as list columns (up to 9 columns show). Required fields always stay on the form. Hiding never deletes data.</p>
               <div className="table-wrap max-h-[52vh]"><table className="grid">
                 <thead><tr><th>Field</th><th>Shown as</th><th>On form</th><th>List column</th></tr></thead>
                 <tbody>
@@ -84,12 +85,14 @@ export default function CustomiseScreenDrawer({ entity, onClose }: { entity: str
                     const onForm = !o.hideForm.includes(f.name) && !f.hidden
                     return (
                       <tr key={f.name}>
-                        <td><b className="text-[13px]">{f.label}</b><small className="cbx-faint block font-mono">{f.name} · {f.type}{f.section ? ` · ${f.section}` : ''}</small></td>
+                        <td><b className="text-[13px]">{f.label}</b><small className="cbx-faint block font-mono">{f.name} · {f.type}{f.section ? ` · ${f.section}` : ''}</small>
+                          {optionsEditable(base, f) && <button type="button" className="btn ghost sm mt-1" aria-expanded={list === f.name} onClick={() => setList(x => (x === f.name ? '' : f.name))}><ListPlus size={13} /> {list === f.name ? 'Close the choices' : 'Change the choices'}</button>}
+                          {list === f.name && <label className="mt-1.5 grid gap-1"><span className="cbx-faint text-[12px]">One choice per line. Empty brings back the original list.</span><textarea className="input min-h-[170px]" rows={8} aria-label={`Choices of ${f.label}`} value={(o.options[f.name] ?? (f.options ?? []).map(optValue)).join('\n')} onChange={e => setO(x => ({ ...x, options: { ...x.options, [f.name]: e.target.value.split('\n') } }))} /></label>}</td>
                         <td><input className="input" placeholder={f.label} value={o.labels[f.name] ?? ''} onChange={e => setO(x => ({ ...x, labels: { ...x.labels, [f.name]: e.target.value } }))} aria-label={`New label for ${f.label}`} /></td>
                         <td>{f.required ? <span className="cbx-chip">Required</span> : f.hidden ? <span className="cbx-chip">System</span> : (
                           <button type="button" className={cls('btn sm', onForm ? '' : 'outline')} onClick={() => toggle('hideForm', f.name, onForm)} aria-pressed={onForm}>{onForm ? <><Eye size={13} /> Shown</> : <><EyeOff size={13} /> Hidden</>}</button>
                         )}</td>
-                        <td><input type="checkbox" checked={isColumn(f)} onChange={e => setColumn(f, e.target.checked)} aria-label={`Show ${f.label} as a column`} /></td>
+                        <td>{f.virtual ? null : <input type="checkbox" checked={isColumn(f)} onChange={e => setColumn(f, e.target.checked)} aria-label={`Show ${f.label} as a column`} />}</td>
                       </tr>
                     )
                   })}

@@ -12,6 +12,8 @@ export interface OffPlanFacts {
   homes: string[]
   /** advertised price for each kind of home */
   from?: [string, number][]
+  /** one home for resale: start is its asking price */
+  resale?: boolean
   /** one advertised starting price */
   start?: number | null
   /** middle of the registered sales, never shown as an offer */
@@ -39,7 +41,8 @@ const icon = (f: OffPlanFacts) =>
   f.kind === 'Office' ? '🏢' : /\b(islands?|marina|maritime|creek|palm|lagoons?|waterfront|mina|beach|canal|harbour|jaddaf|riverside)\b/i.test(f.place) ? '🌊' : f.kind === 'Villa' ? '🏡' : '🏙️'
 
 const priceLine = (f: OffPlanFacts) =>
-  f.from?.length ? f.from.map(([n, p]) => `${home(n)} from ${money(p)}`).join(' | ')
+  f.resale ? (f.start ? money(f.start) : 'Ask us for the price')
+    : f.from?.length ? f.from.map(([n, p]) => `${home(n)} from ${money(p)}`).join(' | ')
     : f.start ? `From ${money(f.start)}`
       : f.recent?.length ? `Recent registered sales: ${f.recent.map(([n, p]) => `${home(n)} about ${short(p)}`).join(' | ')} (a guide, not an offer)`
         : 'Ask us for today’s price list'
@@ -65,7 +68,7 @@ export function offPlanMessage(f: OffPlanFacts, url: string, contact: MessageCon
   return join([
     `${i} ${f.title.toUpperCase()} ${i}`, line(f), '',
     ...facts(f).filter(Boolean), ...extra, '',
-    ...(f.high?.length ? [f.shared ? '✨ In the community' : '✨ Project Highlights', f.high.join(' • ') + (f.more ? ' & more' : ''), ''] : []),
+    ...(f.high?.length ? [f.resale ? '✨ This home' : f.shared ? '✨ In the community' : '✨ Project Highlights', f.high.join(' • ') + (f.more ? ' & more' : ''), ''] : []),
     `👉 Explore ${f.see || `the full listing, floor plans, photos${f.plan.length ? ', film & payment plan' : ' & film'}`} here:`, `🔗 ${url}`, '',
     ...signOff(contact), '',
     f.end || (book && book <= 30 ? `Booking starts with ${book}%. Ask us today for the available units!` : 'Ask us today for the price list and the available units!'),
@@ -75,9 +78,10 @@ export function offPlanMessage(f: OffPlanFacts, url: string, contact: MessageCon
 /** Several projects in one message: the facts and the link of each, the contact once. */
 export function offPlanMessages(list: { facts: OffPlanFacts; url: string; extra?: string[] }[], contact: MessageContact): string {
   if (list.length === 1) return offPlanMessage(list[0]!.facts, list[0]!.url, contact, list[0]!.extra)
+  const homes = list.every(x => x.facts.resale)
   return join([
-    `🏙️ ${list.length} NEW PROJECTS FOR YOU 🏙️`, '',
+    `🏙️ ${list.length} ${homes ? 'HOMES' : 'NEW PROJECTS'} FOR YOU 🏙️`, '',
     ...list.flatMap(({ facts: f, url, extra = [] }) => [`${icon(f)} ${f.title.toUpperCase()}`, line(f), ...facts(f).filter(Boolean), ...extra, `🔗 ${url}`, '']),
-    ...signOff(contact), '', 'Ask us today for the price list and the available units!',
+    ...signOff(contact), '', homes ? 'Ask us today to book a viewing!' : 'Ask us today for the price list and the available units!',
   ])
 }

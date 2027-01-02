@@ -18,6 +18,8 @@ export const PH = mk('phone')
 export const U = mk('url')
 export const J = (name: string, label: string, o: O = {}): FieldDef => ({ name, label, type: 'json', hidden: true, ...o })
 export const S = (name: string, label: string, options: (string | Option)[], o: O = {}): FieldDef => ({ name, label, type: 'select', options, ...o })
+/** Files attached on the form. Nothing is stored in the record itself. */
+export const F = (name: string, label: string, upload: NonNullable<FieldDef['upload']>, o: O = {}): FieldDef => ({ name, label, type: 'file', virtual: true, upload, span: 3, ...o })
 export const R = (name: string, label: string, ref: string, o: O = {}): FieldDef => ({ name, label, type: 'ref', ref, ...o })
 
 export const YES_NO = ['No', 'Yes']

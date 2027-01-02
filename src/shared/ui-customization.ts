@@ -996,6 +996,7 @@ const MODULE_ROUTE_RULES: Array<[string, string]> = [
   ['/dubai-agency-hub', 'properties'],
   ['/listings', 'properties'],
   ['/offplan', 'properties'],
+  ['/secondary', 'properties'],
   ['/smart-search', 'properties'],
   ['/pipeline', 'sales'],
   ['/agents', 'hr'],

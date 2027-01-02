@@ -11,6 +11,7 @@ import { enterprise } from './enterprise'
 import { work } from './work'
 import { compliance } from './compliance'
 import { properties } from './properties'
+import { secondary } from './secondary'
 import { mandates } from './mandates'
 import { transactions } from './transactions'
 import { leases } from './leases'
@@ -30,6 +31,7 @@ export const ENTITY_LIST: EntityDef[] = [
   ...masters,
   ...crm,
   ...properties,
+  ...secondary,
   ...mandates,
   ...jobs,
   ...job_charges,
@@ -92,6 +94,7 @@ export const NAV: NavGroup[] = [
   { label: 'Properties', icon: 'Building2', items: [
     { label: 'Properties', to: '/e/properties', icon: 'Building2', module: 'properties' },
     { label: 'Units', to: '/e/units', icon: 'Home', module: 'properties' },
+    { label: 'Secondary properties', to: '/e/secondary_listings', icon: 'KeyRound', module: 'properties' },
     { label: 'Bayut & PF Listings', to: '/portal-listings', icon: 'Globe', module: 'properties' },
     { label: 'Communities', to: '/e/communities', icon: 'Map', module: 'masters' },
     { label: 'Developers', to: '/e/developers', icon: 'Building', module: 'masters' },

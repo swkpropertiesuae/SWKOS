@@ -63,7 +63,7 @@ const GROUPS: GroupDef[] = [
   { key: 'my_team', label: 'My Team', icon: Users, paths: ['/my-team', '/command-center', '/staff-report', '/e/tasks', '/e/universal_approvals', '/e/daily_reports', '/e/projects'] },
   { key: 'step_leads', label: '1. Leads', icon: PhoneCall, paths: ['/enquiries', '/crm', '/call-lists', '/cold-calling', '/cold-calling?tab=followups', '/dubai-agency-hub', '/whatsapp', '/email', '/e/lead_routing_rules'] },
   { key: 'step_crm', label: '2. Clients', icon: UserPlus, paths: ['/e/parties', '/e/opportunities', '/crm-vault', '/partner-agents'] },
-  { key: 'step_listings', label: '3. Listings', icon: Building2, paths: ['/share-projects', '/available-inventory', '/inventory-lists', '/permits', '/smart-search', '/offplan', '/e/mandates', '/portal-listings', '/listings', '/ecosystem'] },
+  { key: 'step_listings', label: '3. Listings', icon: Building2, paths: ['/share-projects', '/available-inventory', '/inventory-lists', '/permits', '/smart-search', '/offplan', '/secondary', '/e/secondary_listings', '/e/mandates', '/portal-listings', '/listings', '/ecosystem'] },
   { key: 'step_viewings', label: '4. Viewings & Offers', icon: CalendarCheck, paths: ['/e/viewings', '/nocs', '/field-duty', '/e/field_sessions', '/field-live', '/e/offers'] },
   { key: 'step_deals', label: '5. Deals', icon: KanbanSquare, paths: ['/pipeline', '/e/jobs'] },
   { key: 'step_contract', label: '6. Form F & Mortgage', icon: FileSignature, paths: ['/e/sales_contracts', '/mortgage-desk', '/e/mortgage_cases'] },

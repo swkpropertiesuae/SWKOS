@@ -83,6 +83,7 @@ const EcosystemDetail = lazy(() => import('./pages/EcosystemPage').then(m => ({ 
 const EcosystemOpen = lazy(() => import('./pages/EcosystemPage').then(m => ({ default: m.EcosystemOpen })))
 const ListingsStudio = lazy(() => import('./pages/swk/ListingsStudio'))
 const OffPlanPage = lazy(() => import('./pages/swk/OffPlanPage'))
+const SecondaryPage = lazy(() => import('./pages/swk/SecondaryPage'))
 const PdcVault = lazy(() => import('./pages/swk/PdcVault'))
 const PipelinePage = lazy(() => import('./pages/swk/PipelinePage'))
 const AgentsPage = lazy(() => import('./pages/swk/AgentsPage'))
@@ -458,6 +459,7 @@ export default function App() {
           <Route path="/ecosystem/:id" element={<StaffGuard><EcosystemDetail key={loc.pathname} /></StaffGuard>} />
           <Route path="/listings" element={<Guard module="properties"><ListingsStudio /></Guard>} />
           <Route path="/offplan" element={<Guard module="properties"><OffPlanPage /></Guard>} />
+          <Route path="/secondary" element={<Guard module="properties"><SecondaryPage /></Guard>} />
           <Route path="/pdc" element={<Guard module="leases"><PdcVault /></Guard>} />
           <Route path="/pipeline" element={<Guard module="sales"><PipelinePage /></Guard>} />
           <Route path="/agents" element={<Guard module="hr"><AgentsPage /></Guard>} />

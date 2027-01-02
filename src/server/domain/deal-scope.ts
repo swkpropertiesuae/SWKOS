@@ -26,6 +26,8 @@ const RULES: Record<string, Rule> = {
   sales_contracts: { users: ['prepared_by_id'], agents: ['listing_agent_id', 'buyer_agent_id'] },
   transactions: { agents: ['primary_agent_id', 'co_agent_id'] },
   dld_filings: { agents: ['agent_id'] },
+  // the owner's name and number, the last price and the title deed are in here; the others see /api/secondary
+  secondary_listings: { users: ['advisor_id'] },
   leases: { users: ['prepared_by_id'], agents: ['agent_id'] },
   agent_commissions: { agents: ['agent_id'] },
   expenses: { employees: ['employee_id'] },

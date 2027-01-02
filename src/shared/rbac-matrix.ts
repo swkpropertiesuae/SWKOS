@@ -65,7 +65,7 @@ export const RBAC_PERMISSIONS: readonly RbacPermissionDef[] = [
   { key: 'offplan.catalog', moduleId: 'offplan', label: 'Catalog kit & ecosystem studio', description: 'Project catalogs, brochures and the ecosystem studio.', prefixes: ['/api/catalog-kit', '/api/ecosystem'] },
 
   // DEPT 02 — Secondary
-  { key: 'secondary.properties', moduleId: 'secondary', label: 'Properties & seller inventory', description: 'Secondary listings, seller requirements and bulk imports.', entities: ['properties', 'listing_mandates', 'mandates', 'portal_listings', 'website_listings'], prefixes: ['/api/properties', '/api/listing-mandates', '/api/mandates'] },
+  { key: 'secondary.properties', moduleId: 'secondary', label: 'Properties & seller inventory', description: 'Secondary listings, seller requirements and bulk imports.', entities: ['properties', 'secondary_listings', 'listing_mandates', 'mandates', 'portal_listings', 'website_listings'], prefixes: ['/api/secondary', '/api/properties', '/api/listing-mandates', '/api/mandates'] },
   { key: 'secondary.transfers', moduleId: 'secondary', label: 'Transactions, NOC & DLD transfer', description: 'Enterprise transactions, handover and DLD imports.', entities: ['transactions', 'handovers', 'dld_filings', 'dld_import_batches', 'dld_market_transactions', 'snagging_items'], prefixes: ['/api/enterprise-transactions', '/api/handover', '/api/dld', '/api/swk-ops/dld-sync'] },
   { key: 'secondary.a2a', moduleId: 'secondary', label: '3rd-party A2A matching', description: 'Agent-to-agent matching and agency hub feeds.', entities: ['agent_authorisations', 'agents', 'agent_commissions'], prefixes: ['/api/swk-ops/a2a-match', '/api/agency-hub', '/api/agent-authorisations'] },
 

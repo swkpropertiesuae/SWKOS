@@ -108,11 +108,14 @@ export async function loadSourceImage(
   const attMatch = /^attachment:(\d+)$/.exec(source) || /^\/api\/files\/(\d+)\/download(?:$|\?)/.exec(source)
   if (attMatch?.[1]) {
     try {
-      const att = q.get<{ stored_name: string; link_entity: string | null; link_id: number | null; mime: string | null }>(
-        `SELECT stored_name, link_entity, link_id, mime FROM attachments WHERE id = ? AND deleted_at IS NULL`,
+      const att = q.get<{ stored_name: string; link_entity: string | null; link_id: number | null; mime: string | null; category: string | null }>(
+        `SELECT stored_name, link_entity, link_id, mime, category FROM attachments WHERE id = ? AND deleted_at IS NULL`,
         Number(attMatch[1]),
       )
-      if (!att?.stored_name || !att.link_entity || !PUBLIC_MEDIA_ENTITIES.has(String(att.link_entity))) return null
+      if (!att?.stored_name || !att.link_entity) return null
+      // a secondary home also holds the title deed and other papers: only the pictures of its gallery may go out
+      const gallery = att.link_entity === 'secondary_listings' && ['Project Photo', 'Floor Plan'].includes(String(att.category))
+      if (!gallery && !PUBLIC_MEDIA_ENTITIES.has(String(att.link_entity))) return null
       if (opts?.entity && String(att.link_entity) !== String(opts.entity)) return null
       if (opts?.entityId !== undefined && opts?.entityId !== null && Number(att.link_id) !== Number(opts.entityId)) return null
       // phones often send a photo without its type; loadImage below opens pictures only

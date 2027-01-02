@@ -3,7 +3,7 @@
 
 export type FieldType =
   | 'text' | 'textarea' | 'int' | 'number' | 'money' | 'percent'
-  | 'date' | 'datetime' | 'select' | 'bool' | 'email' | 'phone' | 'url' | 'ref' | 'json'
+  | 'date' | 'datetime' | 'select' | 'bool' | 'email' | 'phone' | 'url' | 'ref' | 'json' | 'file'
 
 export interface Option { value: string; label?: string; color?: string }
 
@@ -46,6 +46,8 @@ export interface FieldDef {
   key?: boolean
   /** longest accepted text (default 1000, 20000 for text areas) */
   maxLength?: number
+  /** type 'file': where the files go. media = the record's gallery (pictures, film, floor plan), category = a private paper on the record. */
+  upload?: { media: 'photo' | 'video' | 'floorplan' } | { category: string }
   /** large content (documents): left out of list responses, returned when a single record is opened */
   heavy?: boolean
 }
@@ -109,6 +111,22 @@ export const ACTIONS = ['view', 'create', 'edit', 'delete', 'approve', 'export']
 export type Action = typeof ACTIONS[number]
 
 export interface ModuleDef { key: string; label: string; actions: Action[] }
+
+/** Drop-downs that the system itself depends on: their values stay as they are, and nobody can change the list. */
+export const STRICT_SELECT_FIELDS: Record<string, ReadonlySet<string>> = {
+  automation_rules: new Set(['trigger', 'action', 'operator']),
+  ai_agents: new Set(['autonomy', 'schedule']),
+  accounts: new Set(['type']),
+  vat_codes: new Set(['category']),
+  job_charges: new Set(['kind']),
+  dld_filings: new Set(['status']),
+  aml_reports: new Set(['status']),
+  invoices: new Set(['status', 'doc_type']),
+  bills: new Set(['status']),
+  journal_entries: new Set(['status']),
+}
+/** The Owner may change the list of this drop-down (Customise on any form). */
+export const optionsEditable = (def: EntityDef, f: FieldDef) => f.type === 'select' && !f.readonly && !f.computed && f.name !== def.statusField && !STRICT_SELECT_FIELDS[def.key]?.has(f.name)
 
 export function optValue(o: string | Option): string { return typeof o === 'string' ? o : o.value }
 export function optLabel(o: string | Option): string { return typeof o === 'string' ? o : (o.label ?? o.value) }

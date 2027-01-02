@@ -27,6 +27,8 @@ export const LAUNCH_CHECKED = '30/12/2026'
 export const LAUNCH_PAGES = data as unknown as LaunchPage[]
 export const launchUrl = (slug: string, file = '') => `${LAUNCH_SITE}/${slug}/${file}`
 export const LAUNCH_BY_URL = new Map(LAUNCH_PAGES.map(p => [launchUrl(p.slug), p]))
+/** The page of a secondary home. */
+export const secondaryPageUrl = (id: number | string, staffName?: string | null) => `${LAUNCH_SITE}/secondary/?p=sec-${id}${staffName ? `&by=${encodeURIComponent(staffName)}` : ''}`
 /** The page of any off-plan project: its own, or the general one that reads SWK OS. */
 export const projectPageUrl = (r: { id: number | string; project_page_url?: unknown }, staffName?: string | null) => {
   const url = String(r.project_page_url || '') || `${LAUNCH_SITE}/new/?p=os-${r.id}`

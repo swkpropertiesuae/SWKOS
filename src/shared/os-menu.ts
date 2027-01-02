@@ -141,6 +141,7 @@ export const SWK_NAV: NavSection[] = [
       { label: 'Trakheesi permits', to: '/permits', icon: 'BadgeCheck', isNew: true, desc: 'Permits with their units and adverts, and adverts to remove' },
       { label: 'Portal leads & matching', to: '/dubai-agency-hub', icon: 'Zap', module: 'properties', desc: 'Portal feeds, lead response times, buyer matching and expiring listings' },
       { label: 'Off-plan projects', to: '/offplan', icon: 'Rocket', module: 'properties', desc: 'New launches and promotions not yet handed over' },
+      { label: 'Secondary', to: '/secondary', icon: 'KeyRound', module: 'properties', desc: 'Resale homes: owner, papers, prices, photos and the page for clients' },
       { label: 'Project presentations', to: '/ecosystem', icon: 'Clapperboard', module: 'properties', desc: 'Video, 3D, floor plans and PDF pack for every project' },
       { label: 'Brochures & adverts', to: '/listings', icon: 'Megaphone', module: 'properties', desc: 'Brochures, slides, social posts and portal listings' },
       { label: 'Bayut, PF & Dubizzle', to: '/portal-listings', icon: 'Globe2', module: 'properties', desc: 'Every Bayut, Property Finder and Dubizzle advert, by agent' },

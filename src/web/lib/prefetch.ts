@@ -30,6 +30,7 @@ const ROUTE_LOADERS: Array<[RegExp, () => Promise<unknown>]> = [
   [/^\/customise-ui/, () => import('../pages/swk/CustomiseUiPage')],
   [/^\/command-center/, () => import('../pages/swk/CommandCenterPage')],
   [/^\/offplan/, () => import('../pages/swk/OffPlanPage')],
+  [/^\/secondary/, () => import('../pages/swk/SecondaryPage')],
   [/^\/listings/, () => import('../pages/swk/ListingsStudio')],
   [/^\/portal-listings/, () => import('../pages/swk/PortalListingsPage')],
   [/^\/pipeline/, () => import('../pages/swk/PipelinePage')],

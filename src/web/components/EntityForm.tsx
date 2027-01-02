@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Save, X, ListPlus, CheckCircle2, AlertCircle, ShieldAlert } from 'lucide-react'
 import type { FieldDef } from '@shared/types'
+import { normalizeMediaList } from '@shared/media'
 import { useMeta, type MetaEntity } from '../lib/meta'
 import { get, post, put, upload } from '../lib/api'
 import { FieldInput, CellValue } from './Fields'
@@ -39,6 +40,28 @@ export function sectionsOf(fields: FieldDef[], allFields?: FieldDef[]): { name: 
     s.fields.push(f)
   }
   return out
+}
+
+/** An attachment field of a form. The files wait in the form until the record is saved (uploadSlots). */
+function FileSlot({ f, entity, record, files, onChange }: { f: FieldDef; entity: string; record: Row | null; files: File[]; onChange: (files: File[] | null) => void }) {
+  const media = f.upload && 'media' in f.upload ? f.upload.media : null
+  const there = media ? normalizeMediaList(record?.media).filter(m => m.kind === media).length : 0
+  return <FormAttachmentField ownCategoryOnly entity={media ? undefined : entity} recordId={media ? null : record?.id} category={f.upload && 'category' in f.upload ? f.upload.category : undefined}
+    files={files} onChange={x => onChange(x.length ? x : null)} maxFiles={20} accept={media === 'photo' ? 'image/*' : media === 'video' ? 'video/*' : 'image/*,.pdf'}
+    label={there ? `Add more (${there} attached already)` : 'Choose files'} hint={there ? 'Remove or reorder them on the Media tab of the record.' : 'They upload when you save.'} />
+}
+async function uploadSlots(def: MetaEntity, id: number, vals: Row, failed: (message: string) => void): Promise<number> {
+  let n = 0
+  for (const f of def.fields) {
+    const files = f.type === 'file' ? vals[f.name] as File[] | null : null
+    if (!f.upload || !files?.length) continue
+    try {
+      if ('media' in f.upload) await upload(files, { kind: f.upload.media }, `/api/media/${def.key}/${id}/upload`)
+      else await upload(files, { link_entity: def.key, link_id: id, category: f.upload.category })
+      n += files.length
+    } catch (e: any) { failed(`${def.label} saved, but “${f.label}” did not upload: ${e?.message || 'Unknown error'}`) }
+  }
+  return n
 }
 
 export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEdit = [], childKeys, title }: { def: MetaEntity; record: Row | null; presets?: Row; onSaved: (rec: Row) => void; onCancel: () => void; lockedOnEdit?: string[]; childKeys?: string[]; title?: string }) {
@@ -160,7 +183,7 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
       const body: Row = {}
       for (const f of def.fields) {
         if (f.secret || f.hidden) continue
-        if (f.readonly || f.computed) continue
+        if (f.readonly || f.computed || f.type === 'file') continue
         const v = vals[f.name]
         if (f.virtual && (v === null || v === undefined || v === '')) continue
         body[f.name] = v === '' ? null : v
@@ -180,11 +203,11 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
       const saved = edit
         ? await put<Row>(`/api/e/${def.key}/${record!.id}`, body, { 'x-swk-audit-reason': encodeURIComponent(auditReason.trim()) })
         : await post<Row>(`/api/e/${def.key}`, body)
-      let uploadedCount = 0
+      let uploadedCount = saved?.id ? await uploadSlots(def, saved.id, vals, toast.error) : 0
       if (showAttachments && pendingFiles.length > 0 && saved?.id) {
         try {
           const uploaded = await upload(pendingFiles, { link_entity: def.key, link_id: saved.id, category: 'General' })
-          uploadedCount = Array.isArray(uploaded) ? uploaded.length : pendingFiles.length
+          uploadedCount += Array.isArray(uploaded) ? uploaded.length : pendingFiles.length
           setPendingFiles([])
         } catch (upErr: any) {
           toast.error(`${def.label} saved, but attachment upload failed: ${upErr?.message || 'Unknown error'}`)
@@ -295,6 +318,7 @@ export function EntityForm({ def, record, presets, onSaved, onCancel, lockedOnEd
                     <label className="label" htmlFor={`f-${f.name}`}>{f.label}{f.required && !ro && <span className="req">*</span>}</label>
                     <div className="swk-control-wrap">
                       {ro || locked(f) ? <div className="min-h-[40px] flex items-center font-semibold text-ink text-[13.5px] px-3 rounded-[9px] bg-soft border border-line"><CellValue f={f} rec={{ ...vals, _labels: labels }} /></div>
+                        : f.type === 'file' ? <FileSlot f={f} entity={def.key} record={record} files={vals[f.name] ?? []} onChange={v => set(f.name, v)} />
                         : <FieldInput writingModule={def.module} f={f} value={vals[f.name]} label={labels[f.name]} invalid={errors[f.name]} onChange={(v, l) => set(f.name, v, l)} />}
                     </div>
                     <div className="swk-field-foot">{f.help && <div className="help">{f.help}</div>}</div>

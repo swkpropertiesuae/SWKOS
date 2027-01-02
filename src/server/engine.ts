@@ -3,7 +3,7 @@ import { recordScopeSql } from './domain/deal-scope'
 import { isPg,db,q,qi,tx,currentDb,inDemo,type Row } from './db'
 import { ENTITIES } from '../shared/entities'
 import { dubaiTime } from '../shared/dates'
-import { recordTitle,optValue,type EntityDef,type FieldDef,type Action } from '../shared/types'
+import { recordTitle,optValue,STRICT_SELECT_FIELDS,type EntityDef,type FieldDef,type Action } from '../shared/types'
 import { bad,conflict,forbidden,fromCents,nowIso,nowLocal,notFound,safeJson,todayStr,toCents,HttpError,clamp } from './util'
 import { getSetting } from './settings'
 import { hooksFor,type HookArgs } from './hooks'
@@ -124,19 +124,6 @@ export function rowToApi(def: EntityDef, row: Row, light = false): Rec {
 
 // ------------------------------------------------------------------ validation
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-/** System / ledger / regulatory state-machine select fields that must stay within their canonical enum values. */
-const STRICT_SELECT_FIELDS: Record<string, ReadonlySet<string>> = {
-  automation_rules: new Set(['trigger', 'action', 'operator']),
-  ai_agents: new Set(['autonomy', 'schedule']),
-  accounts: new Set(['type']),
-  vat_codes: new Set(['category']),
-  job_charges: new Set(['kind']),
-  dld_filings: new Set(['status']),
-  aml_reports: new Set(['status']),
-  invoices: new Set(['status', 'doc_type']),
-  bills: new Set(['status']),
-  journal_entries: new Set(['status']),
-}
 const HAS_ZONE = /T.*(Z|[+-]\d{2}:?\d{2})$/i
 function coerceIn(f: FieldDef, v: any, entityKey?: string): any {
   if (v === undefined) return undefined

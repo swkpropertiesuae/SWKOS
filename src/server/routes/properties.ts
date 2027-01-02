@@ -275,12 +275,12 @@ export default async function (app: FastifyInstance) {
     return { id, unit: getRecord(unitDef(), id, req.ctx, { children: { media: true } }) }
   }
 
-  const MEDIA_ENTITIES = new Set(['properties', 'units', 'website_listings', 'developers', 'communities'])
+  const MEDIA_ENTITIES = new Set(['properties', 'units', 'website_listings', 'developers', 'communities', 'secondary_listings'])
   const MEDIA_KIND_ENUM = z.enum(['photo', 'video', 'tour3d', 'floorplan', 'brochure', 'ppt', 'payment_plan'])
 
   const loadMediaTarget = (req: any, edit = false) => {
     const entity = String((req.params as any).entity || '')
-    if (!MEDIA_ENTITIES.has(entity)) throw bad('Media Studio supports properties, units, website_listings, developers, and communities only')
+    if (!MEDIA_ENTITIES.has(entity)) throw bad('Media Studio supports properties, units, secondary homes, website_listings, developers, and communities only')
     const def = getDef(entity)
     const id = idOf((req.params as any).id)
     if (edit) assertCan(req.ctx, def.module, 'edit')

@@ -72,7 +72,7 @@ export function EntityList({ entity, preset, embedded, title, hideNew, createPre
     try { localStorage.setItem(`swk.view.${entity}`, JSON.stringify({ view: v, group: extra.group ?? groupField?.name, date: extra.date ?? dateField?.name })) } catch { /* private mode */ }
     setParam({ view: v === 'list' ? null : v, page: null, ...extra })
   }
-  const [editing, setEditing] = useState<number | 'new' | null>(() => (!embedded && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('new') === '1' ? 'new' : null))
+  const [editing, setEditing] = useState<number | 'new' | null>(null) // ?new=1 opens its form in EntityListPage
   const [newPresets, setNewPresets] = useState<Record<string, any> | null>(null)
   const [sharing, setSharing] = useState<number[] | null>(null)
   const [smart, setSmart] = useState(false)

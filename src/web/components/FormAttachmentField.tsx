@@ -108,6 +108,8 @@ export interface FormAttachmentFieldProps {
   recordId?: number | null
   immediate?: boolean
   category?: string
+  /** Show only the files of this category. */
+  ownCategoryOnly?: boolean
   label?: string
   hint?: string
   compact?: boolean
@@ -125,6 +127,7 @@ export function FormAttachmentField({
   recordId,
   immediate = false,
   category = 'General',
+  ownCategoryOnly = false,
   label = 'Attachments (PDF, Images, Word, Excel)',
   hint = 'Drop files or click to browse · Max 25 MB each',
   compact = false,
@@ -147,7 +150,7 @@ export function FormAttachmentField({
     enabled: liveEnabled,
     queryFn: () => get<{ rows: TaskAttachmentItem[] }>('/api/files', { link_entity: entity, link_id: recordId }),
   })
-  const existing = existingQ.data?.rows ?? []
+  const existing = (existingQ.data?.rows ?? []).filter(a => !ownCategoryOnly || a.category === category)
 
   const handleIncoming = async (incomingList: FileList | File[] | null) => {
     if (!incomingList || incomingList.length === 0) return

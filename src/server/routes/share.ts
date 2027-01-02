@@ -26,6 +26,7 @@ import { UAE_PROJECTS_BY_SLUG } from '../../shared/uae-catalog/projects'
 import { parseCoordPair, resolveCommunityCoords } from '../../shared/geo'
 import { companyDetails } from '../settings'
 import { offPlanShare } from '../domain/launch-pages'
+import { secondaryShare } from '../domain/secondary'
 
 export const SHAREABLE = ['properties', 'units', 'website_listings', 'developers', 'communities'] as const
 const SHAREABLE_SET = new Set<string>(SHAREABLE)
@@ -469,8 +470,10 @@ export default async function (app: FastifyInstance) {
   /** The page on projects.swk.properties and the message for off-plan projects. message is null when none of the records is off-plan. */
   app.get('/api/share-message', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req) => {
     if (!req.user || req.user.party_id) throw new HttpError(403, 'Staff only')
-    const b = z.object({ entity: z.enum(SHAREABLE), ids: z.string().regex(/^\d{1,9}(,\d{1,9}){0,29}$/), client: z.string().trim().max(120).optional() }).parse(req.query ?? {})
+    const b = z.object({ entity: z.enum([...SHAREABLE, 'secondary_listings']), ids: z.string().regex(/^\d{1,9}(,\d{1,9}){0,29}$/), client: z.string().trim().max(120).optional() }).parse(req.query ?? {})
     const ids = b.ids.split(',').map(Number), def = getDef(b.entity)
+    // the page of a secondary home is public too, and the message holds nothing that is not on it
+    if (b.entity === 'secondary_listings') { need(req, 'properties', 'view'); return secondaryShare(ids, req.user.name, b.client) }
     // the page of a project is public, so everybody on the team may send it; a unit only by who can see units, here or on the Sales Desk
     if (b.entity !== 'properties' && !(b.entity === 'units' && canUseSalesDesk(req.user))) { need(req, def.module, 'view'); for (const id of ids) getRecord(def, id, req.ctx) }
     return offPlanShare(b.entity, ids, req.user.name, b.client) ?? { url: null, message: null, rest: ids }

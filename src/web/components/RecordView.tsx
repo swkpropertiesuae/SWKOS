@@ -6,7 +6,7 @@ import { sectionsOf } from './EntityForm'
 import { cls } from '../lib/format'
 
 export function RecordView({ def, rec }: { def: MetaEntity; rec: Record<string, any> }) {
-  const sections = useMemo(() => sectionsOf(def.fields.filter(f => !f.hidden && !f.secret && !f.virtual && f.type !== 'json')), [def])
+  const sections = useMemo(() => sectionsOf(def.fields.filter(f => !f.hidden && !f.secret && !f.virtual && f.type !== 'json'), def.fields), [def])
   const custom = def.customFieldDefs ?? []
   return (
     <div>

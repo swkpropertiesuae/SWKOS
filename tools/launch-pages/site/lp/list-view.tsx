@@ -15,6 +15,7 @@ import { aed, toCard, WHO, type Card } from "./types";
 import { cardHref, ProjectCard } from "./project-card";
 import { cleanName } from "./who";
 import { useLive } from "./live";
+import { Sections } from "./sections";
 
 const PAGE_SIZE = 24, MAX = 10_000_000;
 const KINDS = [["", "All homes"], ["Apartment", "Apartments"], ["Villa", "Villas and townhouses"], ["Office", "Offices"]] as const;
@@ -58,6 +59,7 @@ export function ListView({ cards, logos, areas }: { cards: Card[]; logos: { slug
         actions={<><BracketLink href="#projects" variant="light" size="md">See All Projects</BracketLink><BracketLink href="/calculators" variant="light" size="md">Payment Plan Calculator</BracketLink></>}
       />
 
+      <Sections on="offplan" />
       <OrbitalShowcaseCarousel ariaLabel="Projects buyers choose most" items={top.map((c) => ({ title: c.name, developer: c.dev || c.area, status: c.handfact.split(",")[0].replace(" (advertised)", ""), tone: "launch" as const, specs: [c.area, c.planLine && `${c.planLine} payment plan`].filter(Boolean).join(" · "), href: cardHref(c), image: c.image.replace("s.webp", ".jpg"), priceTag: c.priceText }))} />
 
       <section id="projects" className="mx-auto max-w-[1260px] scroll-mt-24 px-4 py-12 sm:px-8">

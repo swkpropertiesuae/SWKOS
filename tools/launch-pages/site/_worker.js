@@ -1,5 +1,5 @@
 /* Runs in front of the static pages for a few addresses only (see _routes.json):
-   the projects staff add in SWK OS, their pictures, the enquiry form, the chat, and films in parts for iPhones. */
+   the projects and secondary homes staff add in SWK OS, their pictures, the enquiry form, the chat, and films in parts for iPhones. */
 const OS = "https://os.swk.properties", MAIN = "https://www.swkpropertiesuae.com";
 const NOINDEX = { "X-Robots-Tag": "noindex, nofollow" };
 const json = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", ...NOINDEX, ...h } });
@@ -17,6 +17,16 @@ async function feed() {
     const d = r.ok ? await r.json() : null;
     return { items: Array.isArray(d?.items) ? d.items.filter((i) => !GONE.has(i.slug) && !OWN[i.slug]) : [], off: Array.isArray(d?.off) ? d.off : [] };
   } catch { return { items: [], off: [] }; }
+}
+
+/** The secondary homes from SWK OS. failed: no answer, so the page does not say that there are none. */
+async function secondary() {
+  try {
+    const r = await fetch(OS + "/api/public/secondary", { signal: AbortSignal.timeout(6000), cf: { cacheTtlByStatus: { "200-299": 60, "300-599": 0 }, cacheEverything: true } });
+    const d = r.ok ? await r.json() : null;
+    // 404: SWK OS before its update with the secondary homes, so there are none yet
+    return { items: Array.isArray(d?.items) ? d.items : [], failed: !d && r.status !== 404 };
+  } catch { return { items: [], failed: true }; }
 }
 
 /** The main website answers the form and the chat. shortcut: it counts all visitors of this site as one address (5 enquiries a minute); give this site its own counter when more come in. */
@@ -55,6 +65,7 @@ export default {
     const u = new URL(req.url), p = u.pathname;
     if (p.endsWith(".mp4")) return film(req, env);
     if (p === "/live.json") return json(await feed(), 200, { "Cache-Control": "public, max-age=60" });
+    if (p === "/secondary.json") return json(await secondary(), 200, { "Cache-Control": "public, max-age=60" });
     if (p === "/api/enquiries" || p === "/api/chat") return forward(req, p);
     const pic = /^\/live\/(\d{1,9})\/(\d{1,2}|share\.jpg)$/.exec(p);
     if (pic) {
@@ -63,14 +74,24 @@ export default {
       if (!r?.ok && pic[2] === "share.jpg") r = await get("photo/0"); // SWK OS before its update of 31/12/2026
       return r?.ok ? new Response(r.body, { headers: { "Content-Type": r.headers.get("Content-Type") || "image/webp", "Cache-Control": "public, max-age=3600", ...NOINDEX } }) : new Response(null, { status: 404 });
     }
+    const file = /^\/live\/sec\/(\d{1,9})\/(\d{1,2}|share\.jpg|video|plan\/\d)$/.exec(p);
+    if (file) {
+      const range = req.headers.get("Range"), video = file[2] === "video"; // films go through in parts and are not kept here
+      const r = await fetch(`${OS}/api/public/secondary/${file[1]}/${/^\d/.test(file[2]) ? `photo/${file[2]}` : file[2]}`, video ? { headers: range ? { Range: range } : {} } : { cf: { cacheTtlByStatus: { "200-299": 3600, "300-599": 0 }, cacheEverything: true } }).catch(() => null);
+      if (!r?.ok) return new Response(null, { status: r?.status === 416 ? 416 : 404 });
+      const h = { "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff", ...NOINDEX };
+      for (const k of ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Content-Disposition"]) if (r.headers.get(k)) h[k] = r.headers.get(k);
+      return new Response(r.body, { status: r.status, headers: h });
+    }
     const own = p === "/new/" && OWN[u.searchParams.get("p")];
     if (own) { u.searchParams.delete("p"); return new Response(null, { status: 302, headers: { Location: `/${own}/${u.search}` } }); }
     const page = await env.ASSETS.fetch(req);
-    if (p !== "/new/" || !u.searchParams.get("p")) return page;
-    // WhatsApp shows the name and picture of the project, so they have to be in the page itself
-    const x = (await feed()).items.find((i) => i.slug === u.searchParams.get("p"));
+    const sec = p === "/secondary/";
+    if ((p !== "/new/" && !sec) || !u.searchParams.get("p")) return page;
+    // WhatsApp shows the name and picture of the project or the home, so they have to be in the page itself
+    const x = (await (sec ? secondary() : feed())).items.find((i) => i.slug === u.searchParams.get("p"));
     if (!x) return page;
-    const title = `${x.title}, ${x.area} | SWK Properties`, text = `${x.priceText}. Handover: ${x.handfact}. Ask SWK Properties for plans and prices.`, img = x.pics?.length ? `${u.origin}/live/${x.slug.slice(3)}/share.jpg` : ""; // a JPEG of 1200 x 630: WhatsApp often shows no WebP
+    const title = `${x.title}, ${x.area} | SWK Properties`, text = sec ? `${[x.priceText, x.sale, x.size].filter(Boolean).join(". ")}. Ask SWK Properties for a viewing.` : `${x.priceText}. Handover: ${x.handfact}. Ask SWK Properties for plans and prices.`, img = x.pics?.length ? `${u.origin}/live/${sec ? `sec/${x.slug.slice(4)}` : x.slug.slice(3)}/share.jpg` : ""; // a JPEG of 1200 x 630: WhatsApp often shows no WebP
     const set = (v) => ({ element: (e) => { if (v) e.setAttribute("content", v); } });
     return new HTMLRewriter().on("title", { element: (e) => { e.setInnerContent(title); } }).on('meta[property="og:title"],meta[name="twitter:title"]', set(title)).on('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]', set(text)).on('meta[property="og:image"],meta[name="twitter:image"]', set(img)).transform(page);
   },

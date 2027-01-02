@@ -4,14 +4,14 @@ import { q } from '../db'
 import { audit, getDef } from '../engine'
 import { bad, forbidden, nowIso, safeJson } from '../util'
 import { ENTITIES } from '../../shared/entities'
-import type { EntityDef } from '../../shared/types'
+import { optionsEditable, optValue, type EntityDef } from '../../shared/types'
 import { isOwnerUser, postCustomInvoice } from '../domain/owner-custom'
 import { can } from '../engine'
 import { idOf } from './helpers'
 
 /**
- * Owner-only screen customisation: rename any field, hide it from forms, choose the list columns and
- * rename form sections, for every record type. Stored once (settings.entity_layouts) and applied to
+ * Owner-only screen customisation: rename any field, hide it from forms, choose the list columns, change the
+ * list of a drop-down and rename form sections, for every record type. Stored once (settings.entity_layouts) and applied to
  * everybody through /api/meta. Custom fields themselves live in the custom_fields records.
  */
 const KEY = 'entity_layouts'
@@ -22,6 +22,7 @@ export const layoutOverrideSchema = z.object({
   hideList: z.array(z.string().max(64)).max(300).default([]),
   showList: z.array(z.string().max(64)).max(40).default([]),
   sections: z.record(z.string(), z.string().trim().max(60)).default({}),
+  options: z.record(z.string(), z.array(z.string().trim().min(1).max(120)).max(100)).default({}),
 }).strict()
 export type LayoutOverride = z.infer<typeof layoutOverrideSchema>
 
@@ -50,6 +51,8 @@ export function applyEntityLayout<T extends EntityDef>(def: T, o: LayoutOverride
       if (o.hideList.includes(f.name)) n.list = false
       if (o.showList.includes(f.name)) n.list = true
       if (f.section && o.sections[f.section]) n.section = o.sections[f.section]
+      // an option that stays keeps its label and colour
+      if (o.options[f.name]?.length && optionsEditable(def, f)) n.options = o.options[f.name].map(v => f.options?.find(x => optValue(x) === v) ?? v)
       return n
     }),
   }
@@ -75,6 +78,7 @@ export default async function (app: FastifyInstance) {
       hideList: body.hideList.filter(n => names.has(n)),
       showList: body.showList.filter(n => names.has(n)),
       sections: body.sections,
+      options: Object.fromEntries(def.fields.filter(f => optionsEditable(def, f) && body.options[f.name]?.length).map(f => [f.name, [...new Set(body.options[f.name])]])),
     }
     const all = readEntityLayouts()
     const before = all[entity] ?? null

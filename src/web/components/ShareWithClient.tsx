@@ -7,7 +7,7 @@ import { clientContact } from '@shared/client-contact'
 import { Modal } from '../ui/kit'
 import { CustomSelect } from './CustomSelect'
 
-export const SHAREABLE_ENTITIES = new Set(['properties', 'units', 'website_listings', 'developers', 'communities'])
+export const SHAREABLE_ENTITIES = new Set(['properties', 'units', 'website_listings', 'developers', 'communities', 'secondary_listings'])
 
 /** The project page and the full message for off-plan records (src/server/domain/launch-pages.ts). message is null when none of them is off-plan. */
 export type ShareMessage = { url: string | null; message: string | null; rest: number[] }

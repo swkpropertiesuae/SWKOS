@@ -10,6 +10,9 @@ https://projects.swk.properties (Cloudflare Pages project `swk-offplan`, separat
 2. **projects.swk.properties** shows those 244 pages, and asks SWK OS (`/api/public/offplan`) for every other open off-plan project.
    A project that staff add shows up by itself within two minutes, at `/new/?p=os-<id>`. One that staff close or delete goes away.
    When such a project gets a page of its own, add its number to `OWN` in `site/_worker.js`: old links then lead to the new page and it is not listed twice.
+   **Secondary homes** have their own part, `/secondary/`, and no pages made here: all of them come from SWK OS (`/api/public/secondary`, menu Listings, Secondary).
+   A home is there when its status is Available or Under offer, Form A is signed and "Show on projects.swk.properties" is Yes.
+   `src/server/domain/secondary.ts` decides what a client may see: never the owner, the third party, the unit number, the papers or any price but the asking price.
 3. **swkpropertiesuae.com** shows a project only after somebody presses the publish button in SWK OS.
 
 Every share button (SWK OS, the phone app and this site) sends the same full message with the link of the project page, written by
@@ -25,7 +28,7 @@ A change in SWK OS to one of the 244 (a price, a plan) does not change its page 
   media in `$LAUNCH_DIR/out`, in `$LAUNCH_DIR/pub`.
 - `site/data.py` makes the pages' data from `data.json`; `site/os.py` writes the list that SWK OS uses. Run it when projects change.
 - `site/media.py` makes the web pictures of the homes, maps, sheets and thumbnails.
-- `site/_worker.js` answers `/live.json`, `/live/<id>/<n>`, `/live/<id>/share.jpg` (the picture WhatsApp shows with a link, always a JPEG), the enquiry form, the chat and films in parts for iPhones.
+- `site/_worker.js` answers `/secondary.json` and `/live/sec/<id>/...` (photos, floor plans, film and share picture of a secondary home), `/live.json`, `/live/<id>/<n>`, `/live/<id>/share.jpg` (the picture WhatsApp shows with a link, always a JPEG), the enquiry form, the chat and films in parts for iPhones.
 - `check.py` and `check.cjs <width> <part> <parts>` look at every page: missing files, phone numbers, sideways scroll, script errors.
 
 ## The pictures

@@ -53,6 +53,8 @@ async function main() {
   // Site visit reports, one of them deleted: the map shows a person the same ones as the field reports list.
   for (const [w, gone] of [['owner', null], ['rex', null], ['talha', null], ['talha', now]] as [Who, string | null][])
     insert('forensic_field_reports', { report_no: `R-${w}-${gone ? 'deleted' : 'open'}`, report_type: 'Viewing', visit_date: today, community: 'Dubai Marina', submitted_by_user_id: id[w], submitted_by_name: w, deleted_at: gone, created_at: now, updated_at: now })
+  // A secondary home of each person: the owner of the home is a client, and only the stock list without him is for everybody.
+  for (const w of holders) insert('secondary_listings', { listing_no: `S-${w}`, project_name: 'Marina Tower', owner_name: `Client-${w}`, comments: `Client-${w}`, status: 'Available', advisor_id: id[w], created_by: id.admin, created_at: now, updated_at: now })
   insert('leads', { lead_no: 'L-new', contact_name: 'Client-new', company: 'Client-new', status: 'New', created_by: id.admin, created_at: now, updated_at: now })
   // A deal's owner_id is the property owner (a client). It must never open the deal to the staff member with the same number.
   q.run(`UPDATE jobs SET owner_id = ? WHERE id = ?`, id.talha, deal.fareed)
@@ -79,7 +81,7 @@ async function main() {
     for (const url of ['/api/v1/crm/leads', '/api/v1/my-cases', '/api/v1/utilities/search?q=Client', '/api/v1/utilities/excel-export?scope=leads']) await check(url, { mustSee: true })
     for (const url of [
       '/api/v1/dashboard/overview', ...['enquiries', 'deals', 'follow-ups', 'cold-calls', 'viewings', 'commissions', 'tasks'].map(k => `/api/v1/sheets/${k}?from=2000-01-01&to=2099-12-31`), '/api/v1/follow-ups', '/api/v1/follow-ups?scope=team', '/api/v1/utilities/excel-export?scope=deals', '/api/v1/daily-report/sheet', '/api/v1/my-team', '/api/v1/team-day', '/api/v1/pipeline',
-      '/api/e/leads', '/api/e/jobs', '/api/e/opportunities', '/api/e/viewings', '/api/e/parties', `/api/e/leads/lookup?q=Client`, '/api/dashboard', '/api/dashboard/pulse', '/api/search/global?q=Client', '/api/pipeline/12-stage',
+      '/api/e/secondary_listings', '/api/e/secondary_listings/lookup?q=Client', '/api/secondary', '/api/e/leads', '/api/e/jobs', '/api/e/opportunities', '/api/e/viewings', '/api/e/parties', `/api/e/leads/lookup?q=Client`, '/api/dashboard', '/api/dashboard/pulse', '/api/search/global?q=Client', '/api/pipeline/12-stage',
       '/api/v1/enquiries?view=all', '/api/v1/enquiries?view=open', '/api/v1/team/people', '/api/v1/team/reports', ...holders.map(c => `/api/v1/team/activity/${id[c]}?days=30`),
       '/api/agency-hub/overview', '/api/client-vault', '/api/mortgage-desk/overview', '/api/command-center/overview', `/api/reports/job_register?from=2020-01-01&to=2099-01-01`, '/api/reports/customer_profitability?from=2020-01-01&to=2099-01-01',
       '/api/calendar?from=2020-01-01&to=2099-01-01', '/api/v1/documents', '/api/home/insights', '/api/maps/overview', '/api/maps/overview?include_team=1', ...holders.map(c => `/api/finance/statement/${party[c]}`),
