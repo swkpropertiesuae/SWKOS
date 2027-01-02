@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { Api, ok, sec, finish } from './_api'
+import { todayStr } from '../src/server/util'
 
 const pdfText = (buf: Buffer) => { const f = path.join(os.tmpdir(), `studio-${Date.now()}.pdf`); fs.writeFileSync(f, buf); const r = spawnSync('pdftotext', ['-layout', f, '-']); fs.rmSync(f, { force: true }); return r.status === 0 ? String(r.stdout) : null }
 
@@ -40,7 +41,7 @@ async function main() {
   const dxb = (await a.get('/api/e/branches')).data.rows[0].id
   const job = (await a.post('/api/e/jobs', { deal_name: 'Studio test deal', deal_type: 'Sale', client_id: cust.id, branch_id: dxb, deal_date: '2026-10-01', deal_value: 1500000 })).data
   r = await a.post('/api/studio/documents', { template_id: code('FN-02').id, party_id: cust.id, job_id: job.id })
-  ok('document created with a number, title and status Draft', r.status === 201 && /^DOC26\d{5}$/.test(r.data.doc_no) && r.data.status === 'Draft' && r.data.title === 'Friendly reminder – invoice due', r.data)
+  ok('document created with a number, title and status Draft', r.status === 201 && new RegExp(`^DOC${todayStr().slice(2, 4)}\\d{5}$`).test(r.data.doc_no) && r.data.status === 'Draft' && r.data.title === 'Friendly reminder – invoice due', r.data)
   const doc = r.data
   ok('company tokens are filled in, unfilled fields stay highlighted', !doc.content.includes('{{') && doc.content.includes('class="ph"'))
   r = await a.post('/api/studio/documents', { template_id: code('MKT-02').id }); ok('brochure keeps its design classes and company details', r.data.content.includes('class="cover"') && /SWK/i.test(r.data.content) && !r.data.content.includes('{{'), r.data.content.slice(0, 300))

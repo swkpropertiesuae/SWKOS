@@ -1,6 +1,8 @@
 import { signInReady } from './login-ready'
+import { todayStr } from '../src/server/util'
 /* End-to-end API smoke test for SWK Properties OS. Usage: BASE_URL=http://localhost:8080 npm test */
 const BASE = process.env.BASE_URL ?? 'http://localhost:8080'
+const today = todayStr(), year = today.slice(0, 4)
 let cookie = ''
 let pass = 0, fail = 0
 const failures: string[] = []
@@ -87,7 +89,7 @@ async function main() {
   const inv = r.data[0]
   ok('invoice totals: 64,000 + 5% VAT (3,200) = 67,200', inv.subtotal === 64000 && inv.vat_total === 3200 && inv.total === 67200, [inv.subtotal, inv.vat_total, inv.total])
   ok('draft invoice number is a draft placeholder', inv.invoice_no.startsWith('DRAFT-'))
-  r = await api('POST', `/api/finance/invoices/${inv.id}/post`); ok('post invoice', r.status === 200 && /^INV26\d{5}$/.test(r.data.invoice_no) && r.data.status === 'Posted', r.data)
+  r = await api('POST', `/api/finance/invoices/${inv.id}/post`); ok('post invoice', r.status === 200 && new RegExp(`^INV${year.slice(2)}\\d{5}$`).test(r.data.invoice_no) && r.data.status === 'Posted', r.data)
   ok('posted invoice has journal and balance', !!r.data.journal_id && r.data.balance === 67200)
   r = await api('PUT', `/api/e/invoices/${inv.id}`, { party_id: vendor, version: r.data.version }); ok('posted invoice is locked', r.status === 400, r.data)
   r = await api('POST', `/api/finance/invoices/${inv.id}/post`); ok('cannot post twice', r.status === 400)
@@ -102,10 +104,10 @@ async function main() {
   r = await api('POST', `/api/jobs/${job.id}/bill-from-costs`, { vendor_id: vendor, vendor_invoice_no: 'BD-7781' }); ok('create vendor bill from deal costs', r.status === 200 && r.data.total === 4000, [r.data.total, r.data.vat_total])
   const bill = r.data.id
   r = await api('POST', `/api/finance/bills/${bill}/post`); ok('post vendor bill', r.status === 200 && r.data.status === 'Posted', r.data)
-  r = await api('GET', '/api/reports/trial_balance?as_of=2026-12-31'); ok('trial balance balances', r.status === 200 && r.data.totals.debit === r.data.totals.credit && r.data.totals.debit > 0, r.data.totals)
-  r = await api('GET', '/api/reports/profit_loss?from=2026-01-01&to=2026-12-31'); const pl = r.data.rows.find((x: any) => x.name === 'Net profit / (loss)'); ok('P&L: revenue 64,000 − cost 4,000 = 60,000', pl?.amount === 60000, pl)
-  r = await api('GET', '/api/reports/balance_sheet?as_of=2026-12-31'); const chk = r.data.rows.find((x: any) => x.kind === 'check'); ok('balance sheet balances', chk?.amount === 0, chk)
-  r = await api('GET', '/api/reports/ar_aging?as_of=2026-10-30'); ok('AR ageing empty after payment', r.data.totals.total === 0, r.data.totals)
+  r = await api('GET', `/api/reports/trial_balance?as_of=${year}-12-31`); ok('trial balance balances', r.status === 200 && r.data.totals.debit === r.data.totals.credit && r.data.totals.debit > 0, r.data.totals)
+  r = await api('GET', `/api/reports/profit_loss?from=${year}-01-01&to=${year}-12-31`); const pl = r.data.rows.find((x: any) => x.name === 'Net profit / (loss)'); ok('P&L: revenue 64,000 − cost 4,000 = 60,000', pl?.amount === 60000, pl)
+  r = await api('GET', `/api/reports/balance_sheet?as_of=${year}-12-31`); const chk = r.data.rows.find((x: any) => x.kind === 'check'); ok('balance sheet balances', chk?.amount === 0, chk)
+  r = await api('GET', `/api/reports/ar_aging?as_of=${today}`); ok('AR ageing empty after payment', r.data.totals.total === 0, r.data.totals)
 
   sec('Collaboration Panel, Tasks, Tickets & Video')
   r = await api('POST', `/api/panel/jobs/${job.id}/comments`, { body: 'NOC booked at developer office' }); ok('add comment', r.status === 200)
