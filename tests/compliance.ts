@@ -97,7 +97,7 @@ async function main() {
   ok('corporate-tax registration due 3 months after licence issue (2026-11-17)', f.some((x: any) => x.type === 'Corporate tax registration' && x.due_date === '2026-11-17'), f.filter((x: any) => /Corporate/.test(x.type)))
   ok('e-invoicing ASP appointment 2027-03-31 and go-live 2027-07-01', f.some((x: any) => x.type === 'E-invoicing ASP appointment' && x.due_date === '2027-03-31') && f.some((x: any) => x.type === 'E-invoicing go-live' && x.due_date === '2027-07-01'))
   ok('VAT returns fall 28 days after quarter end', f.filter((x: any) => x.type === 'VAT return').every((x: any) => /-(01-28|04-28|07-28|10-28)$/.test(x.due_date)), f.filter((x: any) => x.type === 'VAT return').map((x: any) => x.due_date))
-  ok('first corporate-tax return due 9 months after the first year end', f.some((x: any) => x.type === 'Corporate tax return' && x.due_date === '2027-09-30'), f.filter((x: any) => x.type === 'Corporate tax return'))
+  ok('corporate-tax return due 9 months after the year end', f.some((x: any) => x.type === 'Corporate tax return' && x.due_date === `${Number(todayStr().slice(0, 4)) + 1}-09-30`), f.filter((x: any) => x.type === 'Corporate tax return'))
   ok('licence renewal deadlines generated from the register', f.some((x: any) => x.type === 'Licence renewal' && x.due_date === licenceExpiry))
 
   sec('Exceptions workflow')

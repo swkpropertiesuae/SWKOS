@@ -1,5 +1,7 @@
 // Owner-only customisation, home board, sticky notes, commission payments, warnings, portal listings, custom invoices.
 import { signInReady } from './login-ready'
+import { todayStr } from '../src/server/util'
+const today = todayStr() // the board and the dashboard count this month's closings
 const BASE = process.env.BASE_URL ?? 'http://localhost:8080'
 const H = { 'content-type': 'application/json', 'x-swk-client': 'web' }
 async function login(email: string, password: string) {
@@ -41,12 +43,12 @@ ok('owner issues warning, numbered', (r.status === 200 || r.status === 201) && /
 // commissions & payments
 let ag = await owner('POST', '/api/e/agents', { name: 'Fareed Test', dld_broker_id: 'BRN-99001', department_division: 'Leasing', email: 'fareed@swk.rent' })
 ok('agent created', ag.status === 200 || ag.status === 201, ag)
-let c = await owner('POST', '/api/e/agent_commissions', { agent_id: ag.d.id, source_type: 'Lease', gross_commission: 10000, third_party_a2a_share: 2000, transaction_date: '2026-12-01', status: 'Approved' })
+let c = await owner('POST', '/api/e/agent_commissions', { agent_id: ag.d.id, source_type: 'Lease', gross_commission: 10000, third_party_a2a_share: 2000, transaction_date: today, status: 'Approved' })
 ok('commission created 50/50 of net pool', c.d.agent_share === 4000 && c.d.brokerage_share === 4000, c.d)
-r = await owner('POST', '/api/e/commission_payments', { commission_id: c.d.id, amount: 5000, payment_date: '2026-12-01', method: 'Bank transfer to agent IBAN' }); ok('overpayment rejected', r.status === 400, r)
-r = await owner('POST', '/api/e/commission_payments', { commission_id: c.d.id, amount: 1500, payment_date: '2026-12-01', method: 'Bank transfer to agent IBAN' }); ok('part payment ok', r.d?.payment_no?.startsWith('CPY-') && r.d.agent_id === ag.d.id, r)
-r = await owner('POST', '/api/e/commission_payments', { commission_id: c.d.id, amount: 2500, payment_date: '2026-12-02', method: 'Company cheque' })
-let c2 = await owner('GET', `/api/e/agent_commissions/${c.d.id}`); ok('full payment marks commission Paid', c2.d.status === 'Paid' && c2.d.paid_date === '2026-12-02', c2.d)
+r = await owner('POST', '/api/e/commission_payments', { commission_id: c.d.id, amount: 5000, payment_date: today, method: 'Bank transfer to agent IBAN' }); ok('overpayment rejected', r.status === 400, r)
+r = await owner('POST', '/api/e/commission_payments', { commission_id: c.d.id, amount: 1500, payment_date: today, method: 'Bank transfer to agent IBAN' }); ok('part payment ok', r.d?.payment_no?.startsWith('CPY-') && r.d.agent_id === ag.d.id, r)
+r = await owner('POST', '/api/e/commission_payments', { commission_id: c.d.id, amount: 2500, payment_date: today, method: 'Company cheque' })
+let c2 = await owner('GET', `/api/e/agent_commissions/${c.d.id}`); ok('full payment marks commission Paid', c2.d.status === 'Paid' && c2.d.paid_date === today, c2.d)
 // portal listing with agent name auto-link
 r = await owner('POST', '/api/e/portal_listings', { portal: 'Bayut', title: '2BR Marina view', agent_name: 'Fareed Test', price: 1850000, community: 'Dubai Marina', status: 'Live', leads: 4 })
 ok('listing links agent by name', r.d?.agent_id === ag.d.id, r)

@@ -38,7 +38,7 @@ function Film({ p }: { p: Project }) {
     <div id="film" className="scroll-mt-28 overflow-hidden rounded-2xl border border-white/80 bg-[#08131f] shadow-[0_18px_48px_rgba(12,56,96,0.14)]">
       <div className="flex items-center justify-between border-b border-white/10 px-5 py-3 text-white">
         <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#60c6f4]">PROJECT FILM</span>
-        <span className="text-[11px] text-white/70">{p.secs ? `${p.secs} seconds, with music` : "With music"}</span>
+        <span className="text-[11px] text-white/70">{p.secs ? `${p.secs} seconds, with music and narration` : "With music"}</span>
       </div>
       <div className={`relative w-full bg-black ${phone ? "aspect-[9/16]" : "aspect-[16/9]"}`}>
         {on ? (
@@ -350,7 +350,7 @@ export function ProjectView({ p, related }: { p: Project; related: Card[] }) {
       {p.files.length ? (
         <Section id="downloads">
           <SectionEyebrow>DOWNLOADS</SectionEyebrow>
-          <SplitHeading primary="Take it with you," muted="film, brochure and plan" size="md" inline className="mt-4" />
+          <SplitHeading primary="Take it with you," muted="film, poster, brochure and plan" size="md" inline className="mt-4" />
           <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {p.files.map((f) => (
               <SpotlightCard key={f.url}>

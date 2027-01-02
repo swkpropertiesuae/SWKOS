@@ -629,6 +629,21 @@ export function notifyEmployeeTargets(mode: 'start' | 'mid' | 'auto' = 'auto', f
   }
 }
 
+/** This year's tax filings, and last year's that are still to come: in January the next returns due belong to last year. */
+export function taxFilings(today: string, fye: string, licenceIssue = '') {
+  const thisYear = Number(today.slice(0, 4)), out: { type: string; period: string; due: string; basis: string }[] = []
+  for (const yr of [thisYear - 1, thisYear]) {
+    const add = (type: string, period: string, end: string, due: string, basis: string) => { if (yr === thisYear || (due >= today && end >= licenceIssue)) out.push({ type, period, due, basis }) }
+    if (/^\d{2}-\d{2}$/.test(fye)) add('Corporate tax return', `FY${yr}`, `${yr}-${fye}`, addMonthsClamped(`${yr}-${fye}`, 9), `9 months after financial year end (${yr}-${fye})`)
+    // Quarterly VAT returns (28th of month following quarter end)
+    add('VAT return', `${yr}-Q1`, `${yr}-03-31`, `${yr}-04-28`, '28 days after Q1 end (31 Mar)')
+    add('VAT return', `${yr}-Q2`, `${yr}-06-30`, `${yr}-07-28`, '28 days after Q2 end (30 Jun)')
+    add('VAT return', `${yr}-Q3`, `${yr}-09-30`, `${yr}-10-28`, '28 days after Q3 end (30 Sep)')
+    add('VAT return', `${yr}-Q4`, `${yr}-12-31`, `${yr + 1}-01-28`, '28 days after Q4 end (31 Dec)')
+  }
+  return out
+}
+
 export function generateCalendar(): { created: number; updated: number } {
   let created = 0, updated = 0; const now = nowIso()
   const today = todayStr()
@@ -649,22 +664,7 @@ export function generateCalendar(): { created: number; updated: number } {
     upsert('Corporate tax registration', issue.slice(0, 4), ctRegDue, `3 months from licence issue (${issue})`)
   }
 
-  const fye = String(getSetting('financial_year_end') || '12-31')
-  const yr = Number(today.slice(0, 4))
-  if (/^\d{2}-\d{2}$/.test(fye)) {
-    const fyEnd = `${yr}-${fye}`
-    const ctDue = addMonthsClamped(fyEnd, 9)
-    upsert('Corporate tax return', `FY${yr}`, ctDue, `9 months after financial year end (${fyEnd})`)
-  }
-
-  // Quarterly VAT returns (28th of month following quarter end)
-  const quarters = [
-    { p: `${yr}-Q1`, due: `${yr}-04-28`, basis: '28 days after Q1 end (31 Mar)' },
-    { p: `${yr}-Q2`, due: `${yr}-07-28`, basis: '28 days after Q2 end (30 Jun)' },
-    { p: `${yr}-Q3`, due: `${yr}-10-28`, basis: '28 days after Q3 end (30 Sep)' },
-    { p: `${yr}-Q4`, due: `${yr + 1}-01-28`, basis: '28 days after Q4 end (31 Dec)' },
-  ]
-  for (const qtr of quarters) upsert('VAT return', qtr.p, qtr.due, qtr.basis)
+  for (const t of taxFilings(today, String(getSetting('financial_year_end') || '12-31'), issue)) upsert(t.type, t.period, t.due, t.basis)
 
   // UAE E-Invoicing rollout milestones
   const over50m = !!getSetting('einv_revenue_over_50m')
