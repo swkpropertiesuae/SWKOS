@@ -1865,6 +1865,21 @@ export default async function mobileV1Routes(app: FastifyInstance) {
   const CALL_ACTIVE_TTL_MS = 6 * 3600_000
   const isTerminalStatus = (s: string) => s !== 'ringing' && s !== 'accepted'
 
+  /**
+   * The device (sign-in) each person talks on. All devices of a person ring, but only one may be in the room: the call server
+   * knows people by user id, so a second device that joins throws the first one out and the call never connects.
+   * Kept in memory: after a server restart a running call has no device until somebody answers or joins again.
+   */
+  const callDevices = new Map<string, string>()
+  const deviceKey = (call: any, uid: string | number) => `${liveScope()}:${call.id}:${uid}`
+  const holdCall = (call: any, req: any) => { if (req.sessionHash) callDevices.set(deviceKey(call, req.user.id), req.sessionHash) }
+  const onOtherDevice = (call: any, req: any) => {
+    const device = callDevices.get(deviceKey(call, req.user.id))
+    return Boolean(device && req.sessionHash && device !== req.sessionHash)
+  }
+  /** For the person's other devices the call is over: the installed apps then stop ringing and close their call screen. */
+  const answeredElsewhere = (call: any) => ({ ...call, status: 'ended', endedAt: nowIso() })
+
   function collectCallUserIds(call: any): number[] {
     const ids = new Set<number>()
     const add = (raw: unknown) => {
@@ -1896,6 +1911,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       liveBus.emit(`chat:${scope}:${uid}`, payload)
     }
     if (isTerminalStatus(String(call.status || ''))) {
+      for (const uid of collectCallUserIds(call)) callDevices.delete(deviceKey(call, uid))
       const s = String(call.status)
       stopNativeRing(call, s === 'missed' ? 'unanswered' : s === 'declined' ? 'declinedElsewhere' : 'remoteEnded')
     }
@@ -2103,6 +2119,9 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       if (found && !isCallParticipant(found, u)) {
         throw new HttpError(403, 'Not a participant in this call')
       }
+      if (found && !isTerminalStatus(String(found.status || '')) && onOtherDevice(found, req)) {
+        return { call: answeredElsewhere(found), livekit: null, livekitConfigured: configured }
+      }
       const livekit =
         found && !isTerminalStatus(String(found.status || ''))
           ? mintLiveKitJoin({
@@ -2234,6 +2253,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
             group: { ...existing.group, joined, declined },
           }
           writeJsonStore('mobile_calls_v1', calls)
+          holdCall(calls[existingIdx], req)
           emitCallSignal(calls[existingIdx], 'accept')
           const livekit = mintLiveKitJoin({ room: String(calls[existingIdx].roomId), identity: uid, name: displayName })
           return { ok: true, call: calls[existingIdx], livekit, livekitConfigured: livekitConfigured(), joinedExisting: true }
@@ -2273,6 +2293,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
 
       calls.push(call)
       writeJsonStore('mobile_calls_v1', calls)
+      holdCall(call, req)
       emitCallSignal(call, 'start')
 
       const pushTargets = isGroupCall
@@ -2299,6 +2320,10 @@ export default async function mobileV1Routes(app: FastifyInstance) {
       // Already over (missed, declined, cancelled or ended). A late tap on a stale notification or lock-screen button
       // must not bring the call back to life or change how it was logged.
       return { ok: true, call: target, livekit: null, livekitConfigured: livekitConfigured() }
+    }
+    if (!['invite', 'answer', 'accept'].includes(b.action) && onOtherDevice(target, req)) {
+      // Closing the ring on one device must not hang up the call on the other.
+      return { ok: true, call: answeredElsewhere(target), livekit: null, livekitConfigured: livekitConfigured() }
     }
 
     if (b.action === 'invite') {
@@ -2353,6 +2378,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
     }
 
     const now = nowIso()
+    callDevices.delete(deviceKey(target, uid)) // answering holds it again; leaving frees it for the next join
 
     if (b.action === 'answer' || b.action === 'accept') {
       const updatedGroup = target.group
@@ -2369,6 +2395,7 @@ export default async function mobileV1Routes(app: FastifyInstance) {
         ...(updatedGroup ? { group: updatedGroup } : {}),
       }
       writeJsonStore('mobile_calls_v1', calls)
+      holdCall(calls[idx], req)
       emitCallSignal(calls[idx], 'accept')
       const livekit = mintLiveKitJoin({ room: String(calls[idx].roomId), identity: uid, name: displayName })
       return { ok: true, call: calls[idx], livekit, livekitConfigured: livekitConfigured() }

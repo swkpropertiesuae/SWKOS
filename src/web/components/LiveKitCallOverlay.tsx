@@ -177,18 +177,22 @@ export function LiveKitCallOverlay() {
   const connectedRoomIdRef = useRef<string | null>(null)
   const dismissTimerRef = useRef<number | null>(null)
   const ignoredCallIdsRef = useRef<Set<string>>(new Set())
+  /** Calls started or answered in this tab: only those are joined here. */
+  const heldCallIdsRef = useRef<Set<string>>(new Set())
 
   callRef.current = call
 
   const isCaller = Boolean(call && call.callerId === myId)
   const group = call?.group
-  const inCall = Boolean(
+  const joined = Boolean(
     call && (group ? group.joined.includes(myId) : isCaller || call.status === 'accepted'),
   )
+  const inCall = Boolean(call && joined && heldCallIdsRef.current.has(call.id))
+  const elsewhere = Boolean(call && joined && !inCall && !isTerminalCall(call.status))
   const incoming = Boolean(
     call &&
       !isTerminalCall(call.status) &&
-      (group ? !inCall && !group.declined.includes(myId) : call.status === 'ringing' && !isCaller),
+      (group ? !joined && !group.declined.includes(myId) : call.status === 'ringing' && !isCaller),
   )
   const peerTitle = !call
     ? ''
@@ -266,6 +270,8 @@ export function LiveKitCallOverlay() {
     async (action: 'accept' | 'decline' | 'end' | 'timeout' | 'cancel', explicitCallId?: string) => {
       const cid = explicitCallId || callRef.current?.id
       if (!cid) return null
+      // Before the request: the live signal of our own answer can arrive ahead of its reply.
+      if (action === 'accept') heldCallIdsRef.current.add(cid)
       try {
         const res = await post<CallActionResponse>('/api/v1/calls', { action, callId: cid })
         if (action === 'decline') {
@@ -294,6 +300,7 @@ export function LiveKitCallOverlay() {
         }
         return res
       } catch (err: any) {
+        if (action === 'accept') heldCallIdsRef.current.delete(cid)
         toast.error(err?.message || 'Call action failed')
         return null
       }
@@ -467,6 +474,7 @@ export function LiveKitCallOverlay() {
       }
       if (cmd.type === 'open') {
         ignoredCallIdsRef.current.delete(cmd.call.id)
+        heldCallIdsRef.current.add(cmd.call.id)
         setUnconfiguredNotice(null)
         setMinimized(false)
         setCall(cmd.call)
@@ -563,6 +571,11 @@ export function LiveKitCallOverlay() {
     }
   }, [call, isCaller, nowMs, sendAction])
 
+  // Answered on my phone or in another tab: stop ringing here. Joining as well would throw that device out of the call.
+  useEffect(() => {
+    if (elsewhere) resetOverlay()
+  }, [elsewhere, resetOverlay])
+
   // Ringtone while incoming ring is shown
   useEffect(() => {
     if (incoming) {
@@ -596,7 +609,7 @@ export function LiveKitCallOverlay() {
   useEffect(() => {
     const onUnload = () => {
       const cur = callRef.current
-      if (cur && !isTerminalCall(cur.status)) {
+      if (cur && heldCallIdsRef.current.has(cur.id) && !isTerminalCall(cur.status)) {
         try {
           navigator.sendBeacon?.(
             '/api/v1/calls',
