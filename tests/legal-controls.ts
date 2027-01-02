@@ -84,7 +84,7 @@ try {
 
   // ---- Owner Home shows the alert only when it matters
   const home = (await app.inject({ method: 'GET', url: '/api/owner/home', headers: ownerH })).json()
-  assert.equal(home.einvoicing?.level, 'warn')
+  assert.equal(home.einvoicing?.level, 'overdue', 'large companies had to be live on 1 Jan 2027 and the test submission is still missing')
   setSettings({ einv_revenue_over_50m: false, einv_asp_appointed_on: '' })
   // Small company, today well before its deadline window: depends on the real date, so only check the shape.
   const home2 = (await app.inject({ method: 'GET', url: '/api/owner/home', headers: ownerH })).json()
