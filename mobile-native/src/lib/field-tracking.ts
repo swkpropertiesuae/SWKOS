@@ -2,7 +2,7 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 
-import { getAuthToken, nativeClientHeaders } from './api';
+import { api, getAuthToken, nativeClientHeaders } from './api';
 import { getActiveApiBaseUrl } from './config';
 import { secure } from './secure';
 
@@ -27,7 +27,7 @@ async function postWaypoint(coords: { latitude: number; longitude: number; accur
   const token = getAuthToken() ?? savedToken;
   if (!token) return;
   const base = savedBase || getActiveApiBaseUrl();
-  await fetch(`${base}/api/v1/field-gps`, {
+  const res = await fetch(`${base}/api/v1/field-gps`, {
     method: 'POST',
     headers: {
       Accept: 'application/json',
@@ -45,6 +45,9 @@ async function postWaypoint(coords: { latitude: number; longitude: number; accur
   }).catch(() => {
     /* a dropped ping is retried on the next location update; never crash the task */
   });
+  const said = (await res?.json().catch(() => null)) as { running?: boolean } | null | undefined;
+  // Checked out, or the day is over. Not when a new visit started while this point was on its way.
+  if (said?.running === false && (await secure.get(K_VISIT).catch(() => null)) === visitId) await stopFieldTracking();
 }
 
 // Defined at module load (imported from the root layout) so the OS can wake the task for background updates.
@@ -61,19 +64,29 @@ export function isFieldTrackingOn(): Promise<boolean> {
   return Location.hasStartedLocationUpdatesAsync(FIELD_LOCATION_TASK).catch(() => false);
 }
 
-/** Turns live location on for the given field visit. Idempotent: starting again only re-points it at the new visit. */
-export async function startFieldTracking(visitId: string): Promise<{ ok: boolean; reason?: string }> {
+/** The running session of this person: a visit, or the field day, also between "End visit" and the next visit. */
+export const sharedVisitId = (visits: { id: string; user_id: string; status: string }[], userId?: string): string | null =>
+  visits.find((v) => v.user_id === userId && ['ACTIVE', 'SOS', 'ON DUTY'].includes(v.status))?.id ?? null;
+
+/** Starts live location again when the field day still runs, e.g. after the phone closed the app. Never asks for a permission. */
+export async function resumeFieldTracking(userId?: string): Promise<void> {
+  if (Platform.OS === 'web') return;
+  const res = await api<{ visits: { id: string; user_id: string; status: string }[] }>('/field-gps').catch(() => null);
+  const id = res && sharedVisitId(res.visits, userId);
+  if (id) await startFieldTracking(id, false).catch(() => {});
+}
+
+/** Turns live location on for the given field visit. Starting again re-points it at the new visit and wakes a tracker the phone put to sleep. */
+export async function startFieldTracking(visitId: string, ask = true): Promise<{ ok: boolean; reason?: string }> {
   if (Platform.OS === 'web') return { ok: false, reason: 'Live location runs in the phone app.' };
   await secure.set(K_VISIT, String(visitId));
-  const fg = await Location.requestForegroundPermissionsAsync();
+  const fg = await (ask ? Location.requestForegroundPermissionsAsync() : Location.getForegroundPermissionsAsync());
   if (!fg.granted) return { ok: false, reason: 'Allow location so the office can see your field duty position.' };
-  const bg = await Location.requestBackgroundPermissionsAsync();
-  if (await isFieldTrackingOn()) return { ok: true }; // already running; the stored visit id above is enough
+  const bg = await (ask ? Location.requestBackgroundPermissionsAsync() : Location.getBackgroundPermissionsAsync());
   await Location.startLocationUpdatesAsync(FIELD_LOCATION_TASK, {
     accuracy: Location.Accuracy.High,
     timeInterval: 120_000,
-    distanceInterval: 25,
-    deferredUpdatesInterval: 120_000,
+    distanceInterval: 0, // also while the person stands still: silence on the map then means a real problem
     pausesUpdatesAutomatically: false,
     showsBackgroundLocationIndicator: true,
     activityType: Location.ActivityType.Other,

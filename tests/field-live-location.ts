@@ -79,7 +79,7 @@ async function main() {
     console.log('  ✓ live location is on from the field sign-in; the Owner and the Admin see it and are told once')
 
     // ------------------------------------------------ a visit
-    await act('talha', { action: 'waypoint', visitId: duty, lat: 25.09, lng: 55.15, accuracyM: 9 })
+    assert.equal((await act('talha', { action: 'waypoint', visitId: duty, lat: 25.09, lng: 55.15, accuracyM: 9 })).data.running, true)
     assert.equal((await onMap('talha')).lat, 25.09)
     assert.equal((await act('talha', { action: 'end', visitId: duty, outcomeNotes: 'Visit completed' })).status, 200)
     assert.equal(await onScreen('talha'), undefined, 'the app offers "Start a field visit"')
@@ -115,7 +115,7 @@ async function main() {
     const now = Date.parse(pin.updated_at), later = (min: number, build: number | null) => quietPhone(pin.updated_at, build, now + min * 60_000)
     assert.equal(later(0, 62), null); assert.equal(later(14, 59), null, 'a short stop is normal')
     assert.equal(later(15, 62)?.since, '15 min'); assert.equal(later(95, 62)?.since, '1 h 35 min'); assert.equal(later(120, 62)?.since, '2 h')
-    assert.match(later(95, 59)!.why, /build 59.*only while.*Site visits/); assert.match(later(95, 60)!.why, /not moved/); assert.match(later(95, null)!.why, /browser or an iPhone/)
+    assert.match(later(95, 59)!.why, /build 59.*only while.*Site visits/); assert.match(later(95, 64)!.why, /not moved/); assert.doesNotMatch(later(95, 65)!.why, /not moved/); assert.match(later(95, null)!.why, /browser or an iPhone/)
     console.log('  ✓ the map knows the app build and when a phone went quiet')
 
     // ------------------------------------------------ the website
@@ -153,7 +153,8 @@ async function main() {
     assert.equal(running('talha').length, 0); assert.equal(await onMap('talha'), undefined); assert.equal(await onScreen('talha'), undefined)
     const points = () => q.val<number>(`SELECT COUNT(*) FROM duty_location_batches WHERE user_id = ?`, ids.talha)
     const before = points()
-    assert.equal((await act('talha', { action: 'waypoint', visitId: duty, lat: 25.3, lng: 55.4 })).status, 200)
+    r = await act('talha', { action: 'waypoint', visitId: duty, lat: 25.3, lng: 55.4 })
+    assert.deepEqual([r.status, r.data.running], [200, false], 'the phone is told to stop sending')
     assert.equal(points(), before, 'the phone may still send after the check-out: nothing is kept'); assert.equal(await onMap('talha'), undefined)
     console.log('  ✓ the check-out ends live location, also an open visit; later points are not kept')
 

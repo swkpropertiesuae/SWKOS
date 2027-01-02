@@ -279,6 +279,36 @@ async function main() {
     assert.equal(leaveOwner.statusCode, 200)
     assert.equal(leaveOwner.json().call.status, 'ended', 'group call must end once last participant leaves')
 
+    // 8. One person, two devices (SWK Inside and SWK OS, or the website). Both ring, one answers: LiveKit knows people by user id,
+    //    so the other one must not join, or it throws the answering device out of the call.
+    const staffA2Headers = { ...staffAHeaders, authorization: `Bearer ${createSession(staffA.id, '127.0.0.1', 'second device').token}` }
+    const callAct = async (headers: Record<string, string>, payload: Record<string, unknown>) => (await app.inject({ method: 'POST', url: '/api/v1/calls', headers, payload })).json()
+    const callOf = async (headers: Record<string, string>, id: string) => (await app.inject({ method: 'GET', url: `/api/v1/calls?id=${id}`, headers })).json()
+    const two = (await callAct(ownerHeaders, { action: 'start', calleeId: String(staffA.id) })).call.id as string
+    assert.equal((await callOf(staffA2Headers, two)).call.status, 'ringing', 'the second device rings too')
+    assert.ok((await callAct(staffAHeaders, { action: 'accept', callId: two })).livekit.token)
+    const second = await callOf(staffA2Headers, two)
+    assert.deepEqual([second.call.status, second.livekit], ['ended', null], 'answered on the first device: the second closes its call screen and gets no room token')
+    for (const action of ['end', 'decline', 'timeout']) await callAct(staffA2Headers, { action, callId: two })
+    for (const headers of [staffAHeaders, ownerHeaders]) {
+      const live = await callOf(headers, two)
+      assert.equal(live.call.status, 'accepted', 'hanging up on the second device does not end the call of the first')
+      assert.ok(live.livekit.token)
+    }
+    assert.ok((await callAct(staffA2Headers, { action: 'accept', callId: two })).livekit.token, 'the call can move to the second device')
+    assert.equal((await callOf(staffAHeaders, two)).call.status, 'ended', 'and then the first one leaves')
+    assert.equal((await callAct(staffA2Headers, { action: 'end', callId: two })).call.status, 'ended')
+    assert.equal((await callOf(ownerHeaders, two)).call.status, 'ended', 'the device in the call ends it for both people')
+
+    const team = (await callAct(ownerHeaders, { action: 'start', userIds: [String(staffA.id), String(staffB.id)] })).call.id as string
+    await callAct(staffAHeaders, { action: 'accept', callId: team })
+    assert.equal((await callOf(staffA2Headers, team)).call.status, 'ended', 'the same in a group call')
+    await callAct(staffA2Headers, { action: 'end', callId: team })
+    assert.ok((await callOf(ownerHeaders, team)).call.group.joined.includes(String(staffA.id)))
+    await callAct(staffAHeaders, { action: 'end', callId: team })
+    assert.equal((await callOf(staffA2Headers, team)).call.status, 'accepted', 'after leaving, the person can join again from any device')
+    await callAct(ownerHeaders, { action: 'end', callId: team })
+
     console.log('✅ LiveKit JWT, Admin Integration Test, 1:1 & Group Calling Lifecycle tests PASSED!')
   } finally {
     if (mockServer) await new Promise<void>(resolve => mockServer!.close(() => resolve()))
